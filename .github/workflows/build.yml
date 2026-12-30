@@ -77,11 +77,20 @@ jobs:
       - name: Exercise navigation and capture the Windows frames
         if: ${{ !inputs.windows_lock }}
         run: |
-          target/debug/remoteplay.exe --audit
+          target/debug/remoteplay.exe --audit | Out-Host
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.3.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B scripts/brand_assets.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B scripts/compare_windows.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ !inputs.windows_lock }}
+        with:
+          name: windows-brand-proposals
+          path: target/brand/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ !cancelled() && !inputs.windows_lock }}
         with:

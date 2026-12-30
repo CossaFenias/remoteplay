@@ -64,8 +64,8 @@ export component Server inherits Window {
 
         if root.page != "tray": Rectangle {
             Mark { x: 13px; y: 13px; }
-            Label { x: 48px; y: 11px; height: 21px; text: "RemotePlay-RS"; font-size: 14px; font-weight: 700; }
-            Label { x: 49px; y: 29px; text: Words.platform; color: Ink.detail; font-size: 8px; }
+            Label { x: 48px; y: 11px; height: 21px; text: "RemotePlay-RS"; font-size: 15px; font-weight: 700; }
+            Label { x: 49px; y: 29px; text: Words.platform; color: Ink.detail; font-size: 8px; letter-spacing: 0.3px; }
             TouchArea {
                 x: 44px; y: 0px; width: parent.width - 134px; height: 53px;
                 moved => { if (self.pressed) { root.drag((self.mouse-x - self.pressed-x) / 1px, (self.mouse-y - self.pressed-y) / 1px); } }
@@ -80,25 +80,25 @@ export component Server inherits Window {
             Card {
                 x: Ref.status-x; y: Ref.status-y; width: parent.width - 2 * Ref.status-x; height: Ref.status-h; border-radius: 6px;
                 Dot { x: 10px; y: 11px; background: root.alert ? Ink.warn : root.page == "stopped" ? Ink.detail : Ink.ok; }
-                Label { x: 22px; y: 5px; height: 17px; text: root.status-line; font-size: 10.5px; color: root.alert ? Ink.warn : root.page == "stopped" ? Ink.detail : Ink.ok; }
+                Label { x: 22px; y: 5px; height: 17px; text: root.status-line; font-size: 11px; color: root.alert ? Ink.warn : root.page == "stopped" ? Ink.detail : Ink.ok; }
             }
         }
 
         if root.page == "waiting": Rectangle {
-            Label { x: 16px; y: 99px; height: 30px; font-size: 22px; font-weight: 700; text: Words.waiting; }
-            Note { x: 16px; y: 131px; font-size: 12px; text: Words.start; }
+            Label { x: 16px; y: 99px; height: 30px; font-size: 23px; font-weight: 700; text: Words.waiting; }
+            Note { x: 16px; y: 131px; font-size: 13px; text: Words.start; }
             Card {
                 x: Ref.qrcard-x; y: Ref.qrcard-y + root.extra / 4; width: root.span; height: Ref.qrcard-h;
                 Image { x: Ref.qr-x - Ref.qrcard-x; y: Ref.qr-y - Ref.qrcard-y; width: Ref.qr-w; height: Ref.qr-h; source: @image-url("demo-code.svg"); }
-                Label { x: 116px; y: 18px; height: 23px; font-size: 14px; font-weight: 600; text: Words.scan; }
+                Label { x: 116px; y: 18px; height: 23px; font-size: 15px; font-weight: 600; text: Words.scan; }
                 Note { x: 116px; y: 45px; text: Words.scanner; }
                 Label { x: 116px; y: 66px; height: 20px; font-size: 12px; color: Ink.link; text: "192.168.1.42"; }
-                Label { x: 116px; y: 88px; font-size: 10px; color: Ink.detail; text: "47984 TCP  /  47998 UDP"; }
+                Label { x: 116px; y: 88px; font-size: 11px; color: Ink.detail; text: "47984 TCP  /  47998 UDP"; }
             }
             Card {
                 x: Ref.pin-x; y: Ref.pin-y + root.extra / 2; width: root.span; height: Ref.pin-h;
                 Label { x: 12px; y: 10px; text: Words.pin; color: Ink.detail; }
-                Label { x: 12px; y: 25px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; }
+                Label { x: 12px; y: 25px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; letter-spacing: 0.6px; }
                 Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.expires + " " + root.time-left; activate => { root.act("expire"); } }
             }
             Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.column-width; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
@@ -108,19 +108,19 @@ export component Server inherits Window {
         }
 
         if root.page == "connected": Rectangle {
-            Label { x: 16px; y: 96px; height: 37px; text: "Pixel 8"; font-size: 26px; font-weight: 700; }
+            Label { x: 16px; y: 96px; height: 37px; text: "Pixel 8"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: (root.usb ? "USB via ADB" : "Wi-Fi  •  192.168.1.83") + "  •  04:18 " + Words.elapsed; }
             Card {
                 x: 14px; y: 164px + root.extra / 4; width: root.span; height: 110px;
-                Label { x: 12px; y: 10px; height: 29px; font-size: 20px; font-weight: 700; text: "1920 × 1080"; }
-                Label { x: 12px; y: 39px; color: Ink.detail; font-size: 9.5px; text: Words.resolution; }
-                Label { x: parent.width - 112px; y: 10px; height: 29px; font-size: 20px; font-weight: 700; text: "60 FPS"; }
-                Label { x: parent.width - 112px; y: 39px; color: Ink.detail; font-size: 9.5px; text: Words.fps; }
+                Label { x: 12px; y: 10px; height: 29px; font-size: 21px; font-weight: 700; text: "1920 × 1080"; }
+                Label { x: 12px; y: 39px; color: Ink.detail; font-size: 10px; text: Words.resolution; }
+                Label { x: parent.width - 112px; y: 10px; height: 29px; font-size: 21px; font-weight: 700; text: "60 FPS"; }
+                Label { x: parent.width - 112px; y: 39px; color: Ink.detail; font-size: 10px; text: Words.fps; }
                 Label { x: 12px; y: 76px; text: "H.264 · NVIDIA NVENC"; color: Ink.link; font-weight: 600; }
                 Label { x: parent.width - 102px; y: 76px; text: "12 ms ping"; color: Ink.ok; font-weight: 600; }
             }
-            Label { x: 16px; y: 289px + root.extra / 2; text: root.device; font-size: 12px; font-weight: 600; }
-            Label { x: 16px + root.column-width; y: 289px + root.extra / 2; text: root.audio; font-size: 12px; font-weight: 600; }
+            Label { x: 16px; y: 289px + root.extra / 2; text: root.device; font-size: 13px; font-weight: 600; }
+            Label { x: 16px + root.column-width; y: 289px + root.extra / 2; text: root.audio; font-size: 13px; font-weight: 600; }
             Note { x: 16px; y: 313px + root.extra / 2; text: root.cursor-label; }
             Note { x: 16px + root.column-width; y: 313px + root.extra / 2; text: root.speed; }
             Action { x: 14px; y: 352px + root.extra; width: root.column-width; height: 38px; caption: Words.controls; activate => { root.act("controls"); } }
@@ -129,7 +129,7 @@ export component Server inherits Window {
         }
 
         if root.page == "controls": Rectangle {
-            Label { x: 16px; y: 98px; height: 30px; font-size: 22px; font-weight: 700; text: Words.controls; }
+            Label { x: 16px; y: 98px; height: 30px; font-size: 23px; font-weight: 700; text: Words.controls; }
             Note { x: 16px; y: 130px; text: root.live ? Words.settings : Words.defaults; }
             Setting { x: 14px; y: 158px + root.extra / 5; width: root.span; title: Words.monitor; value: root.device; command: Words.change; change => { root.act("monitor"); } }
             Setting { x: 14px; y: 211px + root.extra / 3; width: root.span; title: Words.audio; value: root.audio; command: Words.change; change => { root.act("audio"); } }
@@ -151,8 +151,8 @@ export component Server inherits Window {
         }
 
         if root.page == "diagnostics": Rectangle {
-            Label { x: 16px; y: 93px; height: 29px; font-size: 21px; font-weight: 700; text: Words.diagnostics; }
-            Note { x: 16px; y: 122px; font-size: 10px; text: Words.examples; }
+            Label { x: 16px; y: 93px; height: 29px; font-size: 22px; font-weight: 700; text: Words.diagnostics; }
+            Note { x: 16px; y: 122px; font-size: 11px; text: Words.examples; }
             Warning { x: 14px; y: 150px + root.extra * 0.125; width: root.span; title: Words.driver; info: Words.driver-help; severe: true; }
             Warning { x: 14px; y: 194px + root.extra * 0.250; width: root.span; title: Words.adb; info: Words.adb-help; }
             Warning { x: 14px; y: 238px + root.extra * 0.375; width: root.span; title: Words.firewall; info: Words.firewall-help; }
@@ -165,28 +165,28 @@ export component Server inherits Window {
 
         if root.page == "expired" || root.page == "stopped": Rectangle {
             private property <bool> stopped: root.page == "stopped";
-            Label { x: 16px; y: parent.stopped ? 118px : 113px; height: 34px; font-size: parent.stopped ? 26px : 24px; font-weight: 700; text: parent.stopped ? Words.stopped : Words.expired; }
-            Note { x: 16px; y: parent.stopped ? 164px : 156px; width: root.span; height: 38px; font-size: 13px; text: parent.stopped ? Words.stopped-help : Words.expiry-help; }
+            Label { x: 16px; y: parent.stopped ? 118px : 113px; height: 34px; font-size: parent.stopped ? 27px : 25px; font-weight: 700; text: parent.stopped ? Words.stopped : Words.expired; }
+            Note { x: 16px; y: parent.stopped ? 164px : 156px; width: root.span; height: 38px; font-size: 14px; text: parent.stopped ? Words.stopped-help : Words.expiry-help; }
             Action { x: 14px; y: (parent.stopped ? 242px : 229px) + root.extra / 3; width: root.span; height: parent.stopped ? 42px : 40px; primary: true; caption: parent.stopped ? Words.launch : Words.renew; activate => { root.act("renew"); } }
         }
 
         if root.page == "tray": Rectangle {
             background: Ink.light ? #e7eef7 : #111929;
-            Label { x: 17px; y: 20px; height: 25px; font-size: 16px; font-weight: 600; text: Words.desktop; }
+            Label { x: 17px; y: 20px; height: 25px; font-size: 17px; font-weight: 600; text: Words.desktop; }
             Note { x: 17px; y: 50px; text: Words.minimized; }
             Card {
                 x: parent.width - 243px; y: parent.height - 281px; width: 228px; height: 212px; border-radius: 10px;
                 Mark { x: 11px; y: 11px; }
                 Label { x: 47px; y: 12px; height: 20px; font-size: 13px; font-weight: 700; text: "RemotePlay-RS"; }
                 Dot { x: 14px; y: 55px; width: 7px; height: 7px; }
-                Label { x: 27px; y: 50px; text: root.live ? "Pixel 8 · " + root.transport + " " + Words.session : Words.idle; color: Ink.ok; font-size: 10px; }
+                Label { x: 27px; y: 50px; text: root.live ? "Pixel 8 · " + root.transport + " " + Words.session : Words.idle; color: Ink.ok; font-size: 11px; }
                 Action { x: 12px; y: 76px; width: 204px; height: 34px; outline: 2; caption: Words.open; activate => { root.act("back"); } }
                 Action { x: 12px; y: 118px; width: 204px; height: 34px; enabled: root.live; caption: Words.disconnect; activate => { root.act("end"); } }
                 Action { x: 12px; y: 160px; width: 204px; height: 34px; danger: true; caption: Words.exit; activate => { root.act("quit"); } }
             }
             Rectangle {
                 x: 0px; y: parent.height - 48px; width: parent.width; height: 48px; background: Ink.light ? Ink.panel : #0b1018;
-                Image { x: parent.width - 150px; y: 18px; width: 8px; height: 6px; source: @image-url("../../../assets/icons/chevron.svg"); rotation-angle: 180deg; }
+                Image { x: parent.width - 150px; y: 18px; width: 8px; height: 6px; source: @image-url("../../../assets/icons/chevron-up.svg"); }
                 Dot { x: parent.width - 124px; y: 19px; width: 8px; height: 8px; border-radius: 4px; background: Ink.detail; border-color: Ink.edge; border-width: 1px; }
                 Label { x: parent.width - 102px; y: 15px; text: "Wi-Fi   10:42"; color: Ink.detail; }
             }
@@ -194,13 +194,13 @@ export component Server inherits Window {
 
         if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
 
-            Label { x: 17px; y: 102px; height: 29px; font-size: 21px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
+            Label { x: 17px; y: 102px; height: 29px; font-size: 22px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
             Note { x: 17px; y: 137px; font-size: 12px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
             Card {
                 x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
-                Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 20px; font-weight: 700; }
+                Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }
                 Note {
-                    x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: 13px;
+                    x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: root.locale == 0 ? 14px : 12px;
                     text: (root.page == "request") ? "Wi-Fi  •  192.168.1.83" : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
                 }
                 if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
@@ -210,7 +210,7 @@ export component Server inherits Window {
         }
 
         if root.page == "preferences": Rectangle {
-            Label { x: 16px; y: 100px; height: 30px; font-size: 22px; font-weight: 700; text: Words.preferences; }
+            Label { x: 16px; y: 100px; height: 30px; font-size: 23px; font-weight: 700; text: Words.preferences; }
             Note { x: 16px; y: 132px; text: "RemotePlay-RS Server · Cossa"; }
             Setting { x: 14px; y: 158px; width: root.span; title: Words.language; value: root.locale == 0 ? "English" : root.locale == 1 ? "Português (PT)" : "Português (BR)"; command: Words.change; change => { root.act("locale"); } }
             Action { x: 14px; y: 215px; width: root.column-width; height: 36px; caption: root.light ? Words.dark : Words.light; activate => { root.act("theme"); } }

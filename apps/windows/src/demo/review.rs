@@ -124,7 +124,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         let text: slint::SharedString = key.into();
         ui.window()
             .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-        ui.window().dispatch_event(WindowEvent::KeyReleased { text });
+        ui.window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
     };
     press(Key::F1);
     assert_eq!(ui.get_page(), "preferences");

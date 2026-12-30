@@ -1,5 +1,7 @@
 //! Windows entry point. The internal Slint prototype is opt-in.
 
+#![cfg_attr(all(windows, feature = "visual-demo"), windows_subsystem = "windows")]
+
 #[cfg(feature = "visual-demo")]
 mod demo;
 
