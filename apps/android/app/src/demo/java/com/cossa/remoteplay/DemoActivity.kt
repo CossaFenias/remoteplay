@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,11 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -116,12 +122,14 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
             val board = remember(state, tablet, portrait) { scene(state, tablet, portrait, fonts) }
             val fit = if (board.portrait) maxWidth.value / board.w else
                 min(maxWidth.value / board.w, maxHeight.value / board.h)
-            val factor = fit * (if (state.streaming) 1f else density.fontScale.coerceAtLeast(1f))
+            val factor = fit * (if (video) 1f else density.fontScale.coerceAtLeast(1f))
             val scale = factor * density.density
             key(state.page, portrait, tablet, state.previewTablet) {
-                val scrollable = if (state.streaming) Modifier else
+                val fade = remember { Animatable(0.9f) }
+                LaunchedEffect(Unit) { fade.animateTo(1f, tween(95)) }
+                val scrollable = if (video) Modifier else
                     Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
-                Box(scrollable) {
+                Box(scrollable.graphicsLayer { alpha = fade.value }) {
                     Box(Modifier.requiredSize((board.w * factor).dp, (board.h * factor).dp)) {
                         val gesture = if (video && state.gesture) Modifier.pointerInput(session) {
                             detectTapGestures(onDoubleTap = { session.act(Action.SETTINGS) })
@@ -136,7 +144,9 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                             c.restore()
                         }
                         board.targets.forEach { target ->
-                            key(target.action, target.value) { Hotspot(target, factor, session) }
+                            key(target.action, target.value, target.label.takeIf { target.action == Action.EDIT }) {
+                                Hotspot(target, factor, session)
+                            }
                         }
                     }
                 }
@@ -152,7 +162,13 @@ private fun Hotspot(target: Target, factor: Float, session: DemoSession) {
     val scale = factor * LocalDensity.current.density
     val slider = action == Action.SIZE || action == Action.OPACITY
     val input = when {
-        slider -> Modifier.pointerInput(action, scale) {
+        slider -> Modifier.semantics {
+            val isSize = action == Action.SIZE
+            val draft = session.ui.draft
+            val value = if (isSize) draft.size else draft.opacity
+            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), if (isSize) 50f..150f else 10f..100f)
+            setProgress { session.act(action, it.roundToInt()); true }
+        }.pointerInput(action, scale) {
             fun updateSlider(x: Float) {
                 val percent = 100 * ((x / scale - 10) / (a.w - 20)).coerceIn(0f, 1f)
                 session.act(action, percent.roundToInt() + if (action == Action.SIZE) 50 else 0)

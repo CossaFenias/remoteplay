@@ -53,6 +53,27 @@
 | [2-33](references/tablet/2-33.jpg) | Connect on tablet | 13 or 36 Tablet preview | Preview tablet stream → 19. Phone preview shown. |
 | [2-34](references/tablet/2-34.jpg) | Tablet stream | 19 Start after 33 | HUD → 25, which uses phone dimensions in the demonstration. |
 
+## Android demo additions and returns
+
+The table above records the viewer. These changes belong to the internal [Compose build](../decisions/M1.2.md). The app uses no real camera, host, pairing key, consent prompt or system notification.
+
+| Entry | Destination and action | Return |
+|---|---|---|
+| First launch | Six offline guide steps for Windows setup, Wi-Fi QR, USB, touch, layout and diagnostics | Skip, Back or Done opens 2-13 or 2-33 |
+| Home logo, prototype badge or preferences heading | Language, theme, contrast, optional video double tap, summary, Desktop/Gamepad, data and guide | Back restores home |
+| Data | Clear last-host shortcut or history independently | Back restores preferences |
+| Recent PC shortcut | 2-19 on explicit tap | Cancel → home |
+| 2-19 Start with summary enabled | Show PC, route, simulated latency, profile, monitor, audio, layout and mode | Back → 2-19, skip or start → video |
+| 2-16 | Incomplete PIN stays in place, wrong six digits → 2-20, sample → 2-37 | Clear or cancel |
+| 2-24, 2-34 and 2-38 | Compact HUD under the upper-left controls, no expansion. Transport follows the selected route. Tap transport to switch mode. | Gear, Back, Options or enabled double tap → 2-26 |
+| 2-26 | Change values in place. Background audio initially off. Explicit Disconnect → 2-30 | Back → video, cancellation keeps the session |
+| 2-27 | Drag the cross, each stick or the face cluster. Tap the preview badge for Xbox or PlayStation. Size and opacity sliders edit the draft. | Cancel → 2-26, save → 2-38 |
+| 2-29 | Import and export are simulated. Sample applies the adjusted draft. | Back restores editor |
+| 2-23 | Thirty-second countdown on the reference recovery page | Cancel or expiry → home. Resume → video |
+| 2-31 | Notification preview only | Resume → video, disconnect → 2-30 |
+
+2-25 is a comparison-only exception under Q143. High contrast preserves language. Real permission checks, host discovery, network measurements, reconnect media, input delivery, persistence of individual controls, real file I/O and system notifications belong to later tasks.
+
 ## Windows demo additions and returns
 
 The 17 Windows rows above remain the Figma observations. The following actions are internal prototype extensions without separate source frames.
