@@ -56,6 +56,8 @@ jobs:
           retention-days: 1
       - run: cargo clippy --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport --all-targets -- -D warnings
       - run: cargo test --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport
+      - name: Measure shared Rust line coverage
+        run: bash scripts/core_coverage.sh
       - name: Check formatting
         if: always()
         run: cargo fmt --all -- --check
