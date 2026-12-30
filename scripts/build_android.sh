@@ -22,8 +22,10 @@ build_native() {
 }
 build_native armv7-linux-androideabi armeabi-v7a
 build_native aarch64-linux-android arm64-v8a
+pwsh -NoProfile -File scripts/prepare_inter.ps1
 
 gradle -p apps/android --no-daemon --no-build-cache :app:resolveClasspaths \
+  :app:testDemoUnitTest :app:assembleDemo :app:lintDemo \
   :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
 git diff --exit-code -- Cargo.lock "$app/gradle.lockfile"
 grep -F 'tests="2"' "$app/build/test-results/testDebugUnitTest/TEST-com.cossa.remoteplay.BridgeTest.xml"
@@ -58,5 +60,19 @@ verify_abi() {
 }
 verify_abi armeabi-v7a ARM
 verify_abi arm64-v8a AArch64
+for abi in armeabi-v7a arm64-v8a; do
+  apk="$out/remoteplay-$abi-demo.apk"
+  cp "$app/build/outputs/apk/demo/app-$abi-demo.apk" "$apk"
+  verify "$apk" com.cossa.remoteplay.visual
+  grep -F "launchable-activity: name='com.cossa.remoteplay.DemoActivity'" "$RUNNER_TEMP/badging.txt"
+  ! grep -E 'android.permission.(CAMERA|INTERNET)' "$RUNNER_TEMP/badging.txt" || exit 1
+  unzip -p "$apk" "lib/$abi/libremoteplay_jni.so" | cmp - "$RUNNER_TEMP/$abi.so"
+  unzip -p "$apk" assets/Inter-OFL.txt | cmp - target/inter/Inter-OFL.txt
+  unzip -Z1 "$apk" | grep '^lib/' > "$RUNNER_TEMP/demo-libs"
+  cat "$RUNNER_TEMP/demo-libs"
+  if grep -vE "^lib/$abi/(libremoteplay_jni|libandroidx.graphics.path)\.so$" "$RUNNER_TEMP/demo-libs"; then
+    exit 1
+  fi
+done
 cp "$app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$out/remoteplay-instrumentation.apk"
 verify "$out/remoteplay-instrumentation.apk" com.cossa.remoteplay.dev.test

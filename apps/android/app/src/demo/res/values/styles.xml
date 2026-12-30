@@ -1,0 +1,8 @@
+<resources>
+    <style name="Prototype" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/remoteplay_splash</item>
+        <item name="android:colorAccent">#86CAFF</item>
+        <item name="android:statusBarColor">#10131A</item>
+        <item name="android:navigationBarColor">#10131A</item>
+    </style>
+</resources>

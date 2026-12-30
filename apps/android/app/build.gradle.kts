@@ -42,6 +42,11 @@ android {
 
     sourceSets {
         getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))
+        getByName("demo").apply {
+            java.srcDir("../../../assets/translations/android")
+            assets.srcDir("../../../target/inter")
+            res.srcDir("../../../assets/icons/android")
+        }
         getByName("test").java.srcDir("src/sharedTest/java")
         getByName("androidTest").java.srcDir("src/sharedTest/java")
     }
@@ -66,7 +71,12 @@ kotlin {
 tasks.withType<Test>().configureEach {
     val nativeDir = rootProject.file("../../target/debug")
     inputs.file(nativeDir.resolve("libremoteplay_jni.so"))
-    jvmArgs("-Xcheck:jni")
+    if (name == "testDemoUnitTest") {
+        maxHeapSize = "2g"
+        systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    } else {
+        jvmArgs("-Xcheck:jni")
+    }
     doFirst { systemProperty("java.library.path", nativeDir.absolutePath) }
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }

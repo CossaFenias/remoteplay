@@ -196,6 +196,31 @@ jobs:
       - name: Build and verify locked Android module
         if: ${{ !inputs.refresh_locks }}
         run: bash scripts/build_android.sh
+      - name: Show demo test failures
+        if: failure()
+        run: |
+          tail -n 50 apps/android/app/build/reports/lint-results-demo.txt || true
+          grep -m 3 -A 10 -E '<failure|Caused by:' apps/android/app/build/test-results/testDemoUnitTest/*.xml || true
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !cancelled() && !inputs.refresh_locks }}
+        with:
+          name: android-visual-review
+          path: apps/android/app/build/review/
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !inputs.refresh_locks }}
+        with:
+          name: android-visual-armeabi-v7a
+          path: ${{ runner.temp }}/verified/remoteplay-armeabi-v7a-demo.apk
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !inputs.refresh_locks }}
+        with:
+          name: android-visual-arm64-v8a
+          path: ${{ runner.temp }}/verified/remoteplay-arm64-v8a-demo.apk
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ !inputs.refresh_locks }}
         with:

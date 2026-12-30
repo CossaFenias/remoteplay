@@ -1,0 +1,183 @@
+package com.cossa.remoteplay
+
+import android.content.pm.ActivityInfo
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.delay
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** Entry point of the isolated, offline demonstration. */
+class DemoActivity : ComponentActivity() {
+    internal lateinit var session: DemoSession
+    private val preferences by lazy { getSharedPreferences("visual", MODE_PRIVATE) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val seen = preferences.getBoolean("seen", false)
+        session = DemoSession(Ui(page = if (seen) Page.HOME else Page.GUIDE, seen = seen,
+            language = preferences.getInt("language", 0).coerceIn(0, 2),
+            contrast = preferences.getBoolean("contrast", false), light = preferences.getBoolean("light", false),
+            summary = preferences.getBoolean("summary", false), gesture = preferences.getBoolean("gesture", false),
+            desktop = preferences.getBoolean("desktop", false), lastHost = preferences.getBoolean("last", false),
+            history = preferences.getBoolean("history", false), profile = preferences.getInt("profile", 1).coerceIn(0, 2)))
+        val fonts = Fonts(assets)
+        setContent {
+            val state = session.ui
+            BackHandler(enabled = state.page != Page.HOME) { session.act(Action.BACK) }
+            LaunchedEffect(state.streaming, state.page == Page.VIDEO) {
+                val target = if (state.streaming) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                if (requestedOrientation != target) requestedOrientation = target
+                val controls = WindowCompat.getInsetsController(window, window.decorView)
+                controls.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (state.page == Page.VIDEO) controls.hide(WindowInsetsCompat.Type.systemBars())
+                else controls.show(WindowInsetsCompat.Type.systemBars())
+            }
+            LaunchedEffect(state.page) {
+                while (session.ui.page == Page.RETRY) {
+                    delay(1000)
+                    session.tick()
+                }
+            }
+            LaunchedEffect(state.saved) {
+                if (state.saved) {
+                    delay(2200)
+                    session.dismissNotice()
+                }
+            }
+            Prototype(session, fonts)
+        }
+    }
+
+    override fun onStop() {
+        val s = session.ui
+        preferences.edit().putBoolean("seen", s.seen).putInt("language", s.language)
+            .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
+            .putBoolean("gesture", s.gesture).putBoolean("summary", s.summary)
+            .putBoolean("last", s.lastHost).putBoolean("history", s.history)
+            .putBoolean("desktop", s.desktop).putInt("profile", s.profile).apply()
+        super.onStop()
+    }
+}
+
+internal fun scene(s: Ui, tablet: Boolean, portrait: Boolean, fonts: Fonts): Board =
+    Board(s, s.previewTablet ?: tablet, portrait && !s.streaming, fonts).apply {
+        when (s.page) {
+            Page.HOME -> home()
+            Page.GUIDE, Page.PREFS, Page.DATA, Page.SUMMARY -> extras()
+            Page.VIDEO, Page.SHADE, Page.CONFIRM -> stream()
+            Page.EDIT, Page.TRANSFER, Page.SETTINGS, Page.HELP -> settings()
+            else -> pairing()
+        }
+    }
+
+@Composable
+internal fun Prototype(session: DemoSession, fonts: Fonts) {
+    val state = session.ui
+    val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+    val density = LocalDensity.current
+    val video = state.page == Page.VIDEO
+    Box(Modifier.fillMaxSize().background(Color(if (state.light) 0xffedf3fb else 0xff10131a))) {
+        if (video) Canvas(Modifier.fillMaxSize()) {
+            drawContext.canvas.nativeCanvas.landscape(0, 0, size.width.toInt(), size.height.toInt())
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            contentAlignment = Alignment.Center) {
+            val portrait = maxWidth < maxHeight
+            val board = remember(state, tablet, portrait) { scene(state, tablet, portrait, fonts) }
+            val fit = if (board.portrait) maxWidth.value / board.w else
+                min(maxWidth.value / board.w, maxHeight.value / board.h)
+            val factor = fit * (if (state.streaming) 1f else density.fontScale.coerceAtLeast(1f))
+            val scale = factor * density.density
+            key(state.page, portrait, tablet, state.previewTablet) {
+                val scrollable = if (state.streaming) Modifier else
+                    Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
+                Box(scrollable) {
+                    Box(Modifier.requiredSize((board.w * factor).dp, (board.h * factor).dp)) {
+                        val gesture = if (video && state.gesture) Modifier.pointerInput(session) {
+                            detectTapGestures(onDoubleTap = { session.act(Action.SETTINGS) })
+                        } else Modifier
+                        Canvas(Modifier.fillMaxSize().then(gesture).semantics {
+                            contentDescription = board.descriptions.joinToString(". ")
+                        }) {
+                            val c = drawContext.canvas.nativeCanvas
+                            c.save()
+                            c.scale(scale, scale)
+                            board.paint(c)
+                            c.restore()
+                        }
+                        board.targets.forEach { target ->
+                            key(target.action, target.value) { Hotspot(target, factor, session) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hotspot(target: Target, factor: Float, session: DemoSession) {
+    val a = target.area
+    val action = target.action
+    val scale = factor * LocalDensity.current.density
+    val slider = action == Action.SIZE || action == Action.OPACITY
+    val input = when {
+        slider -> Modifier.pointerInput(action, scale) {
+            fun updateSlider(x: Float) {
+                val percent = 100 * ((x / scale - 10) / (a.w - 20)).coerceIn(0f, 1f)
+                session.act(action, percent.roundToInt() + if (action == Action.SIZE) 50 else 0)
+            }
+            awaitPointerEventScope {
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull() ?: continue
+                    if (change.pressed) { change.consume(); updateSlider(change.position.x) }
+                }
+            }
+        }
+        action == Action.MOVE -> Modifier.pointerInput(target.value, scale) {
+            var position = Offset.Zero
+            detectDragGestures(onDragStart = {
+                val start = session.ui.draft.positions[target.value] ?: (0 to 0)
+                position = Offset(start.first.toFloat(), start.second.toFloat())
+            }) { event, delta ->
+                event.consume()
+                position += delta / scale
+                session.move(target.value, position.x.roundToInt(), position.y.roundToInt())
+            }
+        }
+        else -> Modifier.clickable(role = Role.Button) { session.act(action, target.value) }
+    }
+    Box(Modifier.offset((a.x * factor).dp, (a.y * factor).dp)
+        .size((a.w * factor).dp, (a.h * factor).dp)
+        .semantics { contentDescription = target.label }.then(input))
+}

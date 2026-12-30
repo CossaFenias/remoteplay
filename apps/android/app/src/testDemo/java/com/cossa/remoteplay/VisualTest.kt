@@ -1,0 +1,185 @@
+package com.cossa.remoteplay
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import androidx.compose.ui.platform.ComposeView
+import com.cossa.remoteplay.Action.*
+import java.io.File
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class VisualTest {
+    @Test fun captureAndNavigate() {
+        val controller = Robolectric.buildActivity(DemoActivity::class.java).setup()
+        val activity = controller.get()
+        val fonts = Fonts(activity.assets)
+        val root = ComposeView(activity)
+        activity.setContentView(root)
+        val session = DemoSession(Ui(page = Page.GUIDE))
+        root.setContent { Prototype(session, fonts) }
+        fun layout(w: Int, h: Int) {
+            fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
+            shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
+            root.measure(exact(w), exact(h))
+            root.layout(0, 0, w, h)
+        }
+        val out = File("build/review").also { it.mkdirs() }
+        fun snap(key: String, w: Int = 840, h: Int = 400) {
+            layout(w, h)
+            val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(image))
+            File(out, "$key.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            image.recycle()
+        }
+        fun tap(action: Action, value: Int = 0) {
+            val board = scene(session.ui, false, false, fonts)
+            val target = board.targets.firstOrNull { it.action == action && it.value == value }
+                ?: error("No $action/$value on ${session.ui.page}")
+            session.act(target.action, target.value)
+        }
+        fun back() = session.act(BACK)
+        repeat(6) { tap(NEXT) }
+        assertTrue(session.ui.seen)
+        snap("2-13")
+        tap(LANGUAGE)
+        snap("2-35")
+        tap(LANGUAGE)
+        tap(CONTRAST)
+        snap("2-36")
+        tap(CONTRAST)
+        tap(QUALITY)
+        snap("2-18")
+        tap(SELECT, 1)
+        tap(CAMERA)
+        snap("2-14")
+        tap(SCAN)
+        snap("2-15")
+        tap(EXPIRED)
+        snap("2-22")
+        tap(CAMERA)
+        tap(SCAN)
+        tap(WIFI)
+        snap("2-19")
+        tap(ERROR)
+        snap("2-20")
+        tap(PIN)
+        snap("2-16")
+        tap(SAMPLE)
+        snap("2-37")
+        tap(PAIR)
+        assertTrue(session.ui.usb)
+        snap("2-19-usb")
+        tap(BUSY)
+        snap("2-21")
+        tap(HOSTS)
+        snap("2-17")
+        tap(WIFI)
+        tap(START)
+        snap("2-24")
+        snap("2-25")
+        back()
+        assertEquals(Page.SETTINGS, session.ui.page)
+        snap("2-26")
+        tap(HELP)
+        snap("2-32")
+        tap(BACK)
+        val changes = listOf(PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME)
+        changes.forEach { tap(it) }
+        snap("2-26-alt")
+        changes.filter { it != HUD }.forEach { tap(it) }
+        tap(RETRY)
+        snap("2-23")
+        tap(RESUME)
+        snap("2-24-hidden")
+        tap(SETTINGS)
+        tap(HUD)
+        tap(EDIT)
+        snap("2-27")
+        tap(TRANSFER)
+        snap("2-29")
+        tap(IMPORT)
+        snap("2-28")
+        tap(SAVE)
+        snap("2-38")
+        tap(SHADE)
+        snap("2-31")
+        tap(CONFIRM)
+        snap("2-30")
+        tap(HOME)
+        tap(PREFS)
+        tap(DATA)
+        tap(FORGET)
+        assertTrue(session.ui.history)
+        tap(HISTORY)
+        back()
+        back()
+        tap(TABLET, 1)
+        snap("2-33", 1000, 560)
+        tap(WIFI)
+        tap(START)
+        tap(SETTINGS)
+        tap(EDIT)
+        tap(RESET)
+        tap(SAVE)
+        session.dismissNotice()
+        snap("2-34", 1000, 560)
+        tap(SETTINGS)
+        tap(CONFIRM)
+        tap(HOME)
+        tap(PREFS)
+        tap(DATA)
+        tap(FORGET)
+        back()
+        back()
+        for (device in 0..1) {
+            tap(TABLET, device)
+            val width = if (device == 0) 840 else 1000
+            val height = if (device == 0) 400 else 560
+            repeat(3) { locale ->
+                repeat(2) { theme ->
+                    assertEquals(locale, session.ui.language)
+                    assertEquals(theme == 1, session.ui.light)
+                    snap("variant-$device-$locale-$theme-land", width, height)
+                    snap("variant-$device-$locale-$theme-port", height, width)
+                    tap(PIN)
+                    tap(DIGIT, 4)
+                    layout(height, width)
+                    layout(width, height)
+                    assertEquals("4", session.ui.pin)
+                    back()
+                    tap(PREFS)
+                    tap(THEME)
+                    back()
+                }
+                tap(PREFS)
+                tap(CYCLE)
+                back()
+            }
+        }
+        tap(PREFS)
+        tap(SUMMARY)
+        back()
+        tap(HOSTS)
+        tap(WIFI)
+        tap(START)
+        assertEquals(Page.SUMMARY, session.ui.page)
+        tap(SKIP)
+        back()
+        tap(RETRY)
+        repeat(30) { session.tick() }
+        assertEquals(Page.HOME, session.ui.page)
+        controller.pause().stop().destroy()
+    }
+}

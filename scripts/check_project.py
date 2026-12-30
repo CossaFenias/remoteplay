@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import android_tokens
 import windows_tokens
 
 try:
@@ -88,6 +89,7 @@ def check_docs():
 
 
 def check_visual_inputs():
+    require(read(android_tokens.TARGET) == android_tokens.generate(), "Regenerate Android tokens")
     require(read(windows_tokens.TARGET) == windows_tokens.generate(), "Regenerate Slint tokens")
     geometry = json.loads(read(DESIGN / "tokens.json"))["geometry"]
     frames = list((DESIGN / "references/windows").glob("*.jpg"))
