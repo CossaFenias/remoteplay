@@ -1,0 +1,46 @@
+# Progresso do RemotePlay-RS
+
+Versão `0.1.0-dev` em desenvolvimento. M0.1 aguarda validação no GitHub Actions. A próxima etapa será M0.2 após AT-M0.1.
+
+- [x] DOC — decisões Q1–Q306 e Q49.1–49.2, prompts, arquitetura e plano de testes.
+- [x] DOC — [Política de compilação remota e releases](docs/COMPILACAO.md) registada.
+- [ ] AT-DOC — revisão contínua das regras dos agentes durante a execução.
+
+## Auditoria visual
+
+- [x] [M0.0 · Auditoria dos estados observados](docs/prompts/tasks/M0.0.md) — [relatório](docs/design/AUDIT.md) e [galeria](docs/design/gallery.html).
+- [ ] Confirmar camadas de origem, SVGs, tipografia, cores e movimento. Verificar rotas ainda sem evidência e comparar as interfaces futuras em M1.
+
+## Implementação
+
+Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em baixo as parciais e bloqueadas com testes por realizar.
+
+- [ ] [M0.1 · Estrutura e compilação remota](docs/prompts/tasks/M0.1.md)
+- [ ] [M0.2 · Ponte Android](docs/prompts/tasks/M0.2.md)
+- [ ] [M1.1 · Catálogo e servidor visual](docs/prompts/tasks/M1.1.md)
+- [ ] [M1.2 · Cliente visual](docs/prompts/tasks/M1.2.md)
+- [ ] [M2.1 · Contrato e transporte local](docs/prompts/tasks/M2.1.md)
+- [ ] [M2.2 · Ligação Wi-Fi](docs/prompts/tasks/M2.2.md)
+- [ ] [M2.3 · Confiança e dados locais](docs/prompts/tasks/M2.3.md)
+- [ ] [M3.1 · Primeiro vídeo real](docs/prompts/tasks/M3.1.md)
+- [ ] [M3.2 · Servidor operacional e CLI](docs/prompts/tasks/M3.2.md)
+- [ ] [M4.1 · Áudio sincronizado](docs/prompts/tasks/M4.1.md)
+- [ ] [M5.1 · USB e continuidade](docs/prompts/tasks/M5.1.md)
+- [ ] [M6.1 · Gamepad virtual](docs/prompts/tasks/M6.1.md)
+- [ ] [M7.1 · Editor de layouts](docs/prompts/tasks/M7.1.md)
+- [ ] [M8.1 · Modo Desktop](docs/prompts/tasks/M8.1.md)
+- [ ] [M9.1 · Qualidade adaptativa](docs/prompts/tasks/M9.1.md)
+- [ ] [M9.2 · Monitores e janelas](docs/prompts/tasks/M9.2.md)
+- [ ] [M10.1 · HUD compacto](docs/prompts/tasks/M10.1.md)
+- [ ] [M10.2 · Diagnóstico e calibração](docs/prompts/tasks/M10.2.md)
+- [ ] [M11.1 · Recursos no Galaxy A03 Core](docs/prompts/tasks/M11.1.md)
+- [ ] [M11.2 · Energia e ciclo de vida](docs/prompts/tasks/M11.2.md)
+- [ ] [M12.1 · Qualificação da versão](docs/prompts/tasks/M12.1.md)
+- [ ] [M12.2 · Pacotes e release automática](docs/prompts/tasks/M12.2.md)
+
+## Registo de execução
+
+| Tarefa | Estado | Implementação | Testes e evidências | Limitações |
+|---|---|---|---|---|
+| DOC | Documentação preparada | [Roteiro](docs/ROADMAP.md) | [Requisitos](docs/REQUIREMENTS.md) | Funcionalidades por implementar |
+| M0.1 | Em validação | [Estrutura e decisões](docs/decisions/M0.1.md) | [AT-M0.1](docs/testing/0.1.0-dev.md) · metadados e referências verificados, execuções remotas pendentes | Sem JNI, interface ou release |

@@ -1,0 +1,36 @@
+# RemotePlay-RS
+
+Projeto de Cossa para uso pessoal, com repositório público. O RemotePlay-RS Server transmite um monitor ou janela do Windows para o RemotePlay-RS Client em Android, por Wi-Fi local ou USB. O cliente permite jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
+
+**Estado atual** — M0.1 da versão `0.1.0-dev` em validação. A estrutura inicial verifica o núcleo Rust, o executável Windows e o módulo Android. Ainda não há interface, sessão ou transmissão. O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.
+
+## Compilação exclusiva no GitHub Actions
+
+Consulta o [guia de compilação e releases](docs/COMPILACAO.md). Cada push de ramo executa apenas [verificações leves](.github/workflows/checks.yml). O [build manual](.github/workflows/build.yml) prepara artefactos de teste. A publicação automática por tag está prevista para M12.2. Escolhe só o pacote necessário para cada dispositivo. Downloads locais superiores a 100 MB exigem autorização prévia.
+
+## Auditoria visual M0.0
+
+Abre a [galeria local](docs/design/gallery.html) para consultar 46 referências de Windows, Android e tablet. O [relatório](docs/design/AUDIT.md) distingue medições, estimativas e alterações intencionais. Consulta a [etapa M0.0](docs/prompts/tasks/M0.0.md) antes de rever o desenho.
+
+## Por onde começar
+
+1. Lê as [instruções dos agentes](AGENTS.md) e o [guia mestre](docs/prompts/README.md).
+2. Consulta o [roteiro](docs/ROADMAP.md) e o [progresso](PROGRESS.md).
+3. Consulta o [relatório de M0.1](docs/testing/0.1.0-dev.md) antes de iniciar M0.2. O primeiro resultado visual será M1.
+
+## Referências
+
+- [Requisitos e rastreabilidade](docs/REQUIREMENTS.md)
+- [Arquitetura](docs/architecture/README.md) e [protocolo](docs/protocol/README.md)
+- [Catálogo visual](docs/design/README.md) e [decisões](docs/decisions/README.md)
+- [Plano de qualidade](docs/testing/README.md) e [modelo de relatório](docs/testing/REPORT.md)
+- [Distribuição](docs/prompts/07_distribuicao.md) e [histórico de alterações](CHANGELOG.md)
+
+### Identidade
+
+| Plataforma | Produto | Identificador |
+|---|---|---|
+| Windows 10+ x64 | RemotePlay-RS Server | `remoteplay.exe` |
+| Android 5.0+ | RemotePlay-RS Client | `com.cossa.remoteplay` |
+
+Usa SemVer e canais Development, Beta e Stable. Os dois APKs destinam-se a ARMv7 e ARM64. A instalação e a utilização devem funcionar offline.

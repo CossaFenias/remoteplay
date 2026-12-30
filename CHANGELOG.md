@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased · 0.1.0-dev
+
+### Added
+
+- Product specification, component prompts, milestone tasks and implementation guidelines.
+- Architecture, protocol, visual design references, acceptance criteria and a release report template.
+
+- Documented GitHub-hosted builds only, light branch checks, manual builds, automatic version-tag releases and local download controls.
+
+- Added M0.0, 46 prototype references, an offline comparison gallery, measured tokens and a production exception register.
+
+- Added the pinned Rust workspace, Windows identity probe, API 21 Kotlin module, dependency locks, branch checks and reusable manual builds for M0.1.
+
+No application build has been released.

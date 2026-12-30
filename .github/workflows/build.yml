@@ -1,0 +1,110 @@
+name: Build on GitHub
+'on':
+  workflow_dispatch:
+    inputs:
+      cold:
+        description: Skip dependency cache (required for AT-M0.1)
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      cold:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.ci-cargo
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify project and pinned Rust
+        run: |
+          python -B scripts/check_project.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup show active-toolchain
+          rustc -Vv
+          cargo -V
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Check locked graph
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Compile x64 probe
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc -p remoteplay
+      - name: Verify probe and record evidence
+        run: |
+          $exe = 'target/x86_64-pc-windows-msvc/release/remoteplay.exe'
+          $identity = & $exe
+          if ($LASTEXITCODE -or $identity -ne 'RemotePlay-RS Server 0.1.0-dev') { throw 'Unexpected build identity' }
+          git diff --exit-code -- Cargo.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$identity · $env:GITHUB_SHA · $((Get-Item $exe).Length) bytes · SHA256 $((Get-FileHash $exe).Hash)" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-x64-probe
+          path: target/x86_64-pc-windows-msvc/release/remoteplay.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.ci-gradle
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/check_project.py
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore Gradle dependencies only for warm runs
+        if: ${{ !inputs.cold }}
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .ci-gradle/caches/modules-2
+          key: gradle-${{ runner.os }}-j17-no-native-${{ hashFiles('apps/android/**/*.toml', 'apps/android/**/*.kts', 'apps/android/**/*.lockfile', 'apps/android/gradle.properties', 'apps/android/gradle-version.env') }}
+      - name: Prepare verified Gradle distribution and Android SDK
+        run: |
+          set -euo pipefail
+          source apps/android/gradle-version.env
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" -o gradle.zip
+          echo "$GRADLE_SHA256  gradle.zip" | sha256sum --check -
+          unzip -q gradle.zip
+          echo "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify locked Android module
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          gradle --version
+          gradle --no-daemon --no-build-cache :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+          git diff --exit-code -- app/gradle.lockfile
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.cossa.remoteplay.dev'" "$RUNNER_TEMP/badging.txt"
+          grep -F "sdkVersion:'21'" "$RUNNER_TEMP/badging.txt"
+          echo "$GITHUB_SHA · $(stat -c%s "$apk") bytes · SHA256 $(sha256sum "$apk")" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: android-debug-probe
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3

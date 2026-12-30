@@ -1,0 +1,56 @@
+# Frame register and interaction map
+
+[Prototype](https://www.figma.com/proto/yBGD617Nv4kcDBGaOYYEkw/RemptePlay-Prototype?node-id=2-13&p=f&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A13&show-proto-sidebar=1) · [Offline viewer](gallery.html) · [Visual checks](VISUAL_ACCEPTANCE.md)
+
+46 reference captures, 42 distinct node IDs. Read a bare number as node 2-number. Suffixes identify local variants of the same node. Arrows record observed routes. Actions described as shown or offered are visible affordances whose destinations were not independently verified. Some entry labels describe the observed state rather than a click. The viewer provides no authoritative list of unpublished or disconnected frames.
+
+| Evidence | Screen | Entry | Exits and variants |
+|---|---|---|---|
+| [2-3](references/windows/2-3.jpg) | Waiting for connection | Start server, launch or renew | Wi-Fi/USB → 4, controls → 74, diagnostics → 9, PT → 11, tray or X → 69. Expiry → 10. |
+| [2-4](references/windows/2-4.jpg) | Wi-Fi connected | 3 Preview Wi-Fi | Controls → 8, end → 70. Two-column metrics and full-width destructive action. |
+| [2-4-usb](references/windows/2-4-usb.jpg) | USB connected | 3 Preview USB | Same node as Wi-Fi. Diagnostics → 2135, minimise → 5. |
+| [2-5](references/windows/2-5.jpg) | Active tray | 4 minimise | Open, Disconnect, Exit → 6. Green session line. |
+| [2-6](references/windows/2-6.jpg) | Exit active | 5 Exit completely | Warns that the server and session stop. Cancel and Exit shown. |
+| [2-7](references/windows/2-7.jpg) | Server stopped | 71 Exit completely | Launch server → 3. Grey status, no session. |
+| [2-8](references/windows/2-8.jpg) | Live controls | 4 Session controls | Change monitor and audio in place. Set manual → 72. End → 70. |
+| [2-9](references/windows/2-9.jpg) | Idle diagnostics | 3 Diagnostics | Six stacked warnings. Back to pairing → 3. |
+| [2-10](references/windows/2-10.jpg) | Pairing expired | Idle pairing expired | Generate new QR & PIN → 3. Amber strip. |
+| [2-11](references/windows/2-11.jpg) | Windows PT-BR | 3 PT-BR | Translated pairing view. High contrast → 12. |
+| [2-12](references/windows/2-12.jpg) | Windows high contrast | 11 contrast | Brighter boundaries. Minimise → 69. |
+| [2-69](references/windows/2-69.jpg) | Idle tray | 3 X or minimise | Open window → 3, disconnect disabled, Exit → 71. |
+| [2-70](references/windows/2-70.jpg) | End session | 8 or 72 End session | Confirm → 3. Server remains available. Cancel visible. |
+| [2-71](references/windows/2-71.jpg) | Exit idle | 69 Exit completely | Confirm → 7. Warns pairing will stop. |
+| [2-72](references/windows/2-72.jpg) | Manual bitrate | 8 Set manual | Cursor toggles in place. End → 70. Auto option and sample scale shown. |
+| [2-74](references/windows/2-74.jpg) | Idle controls | 3 Session controls | Four defaults, no End session. Change bitrate in place. Done → 3. |
+| [2-2135](references/windows/2-2135.jpg) | Live diagnostics | 4 Diagnostics | Back to session → 4. Same warning stack as 9 with active status. |
+| [2-13](references/android/2-13.jpg) | Connect to your PC | Android Connect or 30 Disconnect | QR → 14, PIN → 16, hosts → 17, quality → 18, PT → 35, tablet → 33. |
+| [2-14](references/android/2-14.jpg) | Camera access | 13 QR or 20 Wi-Fi | While using app → 15. Deny → 13. |
+| [2-15](references/android/2-15.jpg) | Scan the host QR | 14 Allow | Demo QR → 19, expired example → 22. |
+| [2-16](references/android/2-16.jpg) | Enter USB PIN | 13 Enter PIN | Six empty slots, keypad 3 × 4. Sample → 37. |
+| [2-37](references/android/2-37.jpg) | PIN filled | 16 Use sample PIN | Connect → 19 USB. Clear and Cancel shown. |
+| [2-17](references/android/2-17.jpg) | Saved hosts | 13 Saved hosts | Connect → 19. Alternative USB row offers PIN entry. |
+| [2-18](references/android/2-18.jpg) | Choose stream quality | 13 Stream quality | Balanced selected. Performance or Back → 13. |
+| [2-19](references/android/2-19.jpg) | Connecting over Wi-Fi | 15 Use demo QR | Start → 24, authentication → 20, busy → 21. Cancel and expired actions shown. |
+| [2-19-usb](references/android/2-19-usb.jpg) | Connecting over ADB | 37 Connect | Start → 24. Wi-Fi badge on the next demo screen is inconsistent. |
+| [2-20](references/android/2-20.jpg) | Authentication failed | 19 authentication outcome | Re-enter PIN → 16, Wi-Fi → 14. |
+| [2-21](references/android/2-21.jpg) | Host busy | 19 Host busy | Retry → 19. Saved host action shown. |
+| [2-22](references/android/2-22.jpg) | Pairing expired | 15 Expired code demo | Two recovery actions shown for QR and new PIN. |
+| [2-23](references/android/2-23.jpg) | Reconnecting | 26 Reconnect demo | Resume → 24, return to pairing offered. |
+| [2-24](references/android/2-24.jpg) | Active phone stream | 19 Start | Metrics → 25, gear → 26, display icon → 31. |
+| [2-24-hidden](references/android/2-24-hidden.jpg) | Hidden HUD | 23 Resume after hiding HUD | Display → 31. Other overlay controls remain visible. |
+| [2-25](references/android/2-25.jpg) | Expanded HUD | 24 or 34 metrics | Gear → 26. Five values. Reference only under Q143. |
+| [2-26](references/android/2-26.jpg) | Session settings | 24 or 25 gear | Full page. Stick mode or editor → 27, help → 32, reconnect → 23. Back to stream shown. |
+| [2-26-alt](references/android/2-26-alt.jpg) | Changed settings | 26 Change rows | Reduced 720p30, manual 12 Mb/s, monitor 2, HUD hidden, Bluetooth 40%, background off. |
+| [2-27](references/android/2-27.jpg) | Touch layout editor | 26 Edit touch layout | Size or Floating → 28. Import and Export → 29. Reset on original stays here. |
+| [2-28](references/android/2-28.jpg) | Adjusted layout | 27 size or 29 sample | 118%, 45%, Floating. Save → 38. |
+| [2-29](references/android/2-29.jpg) | Import or export | 27 Import or Export | Use sample preset → 28. Preview export → 38. |
+| [2-38](references/android/2-38.jpg) | Layout saved | 28 Save or 29 Preview export | Green confirmation over stream. Gear → 26. |
+| [2-30](references/android/2-30.jpg) | Disconnect confirmation | 31 Disconnect | Disconnect → 13. Keep streaming offered. Dimmed backdrop. |
+| [2-31](references/android/2-31.jpg) | Background notification | 24 display icon | Disconnect → 30. Resume offered. Simulated notification shade. |
+| [2-32](references/android/2-32.jpg) | Privacy and offline help | 26 Privacy | Back to settings → 26. |
+| [2-35](references/android/2-35.jpg) | Android PT-BR | 13 PT-BR | High contrast → 36. English return offered. |
+| [2-36](references/android/2-36.jpg) | Android high contrast | 35 Alto contraste | Tablet → 33. Contrast variant uses English. |
+| [2-33](references/tablet/2-33.jpg) | Connect on tablet | 13 or 36 Tablet preview | Preview tablet stream → 19. Phone preview shown. |
+| [2-34](references/tablet/2-34.jpg) | Tablet stream | 19 Start after 33 | HUD → 25, which uses phone dimensions in the demonstration. |
+
+The stateful player can carry changes across previews. Compare by key and visible data, not node ID alone. Tablet preview goes through a phone-sized handshake. After USB the sample can show a Wi-Fi badge. Production follows the actual connection and viewport.

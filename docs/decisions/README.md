@@ -1,0 +1,20 @@
+# Decision record
+
+| Reference | Accepted decision | Consequence |
+|---|---|---|
+| Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |
+| Q204–205 | Android-specific lifecycle and preferences stay in Kotlin | Keep shared protocol, session rules and logical input in Rust. |
+| Q209–213 | Windows Graphics Capture and DXGI with automatic and manual selection | Validate backend/source compatibility and report unavailable choices. |
+| Q217–222 | TCP control, UDP media on Wi-Fi, TCP-compatible USB path | Preserve input priority and measure differences between transports. |
+| Q275–288 | RemotePlay-RS by Cossa, personal use, public GitHub target per owner revision | No open-source licence, public release or upload implied. Check third-party obligations separately. |
+| Q289–300 | Incremental implementation after documentation | M0 starts only on a development request. Commit approval remains separate. |
+
+The owner chose public repository visibility for hosted Actions after Q283 and Q285. This supersedes the private repository assumption for Q303. Treat run logs, artefacts and future releases as public. Publication still requires explicit tag approval.
+
+Q301–306 select GitHub-hosted Actions for all builds in [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Branch pushes run lightweight checks. Manual builds produce separate test packages. Valid version tag pushes automatically release verified assets. Agent commits and pushes require explicit authorisation. Local downloads over 100 MB require prior approval. See the [build guide](../COMPILACAO.md).
+
+See the [M0.1 build and dependency record](M0.1.md) for implemented boundaries and validation limits.
+
+## Reversible conventions
+
+The primary task in the requirements register owns verification even when several modules contribute. Core coverage initially means line coverage. Document changes to the measurement method before comparing versions. The release report records actual source and test paths once they exist. Hardware performance and library compatibility remain unverified.
