@@ -14,6 +14,17 @@
 | Editor | 27–29, 38 | Preview left, size and opacity sliders plus Fixed/Floating right. Initial 100% and 65%. Adjusted 118% and 45%. Cancel, Reset, Import, Export left and Save right. Green confirmation above media. |
 | Other session states | 30–32 | Darkened disconnect dialog, simulated Android notification, side-by-side privacy and local help panels. |
 
+## Android implementation · M1.2
+
+| Component | Contract and states |
+|---|---|
+| [Board](../../apps/android/app/src/demo/java/com/cossa/remoteplay/Board.kt) | Shared text, panel, action, local line icon, focusable target and portrait section transforms. Colour roles use central measurements, with estimated light and contrast variants. |
+| [Pairing](../../apps/android/app/src/demo/java/com/cossa/remoteplay/Pairing.kt) | Brand, footer, pairing cards, status rail, scanner, custom PIN pad, profiles, handshake and recovery. |
+| [Extras](../../apps/android/app/src/demo/java/com/cossa/remoteplay/Extras.kt) | Offline guide, preferences, last-host data and session summary. These are extensions without direct Figma frames. |
+| [Settings](../../apps/android/app/src/demo/java/com/cossa/remoteplay/Settings.kt) | Full page, two columns, editable preview, sliders, style switch, sample transfer and local help. |
+| [Stream](../../apps/android/app/src/demo/java/com/cossa/remoteplay/Stream.kt) | Phone and tablet overlays, compact metrics, two controller styles, saved toast, shade and disconnect confirmation. The media layer is an original illustration. |
+| [Words](../../assets/translations/android/Words.kt) | English, PT-PT and PT-BR variants. English and dark on first launch. Locale stays independent of contrast. |
+
 ## Windows implementation · M1.1
 
 | Component | Contract and states |

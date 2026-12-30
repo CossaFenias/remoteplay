@@ -3,15 +3,32 @@ import csv
 import html
 import os
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
-from compare_windows import DESIGN, LIMIT, ROOT, TOKENS, measure
+from compare_windows import DESIGN, LIMIT, ROOT, TOKENS, edge, measure
 
 OUT = ROOT / "apps/android/app/build/review"
 COMPACT = [14, 62, 228, 40]
 
 
+def circle_bounds(image, rect):
+    """A circle reaches each extreme only on its central diameter."""
+    x, y, w, h = rect
+    pixels = image.load()
+    mid_x, mid_y = x + w // 2, y + h // 2
+    left, right = (edge(pixels, i, mid_y - 6, 12, True) for i in (x, x + w))
+    top, bottom = (edge(pixels, i, mid_x - 6, 12, False) for i in (y, y + h))
+    if None in (left, right, top, bottom):
+        return None
+    return left, top, right - left, bottom - top
+
+
 def compare():
+    for shift in (-3, -2, 0, 2, 3):
+        sample = Image.new("RGB", (100, 100))
+        ImageDraw.Draw(sample).ellipse((16+shift, 16, 83+shift, 83), fill="white")
+        assert circle_bounds(sample, (16, 16, 68, 68)) == (16+shift, 16, 68, 68)
+    assert circle_bounds(Image.new("RGB", (100, 100)), (16, 16, 68, 68)) is None
     rows = []
     report = ['<!doctype html><meta charset="utf-8"><title>AT-M1.2</title>',
               '<style>body{background:#10131a;color:white;font:15px system-ui;margin:25px}'
@@ -39,7 +56,8 @@ def compare():
             for name, ref in TOKENS["geometry"][key].items():
                 # Q142–144 replace both observed HUD placements with one compact layout.
                 target = COMPACT if name == "hud" else ref
-                actual = measure(candidate, target)
+                detector = circle_bounds if name in ("left", "right") else measure
+                actual = detector(candidate, target)
                 delta = [n-r for n, r in zip(actual, ref)] if actual else ["missing"] * 4
                 ok = actual and max(abs(n-t) for n, t in zip(actual, target)) <= LIMIT
                 result = ("approved HUD" if name == "hud" else "pass") if ok else "fail"

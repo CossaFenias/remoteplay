@@ -19,6 +19,8 @@ See [M0.2 JNI ownership and packaging](M0.2.md) for the native boundary and Andr
 
 See [M1.1 Windows prototype](M1.1.md) for the feature boundary, dependencies, rendering and visual comparison method.
 
+See [M1.2 Android visual prototype](M1.2.md) for isolated APKs, dependencies, adaptive layouts and lifecycle boundaries.
+
 ## Reversible conventions
 
 The primary task in the requirements register owns verification even when several modules contribute. Core coverage initially means line coverage. Document changes to the measurement method before comparing versions. The release report records actual source and test paths once they exist. Hardware performance and library compatibility remain unverified.

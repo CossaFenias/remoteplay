@@ -4,6 +4,15 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M1.2 no Android
+
+1. Abre o [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml). Mantém `cold` ativo para a execução completa. Para repetir só o Android, marca `android_only` e deixa desmarcados `windows_only`, `windows_lock` e `refresh_locks`. O modo `refresh_locks` gera apenas o artefacto temporário `android-lock` para revisão.
+2. Espera pelo resultado do Actions. Confirma o commit, a assinatura de desenvolvimento, as ABIs, o manifesto com mínimo 21 e o teste de comparação. Para rever os ecrãs sem instalar nada, extrai `android-visual-review` e abre `index.html`. O CSV conserva as diferenças face ao Figma, incluindo o HUD compacto.
+3. Confirma a ABI exposta pelo Android com `adb shell getprop ro.product.cpu.abilist`. Escolhe **apenas um** ZIP, `android-visual-armeabi-v7a` ou `android-visual-arm64-v8a`. Confere o tamanho e o SHA-256 com o Actions antes de extrair. O Galaxy A03 Core observado usa ARMv7. Os pacotes sem `visual` continuam a servir para os testes da ponte M0.2.
+4. A variante interna usa `com.cossa.remoteplay.visual`. Verifica se já existe com `adb shell pm list packages com.cossa.remoteplay.visual`. Para uma primeira instalação em ARMv7 usa `adb install -t remoteplay-armeabi-v7a-demo.apk`. Em ARM64 troca o nome do ficheiro. Se uma instalação anterior tiver outra assinatura de desenvolvimento, preserva os dados e pede autorização antes de a remover.
+5. Abre **RemotePlay-RS Client**. Avança no tutorial ou ignora-o. Toca no logótipo ou no selo da demonstração para escolher idioma, tema, gesto e resumo antes da sessão. Experimenta o QR simulado ou o PIN de exemplo. Na sessão usa a engrenagem ou Voltar. No editor arrasta um comando e toca na etiqueta da prévia para alternar o estilo. Consulta o [mapa de navegação](design/NAVIGATION.md).
+6. O pacote é uma demonstração offline. O cenário de condução é uma ilustração. O leitor QR, o computador, as permissões de câmara, as métricas, o PIN, as notificações e a importação ou exportação são simulados. Não uses credenciais reais.
+
 ## Verificar M1.1 no Windows x64
 
 1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml) mantém `cold` ativo para uma validação completa. Ativa `windows_only` se precisares de repetir apenas o teste visual e as verificações do workspace Windows. Deixa `windows_lock` e `refresh_locks` desativados. Esses modos destinam-se à revisão das dependências.

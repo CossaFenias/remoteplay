@@ -28,7 +28,8 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     val field = if (dark) Tokens.secondary else 0xffdce8f7.toInt()
     val ink = if (dark) 0xfff5f8fc.toInt() else 0xff101c2d.toInt()
     val sub = if (s.contrast) ink else if (dark) 0xffb2bfd2.toInt() else 0xff455570.toInt()
-    val line = if (s.contrast) sub else if (dark) Tokens.separator else 0xffabbfd6.toInt()
+    val line = if (s.contrast && dark) Tokens.contrastSeparator else if (s.contrast) ink
+        else if (dark) Tokens.separator else 0xffabbfd6.toInt()
     val link = if (dark) 0xff86caff.toInt() else 0xff0357a0.toInt()
     val good = if (dark) 0xff75e1be.toInt() else 0xff006445.toInt()
     val plain = if (dark) Tokens.settings else bg
@@ -106,7 +107,7 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
             paint.textAlign = if (center) Paint.Align.CENTER else Paint.Align.LEFT
             paint.textScaleX = 1f
             if (width > 0) paint.textScaleX = min(1f, width / rows.maxOf { paint.measureText(it) })
-            val baseline = y + size * .87f - (paint.ascent() + paint.descent() + size * .74f) / 2
+            val baseline = y + size * .5f - (paint.ascent() + paint.descent()) / 2 + if (size > 11) 1 else 0
             rows.forEachIndexed { i, row -> c.drawText(row, x.toFloat(), baseline + i * leading, paint) }
         }
     }

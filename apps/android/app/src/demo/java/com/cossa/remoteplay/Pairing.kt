@@ -35,7 +35,7 @@ internal fun Board.home() {
     header(true)
     val big = wide && !portrait
     cap(24, if (big) 82 else 76, t("step"), link)
-    text(24, if (big) 141 else 102, t("title"), if (big) 38 else 32, 3, ink, w - 48)
+    text(24, if (big) 141 else 103, t("title"), if (big) 38 else 32, 3, ink, w - 48)
     if (s.lastHost) {
         button(24, if (big) 184 else 138, 266, "ATLAS-PC  ·  " + t("connect") + "  →", WIFI, 0, 32)
     } else text(24, if (big) 192 else 145, t("open"), 14, 0, sub, w - 48)
