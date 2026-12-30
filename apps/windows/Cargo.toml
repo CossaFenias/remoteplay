@@ -13,5 +13,8 @@ visual-demo = ["dep:slint"]
 slint = { version = "=1.13.1", optional = true, default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "software-renderer-systemfonts"] }
 remoteplay-core.workspace = true
 
-[lints]
-workspace = true
+# Slint-generated vtables require a local opt-in. Deny unsafe in authored code.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "deny"
