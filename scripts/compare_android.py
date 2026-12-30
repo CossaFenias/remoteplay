@@ -1,0 +1,74 @@
+"""Compare the Android ComposeView renders against the M0.0 reference rectangles."""
+import csv
+import html
+import os
+
+from PIL import Image, ImageChops, ImageStat
+
+from compare_windows import DESIGN, LIMIT, ROOT, TOKENS, measure
+
+OUT = ROOT / "apps/android/app/build/review"
+COMPACT = [14, 62, 228, 40]
+
+
+def compare():
+    rows = []
+    report = ['<!doctype html><meta charset="utf-8"><title>AT-M1.2</title>',
+              '<style>body{background:#10131a;color:white;font:15px system-ui;margin:25px}'
+              'img{max-width:100%}summary{cursor:pointer;padding:10px}</style>',
+              '<h1>Figma · Compose · absolute difference (×3)</h1>', html.escape(os.environ["GITHUB_SHA"])]
+    for device, count in (("android", 27), ("tablet", 2)):
+        sources = sorted((DESIGN / "references" / device).glob("*.jpg"))
+        if len(sources) != count:
+            raise ValueError(device)
+        x, y, w, h = TOKENS["crop"][device]
+        for source in sources:
+            key = source.stem
+            reference = Image.open(source).convert("RGB").crop((x, y, x + w, y + h))
+            candidate = Image.open(OUT / f"{key}.png").convert("RGB")
+            if candidate.size != (w, h):
+                raise ValueError(f"{key} size {candidate.size}")
+            diff = ImageChops.difference(reference, candidate)
+            error = round(sum(ImageStat.Stat(diff).mean) / 3, 2)
+            sheet = Image.new("RGB", (3*w, h))
+            for i, tile in enumerate((reference, candidate, diff.point(lambda n: min(255, n*3)))):
+                sheet.paste(tile, (i*w, 0))
+            sheet.save(OUT / f"{key}-review.jpg", quality=91, subsampling=0)
+            report.append(f'<h2>{key} · RGB MAE {error}</h2><img src="{key}-review.jpg" alt="{key}">')
+            report.append('<details><summary>Geometry in logical pixels</summary>')
+            for name, ref in TOKENS["geometry"][key].items():
+                # Q142–144 replace both observed HUD placements with one compact layout.
+                target = COMPACT if name == "hud" else ref
+                actual = measure(candidate, target)
+                delta = [n-r for n, r in zip(actual, ref)] if actual else ["missing"] * 4
+                ok = actual and max(abs(n-t) for n, t in zip(actual, target)) <= LIMIT
+                result = ("approved HUD" if name == "hud" else "pass") if ok else "fail"
+                rows.append([key, name, *delta, error, result])
+                report.append(f"<pre>{name} {delta} {result}</pre>")
+                if not ok:
+                    print(f"::error::{key} {name}: expected {target}, got {actual}")
+            report.append('</details>')
+    variants = sorted(OUT.glob("variant-*.png"))
+    if len(variants) != 24:
+        raise ValueError("Incomplete device/locale/theme/rotation matrix")
+    for item in variants:
+        shot = Image.open(item)
+        _, device, language, theme, direction = item.stem.split("-")
+        dimensions = (840, 400) if device == "0" else (1000, 560)
+        if direction == "port":
+            dimensions = dimensions[::-1]
+        if shot.size != dimensions or ImageStat.Stat(shot).var[0] < 10:
+            raise ValueError(item.name)
+        report.append(f'<h3>{item.stem}</h3><img src="{item.name}" alt="{item.stem}">')
+    with (OUT / "geometry.csv").open("w", newline="", encoding="utf-8") as output:
+        writer = csv.writer(output)
+        writer.writerow(["frame", "anchor", "dx", "dy", "dw", "dh", "rgb_mae", "result"])
+        writer.writerows(rows)
+    (OUT / "index.html").write_text("\n".join(report), encoding="utf-8")
+    print(f"{len(rows)} rectangles, 29 frames, 24 additional views")
+    if any(row[-1] == "fail" for row in rows):
+        raise SystemExit("Android geometry check failed")
+
+
+if __name__ == "__main__":
+    compare()

@@ -186,6 +186,7 @@ jobs:
         working-directory: apps/android
         run: |
           gradle --no-daemon --no-build-cache --write-locks :app:resolveClasspaths
+          gradle --no-daemon --no-build-cache :app:resolveClasspaths
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: inputs.refresh_locks
         with:
@@ -196,6 +197,11 @@ jobs:
       - name: Build and verify locked Android module
         if: ${{ !inputs.refresh_locks }}
         run: bash scripts/build_android.sh
+      - name: Compare Android demo with phone and tablet references
+        if: ${{ !inputs.refresh_locks }}
+        run: |
+          python3 -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.3.0
+          python3 -B scripts/compare_android.py
       - name: Show demo test failures
         if: failure()
         run: |

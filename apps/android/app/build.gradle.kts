@@ -98,6 +98,10 @@ val lockedClasspaths = listOf("debug", "release", "debugUnitTest", "debugAndroid
     .flatMap { listOf("${it}CompileClasspath", "${it}RuntimeClasspath") }
 
 configurations.configureEach {
+    // JVM variants already receive common declarations via kotlin-stdlib.
+    if (name.startsWith("demo") && name in lockedClasspaths) {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    }
     if (name in lockedClasspaths) resolutionStrategy.activateDependencyLocking()
 }
 

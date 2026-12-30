@@ -98,6 +98,13 @@ def check_visual_inputs():
         require(reference.stem in geometry, f"Missing anchors: {reference.name}")
         for x, y, w, h in geometry[reference.stem].values():
             require(0 <= x < x + w <= 360 and 0 <= y < y + h <= 520, reference.name)
+    for folder, width, height in (("android", 840, 400), ("tablet", 1000, 560)):
+        for reference in (DESIGN / "references" / folder).glob("*.jpg"):
+            require(geometry.get(reference.stem), f"Missing anchors: {reference.name}")
+            for x, y, w, h in geometry[reference.stem].values():
+                require(0 <= x < x + w <= width and 0 <= y < y + h <= height, reference.name)
+    for resource in (ANDROID / "app/src/demo").rglob("*.xml"):
+        ET.parse(resource)
     for svg in (ROOT / "assets/icons").glob("*.svg"):
         ET.parse(svg)
 
