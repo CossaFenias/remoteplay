@@ -51,7 +51,7 @@ export component Server inherits Window {
     forward-focus: scope;
     scope := FocusScope {
         key-pressed(e) => {
-            if (root.page == "controls" && root.manual) {
+            if (root.page == "controls" && root.live && root.manual) {
                 if (e.text == Key.RightArrow) { root.rate = min(24, root.rate + 1); return accept; }
                 if (e.text == Key.LeftArrow) { root.rate = max(8, root.rate - 1); return accept; }
             }
@@ -139,7 +139,7 @@ export component Server inherits Window {
             Setting { x: 14px; y: 211px + root.extra / 3; width: root.span; title: Words.audio; value: root.audio; command: Words.change; change => { root.act("audio"); } }
             Setting { x: 14px; y: 264px + root.extra / 2; width: root.span; title: Words.bitrate; value: root.speed; command: root.live ? (root.manual ? Words.auto : Words.manual) : Words.change; filled: root.live; change => { root.act("manual"); } }
             Setting { x: 14px; y: 317px + root.extra * 0.7; width: root.span; title: Words.cursor; value: root.cursor-label; command: Words.toggle; change => { root.act("cursor"); } }
-            if root.manual: Rectangle {
+            if root.live && root.manual: Rectangle {
                 x: 16px; y: 368px + root.extra * 0.8; width: parent.width - 32px; height: 32px;
                 Label { y: 8px; text: Words.sample; color: Ink.link; }
                 Dot { x: 112px + (root.rate - 8) * 5.5px; y: 12px; width: 8px; height: 8px; border-radius: 4px; background: Ink.link; }

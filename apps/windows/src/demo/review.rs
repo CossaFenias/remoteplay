@@ -107,6 +107,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     tap(72, 394, "controls");
     assert!(ui.get_second() && ui.get_phones() && ui.get_manual() && ui.get_cursor());
     capture("2-74");
+    tap(205, 384, "controls");
+    assert_eq!(ui.get_rate(), 16);
     tap(80, 433, "waiting");
     tap(260, 443, "connected");
     assert!(ui.get_usb());
