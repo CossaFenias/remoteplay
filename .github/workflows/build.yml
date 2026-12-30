@@ -6,6 +6,10 @@ name: Build on GitHub
         description: Skip dependency cache (required for AT-M0.1)
         type: boolean
         default: true
+      refresh_locks:
+        description: Resolve Android dependency locks only for review
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       cold:
@@ -17,6 +21,7 @@ permissions:
 
 jobs:
   windows:
+    if: ${{ !inputs.refresh_locks }}
     runs-on: windows-2022
     timeout-minutes: 20
     env:
@@ -88,12 +93,19 @@ jobs:
           unzip -q gradle.zip
           echo "$RUNNER_TEMP/gradle-$GRADLE_VERSION/bin" >> "$GITHUB_PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Resolve proposed lockfile for review
+        if: inputs.refresh_locks
+        working-directory: apps/android
+        run: |
+          gradle --no-daemon --no-build-cache --write-locks :app:resolveClasspaths
+          python3 -c 'from pathlib import Path; print("::notice title=Android lockfile::" + Path("app/gradle.lockfile").read_text().replace("\n", "%0A"))'
       - name: Build and verify locked Android module
+        if: ${{ !inputs.refresh_locks }}
         working-directory: apps/android
         run: |
           set -euo pipefail
           gradle --version
-          gradle --no-daemon --no-build-cache :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+          gradle --no-daemon --no-build-cache :app:resolveClasspaths :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
           git diff --exit-code -- app/gradle.lockfile
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -103,6 +115,7 @@ jobs:
           grep -F "sdkVersion:'21'" "$RUNNER_TEMP/badging.txt"
           echo "$GITHUB_SHA · $(stat -c%s "$apk") bytes · SHA256 $(sha256sum "$apk")" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ !inputs.refresh_locks }}
         with:
           name: android-debug-probe
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk

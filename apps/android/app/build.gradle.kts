@@ -3,6 +3,7 @@ import org.gradle.api.artifacts.dsl.LockMode
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.compose.compiler)
 }
 
 android {
@@ -24,6 +25,10 @@ android {
         }
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -34,14 +39,31 @@ kotlin {
     jvmToolchain(17)
 }
 
-// Only lock application classpaths. Build plugins are pinned in the version catalog.
+dependencies {
+    implementation(libs.compose.runtime)
+    testImplementation(libs.junit)
+}
+
+// Lock application and test classpaths. Build plugins are pinned in the catalog.
 dependencyLocking {
     lockMode.set(LockMode.STRICT)
 }
 
+val lockedClasspaths = listOf("debug", "release", "debugUnitTest", "debugAndroidTest")
+    .flatMap { listOf("${it}CompileClasspath", "${it}RuntimeClasspath") }
+
 configurations.configureEach {
-    if (name in setOf("debugCompileClasspath", "debugRuntimeClasspath",
-            "releaseCompileClasspath", "releaseRuntimeClasspath")) {
-        resolutionStrategy.activateDependencyLocking()
+    if (name in lockedClasspaths) resolutionStrategy.activateDependencyLocking()
+}
+
+// Force every locked configuration to resolve, even when a variant is not assembled.
+tasks.register("resolveClasspaths") {
+    doLast {
+        for (name in lockedClasspaths) {
+            val graph = configurations.getByName(name).incoming.resolutionResult
+            graph.allDependencies.filterIsInstance<org.gradle.api.artifacts.result.UnresolvedDependencyResult>()
+                .forEach { throw it.failure }
+            println("$name: ${graph.allComponents.size} components")
+        }
     }
 }
