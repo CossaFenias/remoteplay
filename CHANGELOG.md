@@ -4,6 +4,8 @@
 
 ### Added
 
+- M2.1 v1 capability negotiation, single session policy, authenticated TCP control, independent UDP media and input, bounded scheduling and keyframe recovery. Manual core checks measure Rust line coverage on hosted runners using synthetic traffic.
+
 - Product specification, component prompts, milestone tasks and implementation guidelines.
 - Architecture, protocol, visual design references, acceptance criteria and a release report template.
 

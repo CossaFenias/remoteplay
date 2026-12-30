@@ -4,9 +4,13 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M2.1 no Actions
+
+No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml), seleciona apenas `core_only` além do valor inicial de `cold`. O runner Ubuntu executa o Clippy, os testes do núcleo, protocolo e transporte, a cobertura e a formatação. Os resultados ficam no registo do job `core`. Não é necessário descarregar ficheiros. Para rever novas dependências Rust, combina `core_only` e `windows_lock`. O Actions gera a proposta `rust-lock`. Confere o SHA do commit, o resumo do artefacto, as licenças e a diferença antes de integrar o ficheiro. Volta a executar sem `windows_lock` para validar o grafo fixado.
+
 ## Verificar M1.2 no Android
 
-1. Abre o [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml). Mantém `cold` ativo para a execução completa. Para repetir só o Android, marca `android_only` e deixa desmarcados `windows_only`, `windows_lock` e `refresh_locks`. O modo `refresh_locks` gera apenas o artefacto temporário `android-lock` para revisão.
+1. Abre o [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml). Mantém `cold` ativo para a execução completa. Para repetir só o Android, marca `android_only` e deixa desmarcados `core_only`, `windows_only`, `windows_lock` e `refresh_locks`. O modo `refresh_locks` gera apenas o artefacto temporário `android-lock` para revisão.
 2. Espera pelo resultado do Actions. Confirma o commit, a assinatura de desenvolvimento, as ABIs, o manifesto com mínimo 21 e o teste de comparação. Para rever os ecrãs sem instalar nada, extrai `android-visual-review` e abre `index.html`. O CSV conserva as diferenças face ao Figma, incluindo o HUD compacto.
 3. Confirma a ABI exposta pelo Android com `adb shell getprop ro.product.cpu.abilist`. Escolhe **apenas um** ZIP, `android-visual-armeabi-v7a` ou `android-visual-arm64-v8a`. Confere o tamanho e o SHA-256 com o Actions antes de extrair. O Galaxy A03 Core observado usa ARMv7. Os pacotes sem `visual` continuam a servir para os testes da ponte M0.2.
 4. A variante interna usa `com.cossa.remoteplay.visual`. Verifica se já existe com `adb shell pm list packages com.cossa.remoteplay.visual`. Para uma primeira instalação em ARMv7 usa `adb install -t remoteplay-armeabi-v7a-demo.apk`. Em ARM64 troca o nome do ficheiro. Se uma instalação anterior tiver outra assinatura de desenvolvimento, preserva os dados e pede autorização antes de a remover.
@@ -15,7 +19,7 @@ O repositório é público por decisão do proprietário. Trata os ficheiros, re
 
 ## Verificar M1.1 no Windows x64
 
-1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml) mantém `cold` ativo para uma validação completa. Ativa `windows_only` se precisares de repetir apenas o teste visual e as verificações do workspace Windows. Deixa `windows_lock` e `refresh_locks` desativados. Esses modos destinam-se à revisão das dependências.
+1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml) mantém `cold` ativo para uma validação completa. Ativa `windows_only` se precisares de repetir apenas o teste visual e as verificações do workspace Windows. Deixa `core_only`, `windows_lock` e `refresh_locks` desativados. Esses modos destinam-se à revisão das dependências.
 2. Confirma o SHA da execução e o resultado dos testes. Escolhe apenas o artefacto que pretendes testar. Compara o SHA-256 do ZIP com o valor do Actions antes de extrair. Os ficheiros são temporários. Se expirarem, repete a execução manual no ramo pretendido.
 3. Para explorar a interface extrai `windows-visual-demo` com a licença da fonte e abre `remoteplay.exe`. O executável padrão do teste de identidade continua sem interface. O protótipo simula a sessão, o QR e a área de notificação. Não transmite dados nem guarda permissões.
 4. Clica no símbolo do monitor ou usa F1 para abrir as preferências. F2 alterna o tema, F3 muda o idioma, F4 altera o contraste e F5 simula a expiração. Na espera usa F6 para testar um pedido Wi-Fi. Esc regressa e F10 fecha a demonstração. Consulta a [navegação](design/NAVIGATION.md).

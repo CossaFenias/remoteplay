@@ -1,6 +1,24 @@
 # Session and transport contract
 
-This is a behavioural contract. Define field encodings, message limits, units, timeouts and compatibility fixtures in M2.1 before implementing both endpoints.
+M2.1 implements the Wi-Fi channel model over connected loopback sockets with synthetic payloads. The [contract tests](../../crates/transport/tests/contract.rs) use pre-authorised fixtures. The lifecycle below also describes future endpoint work. USB, discovery, identity management and real streams remain outside this milestone.
+
+## Version 1 wire format
+
+Each record starts with 20 authenticated bytes. Offsets 0–7 carry a big-endian session ID. Bytes 8–11 are revision 1, sender (host 0 or client 1), lane (control 0, input 1, video 2, audio 3) and reserved zero. Bytes 12–19 carry a big-endian per-direction, per-lane sequence starting at one. The RustCrypto ChaCha20-Poly1305 nonce is bytes 8–19. The full header is associated data. Ciphertext ends in a 16-byte tag. Use a fresh independent 32-byte session key for every attachment, including reconnects. Never restart a counter with the same key. Retire the session before exhaustion. The test keys have no identity value. Production pairing must establish both peer identity and new key material before attachment.
+
+- TCP prefixes each encrypted record with its big-endian u16 length excluding the prefix. Cap plaintext at 4096 bytes. Require consecutive authenticated sequences. Close on any error including an incomplete frame. Socket timeouts are two seconds per blocking operation. They do not impose a whole-session deadline.
+- Control plaintext starts with bootstrap revision 1 and one exact Postcard value. [Control](../../crates/protocol/src/lib.rs) fixes declaration order. Variant indices start at zero, unsigned values use base-128 varints except raw u8, signed axes use ZigZag varints, arrays have fixed length. Keyframe generation 300 encodes as hex `01 08 ac 02`. Reject trailing bytes, unknown variants and revisions. Statistics use microseconds since a local monotonic origin. Never subtract cross-device timestamps.
+- UDP accepts only newer authenticated sequences per lane. Reject duplicates, reordered packets and oversized units. Input uses a separate socket and one absolute Postcard snapshot of up to 17 bytes. Media datagrams fit 1200 bytes including overhead. Each has a big-endian u32 generation, a keyframe byte and 1–1159 synthetic payload bytes. Audio continues through video changes. A new video generation starts with a fresh decoder. A gap before a dependent unit requires a reliable keyframe request. Coalesce further requests for 250 ms on a monotonic clock while waiting. FEC and selective retry await measurements.
+
+## Negotiation and ownership
+
+Both endpoints must support the common bootstrap. Validate the advertised protocol ranges independently of the application version triples. Report local and peer builds plus required protocol 1 on mismatch. To update offline, transfer a compatible verified build to the incompatible endpoint, install it and repeat negotiation. Missing a required flag rejects the session. Intersect optional flags and discard unknown bits. Audio, logical gamepad and optional desktop input occupy bits 0–2. The synthetic game session requires audio and gamepad. Every session requires common selectable video.
+
+Each H.264 or HEVC mask uses bits 0–4 for 720p30, 720p60, 1080p30, 1080p60 and 1440p60. Bit 5 is automatic 480p30 only. Supply codec preference from future measurements. Keep the requested mode when applying a lower mode. Source IDs and switch request IDs are opaque. Source enumeration and switching policy are deferred.
+
+One [session owner](../../crates/core/src/session.rs) serialises reservation, approval, negotiation and shutdown. The adapter must cancel on denial or expiry, stop workers and drop sockets and queued inputs. Use fresh session IDs. [Transport](../../crates/transport/src/lib.rs) assigns separate socket owners to control, priority and media. Keep blocking calls off UI threads. A multiplexed writer can stage eight video payloads and one newest input snapshot. Input wins at the next record boundary. Already written TCP bytes cannot be overtaken.
+
+## Channel plan
 
 | Channel | Wi-Fi | USB through authorised ADB |
 |---|---|---|

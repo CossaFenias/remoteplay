@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M2.1 validada com tráfego sintético no GitHub Actions. A próxima tarefa é a M2.2, descoberta e emparelhamento Wi-Fi. As demonstrações continuam sem ligação real.
+
 M1.2 implementada na variante interna `com.cossa.remoteplay.visual`. Os dois builds ARM e o teste visual passaram. O ensaio físico no Galaxy A03 Core cobriu os três idiomas e os dois temas. Falta completar a matriz de equipamento.
 
 Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em baixo as parciais e bloqueadas com testes por realizar.
@@ -21,7 +23,7 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 - [ ] [M0.2 · Ponte Android](docs/prompts/tasks/M0.2.md)
 - [ ] [M1.1 · Catálogo e servidor visual](docs/prompts/tasks/M1.1.md)
 - [ ] [M1.2 · Cliente visual](docs/prompts/tasks/M1.2.md)
-- [ ] [M2.1 · Contrato e transporte local](docs/prompts/tasks/M2.1.md)
+- [x] [M2.1 · Contrato e transporte local](docs/prompts/tasks/M2.1.md)
 - [ ] [M2.2 · Ligação Wi-Fi](docs/prompts/tasks/M2.2.md)
 - [ ] [M2.3 · Confiança e dados locais](docs/prompts/tasks/M2.3.md)
 - [ ] [M3.1 · Primeiro vídeo real](docs/prompts/tasks/M3.1.md)
@@ -49,3 +51,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M0.2 | Validação parcial | [Ponte Kotlin/JNI e Compose Runtime](docs/decisions/M0.2.md) | [Build `f240354`](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) aprovado. [AT-M0.2](docs/testing/0.1.0-dev.md) com 2 000 ciclos no Galaxy A03 Core, ARMv7, API 30 | Falta instalar e testar na API 21 em ARMv7 e ARM64 |
 | M1.1 | Validação parcial | [Catálogo e demonstração Slint](docs/decisions/M1.1.md) | [Build completo](https://github.com/CossaFenias/remoteplay/actions/runs/52790268270) e [teste Windows `63317b2`](https://github.com/CossaFenias/remoteplay/actions/runs/52791403639) · [AT-M1.1](docs/testing/M1.1.md) com 17 comparações, 96 retângulos e 30 variantes | Faltam SVG e cores originais, confirmação da tipografia e do movimento e validação em Windows 10. Sessões simuladas. |
 | M1.2 | Validação parcial | [Cliente visual e editor](docs/decisions/M1.2.md) | [Build completo `8236263`](https://github.com/CossaFenias/remoteplay/actions/runs/52840294501) aprovado · [AT-M1.2](docs/testing/M1.2.md) com 29 comparações, 154 medições, 24 variantes e navegação física em ARMv7, API 30 | Faltam tablet físico, ARM64, API 21, rotação de 180°, acessibilidade assistida e recursos originais. Sem transmissão real. |
+| M2.1 | Validada com dados sintéticos | [Contrato e canais](docs/protocol/README.md) · [decisão](docs/decisions/M2.1.md) | [AT-M2.1](docs/testing/0.1.0-dev.md) no commit `9e047ad` · [8 testes e 96,67% de cobertura](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) · [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/52845704194) aprovados | Sockets locais com chaves de teste. Sem emparelhamento, tráfego Wi-Fi físico ou captura real. |
