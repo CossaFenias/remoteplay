@@ -15,6 +15,7 @@ android {
         applicationId = "com.cossa.remoteplay"
         minSdk = 21
         targetSdk = 35
+        testInstrumentationRunner = "com.cossa.remoteplay.BridgeInstrumentation"
         versionCode = 1
         versionName = "0.1.0-dev"
     }
@@ -23,6 +24,26 @@ android {
         debug {
             applicationIdSuffix = ".dev"
         }
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = false
+        }
+    }
+
+    sourceSets {
+        getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))
+        getByName("test").java.srcDir("src/sharedTest/java")
+        getByName("androidTest").java.srcDir("src/sharedTest/java")
+    }
+
+    testOptions.unitTests.all {
+        it.jvmArgs("-Xcheck:jni")
+        it.environment("LD_LIBRARY_PATH", rootProject.file("../../target/debug").absolutePath)
     }
 
     buildFeatures {

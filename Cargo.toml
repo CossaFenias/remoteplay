@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/windows", "crates/core"]
+members = ["apps/windows", "crates/core", "crates/android-jni"]
 resolver = "3"
 
 [workspace.package]
