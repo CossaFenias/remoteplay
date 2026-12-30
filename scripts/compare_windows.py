@@ -43,6 +43,16 @@ def measure(image, rect):
 
 def compare():
     REPORT.mkdir(parents=True, exist_ok=True)
+    # Check both sides of the tolerance boundary independently of Slint.
+    baseline = (20, 20, 70, 40)
+    for shift in (-3, -2, 0, 2, 3):
+        sample = Image.new("RGB", (120, 80))
+        sample.paste("white", (20 + shift, 20, 90 + shift, 60))
+        detected = measure(sample, baseline)
+        if detected != (20 + shift, 20, 70, 40):
+            raise ValueError("Incorrect horizontal edge measurement")
+    if measure(Image.new("RGB", (120, 80)), baseline) is not None:
+        raise ValueError("Missing control was not detected")
     x, y, w, h = TOKENS["crop"]["windows"]
     references = sorted((DESIGN / "references/windows").glob("*.jpg"))
     if len(references) != 17:
@@ -65,13 +75,16 @@ def compare():
         pair.save(REPORT / f"{key}-review.png")
         shot.save(REPORT / f"{key}.png")
         html.append(f'<h2>{key} · RGB MAE {mae}</h2><img src="{key}-review.png" alt="{key}">')
+        html.append('<details><summary>Geometry in logical px</summary><pre>Anchor    dx dy dw dh</pre>')
         for name, expected in TOKENS["geometry"][key].items():
             actual = measure(shot, expected)
             delta = [a - b for a, b in zip(actual, expected)] if actual else ["missing"] * 4
             ok = actual is not None and max(map(abs, delta)) <= LIMIT
             rows.append([key, name, *delta, mae, "pass" if ok else "fail"])
+            html.append(f'<pre>{name:12} {delta} {"PASS" if ok else "FAIL"}</pre>')
             if not ok:
                 print(f"::error::{key} {name} expected {expected} observed {actual}")
+        html.append('</details>')
     variants = sorted(INPUT.glob("variant-*.ppm"))
     if len(variants) != 30:
         raise ValueError("Missing locale, theme or resize check")

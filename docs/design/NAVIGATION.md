@@ -53,4 +53,19 @@
 | [2-33](references/tablet/2-33.jpg) | Connect on tablet | 13 or 36 Tablet preview | Preview tablet stream → 19. Phone preview shown. |
 | [2-34](references/tablet/2-34.jpg) | Tablet stream | 19 Start after 33 | HUD → 25, which uses phone dimensions in the demonstration. |
 
+## Windows demo additions and returns
+
+The 17 Windows rows above remain the Figma observations. The following actions are internal prototype extensions without separate source frames.
+
+| Action | Outcome | Return |
+|---|---|---|
+| Click the monitor/play mark or press F1 | Preferences with language, theme, contrast and simulated Wi-Fi approval | Done or Escape restores the previous screen |
+| F2, F3, F4 | Toggle theme, cycle EN / PT-PT / PT-BR, toggle contrast | Keep current page and preserve locale |
+| Footer language link | Quick switch between English and PT-BR | Use Preferences for PT-PT |
+| F5, expiry chip or 120 seconds at idle | 2-10 | Generate new credentials → 2-3 |
+| F6 or Wi-Fi request in Preferences while waiting | Simulated permission and optional trust, no storage | Allow → 2-4, Deny → previous screen |
+| Manual bitrate | Select or drag the sample value from 8 to 24 Mb/s | Auto hides the sample scale |
+| Cancel on 2-6, 2-70 or 2-71 | Restore the initiating controls, connection or tray | Escape performs the same return |
+| F10 or Exit in Preferences | Close the prototype process | Distinct from the simulated server exit to 2-7 |
+
 The stateful player can carry changes across previews. Compare by key and visible data, not node ID alone. Tablet preview goes through a phone-sized handshake. After USB the sample can show a Wi-Fi badge. Production follows the actual connection and viewport.

@@ -66,6 +66,10 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     tap(270, 491, "waiting");
     tap(72, 394, "controls");
     capture("2-74");
+    tap(282, 287, "controls");
+    assert!(ui.get_manual());
+    tap(282, 287, "controls");
+    assert!(!ui.get_manual());
     tap(80, 433, "waiting");
     tap(242, 396, "diagnostics");
     capture("2-9");
@@ -127,6 +131,12 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         ui.window()
             .dispatch_event(WindowEvent::KeyReleased { text });
     };
+    tap(98, 371, "controls");
+    press(Key::RightArrow);
+    assert_eq!(ui.get_rate(), 17);
+    press(Key::LeftArrow);
+    assert_eq!(ui.get_rate(), 16);
+    press(Key::Escape);
     press(Key::F1);
     assert_eq!(ui.get_page(), "preferences");
     press(Key::F2);

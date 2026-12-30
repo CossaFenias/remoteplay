@@ -14,4 +14,15 @@
 | Editor | 27–29, 38 | Preview left, size and opacity sliders plus Fixed/Floating right. Initial 100% and 65%. Adjusted 118% and 45%. Cancel, Reset, Import, Export left and Save right. Green confirmation above media. |
 | Other session states | 30–32 | Darkened disconnect dialog, simulated Android notification, side-by-side privacy and local help panels. |
 
+## Windows implementation · M1.1
+
+| Component | Contract and states |
+|---|---|
+| [Ink, Label, Note](../../apps/windows/ui/widgets.slint) | Semantic type and colour roles shared across window states. English and dark are initial. Light mode is a proposal. Increased contrast strengthens text, footer line and link outlines. |
+| Card, Setting, Warning | One-pixel edges and compact radii. Setting exposes a named value and change action. Warning stacks two lines with amber or rose severity. |
+| Action | Secondary, primary, link, danger, disabled and outlined variants. Keyboard focus uses the accent outline. Space or Enter activates the focused control. Hover and press interpolate the overlay for 90 ms. |
+| Mark, Dot | Provisional monitor/play SVG in two themes and a status marker. See [asset register](assets/README.md). |
+| [Server](../../apps/windows/ui/server.slint) | Shared custom title bar, status strip and bottom row. Cards expand horizontally from the minimum size. Added height separates groups and keeps the footer at the bottom. |
+| [Words](../../assets/translations/windows.slint) | English, PT-PT and PT-BR strings including warnings, confirmations and demo labels. Session data is isolated from production. |
+
 Use actual platform permission and notification surfaces in production. Keep sample hosts, QR, PIN, diagnostics, background pictures and simulation controls confined to documentation or internal test fixtures.

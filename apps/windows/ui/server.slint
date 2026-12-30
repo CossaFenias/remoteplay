@@ -30,7 +30,7 @@ export component Server inherits Window {
     callback act(string);
     callback drag(float, float);
     callback resize(float, float);
-    private property <length> span: self.width - 28px;
+    private property <length> span: self.width - 2 * Ref.qrcard-x;
     private property <length> column-width: (self.span - 12px) / 2;
     private property <length> extra: self.height - Ref.base-height;
     private property <string> transport: usb ? "USB" : "Wi-Fi";
@@ -46,11 +46,15 @@ export component Server inherits Window {
         page == "connected" ? Words.connected + " · " + transport + "  /  " + Words.local :
         live ? Words.active :
         page == "quit" ? Words.idle-quit-status :
-        page == "controls" ? Words.idle : Words.ready;
+        page == "controls" ? Words.defaults-status : Words.ready;
 
     forward-focus: scope;
     scope := FocusScope {
         key-pressed(e) => {
+            if (root.page == "controls" && root.manual) {
+                if (e.text == Key.RightArrow) { root.rate = min(24, root.rate + 1); return accept; }
+                if (e.text == Key.LeftArrow) { root.rate = max(8, root.rate - 1); return accept; }
+            }
             if (e.text == Key.Escape) { root.act("back"); return accept; }
             if (e.text == Key.F1) { root.act("preferences"); return accept; }
             if (e.text == Key.F2) { root.act("theme"); return accept; }
@@ -98,7 +102,7 @@ export component Server inherits Window {
             Card {
                 x: Ref.pin-x; y: Ref.pin-y + root.extra / 2; width: root.span; height: Ref.pin-h;
                 Label { x: 12px; y: 10px; text: Words.pin; color: Ink.detail; }
-                Label { x: 12px; y: 25px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; letter-spacing: 0.6px; }
+                Label { x: 12px; y: 26px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; letter-spacing: 0.6px; }
                 Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.expires + " " + root.time-left; activate => { root.act("expire"); } }
             }
             Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.column-width; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
@@ -108,7 +112,7 @@ export component Server inherits Window {
         }
 
         if root.page == "connected": Rectangle {
-            Label { x: 16px; y: 96px; height: 37px; text: "Pixel 8"; font-size: 27px; font-weight: 700; }
+            Label { x: 16px; y: 97px; height: 37px; text: "Pixel 8"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: (root.usb ? "USB via ADB" : "Wi-Fi  •  192.168.1.83") + "  •  04:18 " + Words.elapsed; }
             Card {
                 x: 14px; y: 164px + root.extra / 4; width: root.span; height: 110px;
@@ -133,7 +137,7 @@ export component Server inherits Window {
             Note { x: 16px; y: 130px; text: root.live ? Words.settings : Words.defaults; }
             Setting { x: 14px; y: 158px + root.extra / 5; width: root.span; title: Words.monitor; value: root.device; command: Words.change; change => { root.act("monitor"); } }
             Setting { x: 14px; y: 211px + root.extra / 3; width: root.span; title: Words.audio; value: root.audio; command: Words.change; change => { root.act("audio"); } }
-            Setting { x: 14px; y: 264px + root.extra / 2; width: root.span; title: Words.bitrate; value: root.speed; command: root.manual ? Words.auto : Words.manual; filled: root.live; change => { root.act("manual"); } }
+            Setting { x: 14px; y: 264px + root.extra / 2; width: root.span; title: Words.bitrate; value: root.speed; command: root.live ? (root.manual ? Words.auto : Words.manual) : Words.change; filled: root.live; change => { root.act("manual"); } }
             Setting { x: 14px; y: 317px + root.extra * 0.7; width: root.span; title: Words.cursor; value: root.cursor-label; command: Words.toggle; change => { root.act("cursor"); } }
             if root.manual: Rectangle {
                 x: 16px; y: 368px + root.extra * 0.8; width: parent.width - 32px; height: 32px;
@@ -194,8 +198,8 @@ export component Server inherits Window {
 
         if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
 
-            Label { x: 17px; y: 102px; height: 29px; font-size: 22px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
-            Note { x: 17px; y: 137px; font-size: 12px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
+            Label { x: 17px; y: 102px; height: 31px; font-size: 22px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
+            Note { x: 17px; y: 138px; font-size: 13px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
             Card {
                 x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
                 Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }

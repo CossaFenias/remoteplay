@@ -9,4 +9,10 @@ The viewer exposed no verified product SVG or font export. Keep the original fil
 | Status | 20–23 | Alert triangle, clock and connection indicators |
 | Session | 24, 26–28 | Display, gear, directional cross, stick rings, shoulders and action glyphs |
 
+## Provisional M1.1 derivatives
+
+The visible monitor/play silhouette is represented by [dark](../../../assets/icons/monitor-play.svg) and [light](../../../assets/icons/monitor-play-light.svg) hand-authored substitutes. The minimise and external-arrow strokes are local SVGs because the first Windows font omitted those glyphs. The [synthetic pairing pattern](../../../apps/windows/ui/demo-code.svg) is a non-authenticating demo illustration. No viewer icon or original capture is a runtime resource.
+
+The hosted [icon encoder](../../../scripts/brand_assets.py) produces a multi-size Windows ICO for the app and each tray state in dark and light modes. These are review assets. Android [adaptive icon](../../../assets/icons/android/mipmap-anydpi-v26/remoteplay.xml), [vector foreground](../../../assets/icons/android/drawable/remoteplay_mark.xml), [splash](../../../assets/icons/android/drawable/remoteplay_splash.xml) and day/night colours are staged outside the Android package for M1.2. Verify Android fallbacks, masks, splash sizing and original artwork before packaging.
+
 Place verified source originals under icons/ and logos/ with provenance. Keep runtime derivatives in the project asset tree. Label any substitute, rationale and comparison in the review.
