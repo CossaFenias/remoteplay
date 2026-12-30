@@ -207,6 +207,7 @@ pub enum Received {
 pub struct Decoder {
     generation: u32,
     waiting: bool,
+    requested: Option<std::time::Instant>,
 }
 
 impl Decoder {
@@ -215,6 +216,7 @@ impl Decoder {
         Self {
             generation,
             waiting: true,
+            requested: None,
         }
     }
 }
@@ -254,8 +256,15 @@ impl Media {
             }
             if data[4] == 1 {
                 decoder.waiting = false;
+                decoder.requested = None;
             } else if gap || decoder.waiting {
                 decoder.waiting = true;
+                if let Some(last) = decoder.requested
+                    && last.elapsed() < Duration::from_millis(250)
+                {
+                    return Ok(Received::Discard);
+                }
+                decoder.requested = Some(std::time::Instant::now());
                 return Ok(Received::Recover(Control::Keyframe(decoder.generation)));
             }
         }

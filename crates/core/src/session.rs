@@ -113,6 +113,13 @@ impl Session {
         }
     }
 
+    /// Expire an outstanding reservation using elapsed monotonic time from the adapter.
+    pub fn expire(&mut self, id: u64, elapsed: std::time::Duration) {
+        if self.state == State::Pairing && elapsed.as_secs() >= 120 {
+            self.close(id);
+        }
+    }
+
     /// Cancel, expire or end. Duplicate and stale events are harmless.
     pub fn close(&mut self, id: u64) {
         if self.owner == Some(id) {

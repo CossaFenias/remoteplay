@@ -7,3 +7,6 @@ pub const PRODUCT: &str = "RemotePlay-RS";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod session;
+
+#[cfg(test)]
+mod tests;
