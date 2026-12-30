@@ -27,7 +27,7 @@ export component Server inherits Window {
     callback drag(float, float);
     callback resize(float, float);
     private property <length> span: self.width - 28px;
-    private property <length> col: (self.span - 12px) / 2;
+    private property <length> column-width: (self.span - 12px) / 2;
     private property <length> extra: self.height - Ref.base-height;
     private property <string> transport: usb ? "USB" : "Wi-Fi";
     private property <string> device: second ? "Monitor 2 · 1080p" : "Monitor 1 · 1080p";
@@ -97,10 +97,10 @@ export component Server inherits Window {
                 Label { x: 12px; y: 25px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; }
                 Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.expires + " " + root.time-left; activate => { root.act("expire"); } }
             }
-            Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.col; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
-            Action { x: 26px + root.col; y: Ref.diagnostics-y + root.extra; width: root.col; height: Ref.diagnostics-h; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
-            Action { x: Ref.wifi-x; y: Ref.wifi-y + root.extra; width: root.col; height: Ref.wifi-h; caption: Words.preview + " Wi-Fi"; outline: 2; activate => { root.act("wifi"); } }
-            Action { x: 26px + root.col; y: Ref.usb-y + root.extra; width: root.col; height: Ref.usb-h; caption: Words.preview + " USB"; outline: 1; activate => { root.act("usb"); } }
+            Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.column-width; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.column-width; y: Ref.diagnostics-y + root.extra; width: root.column-width; height: Ref.diagnostics-h; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
+            Action { x: Ref.wifi-x; y: Ref.wifi-y + root.extra; width: root.column-width; height: Ref.wifi-h; caption: Words.preview + " Wi-Fi"; outline: 2; activate => { root.act("wifi"); } }
+            Action { x: 26px + root.column-width; y: Ref.usb-y + root.extra; width: root.column-width; height: Ref.usb-h; caption: Words.preview + " USB"; outline: 1; activate => { root.act("usb"); } }
         }
 
         if root.page == "connected": Rectangle {
@@ -116,11 +116,11 @@ export component Server inherits Window {
                 Label { x: parent.width - 102px; y: 76px; text: "12 ms ping"; color: Ink.ok; font-weight: 600; }
             }
             Label { x: 16px; y: 289px + root.extra / 2; text: root.device; font-size: 12px; font-weight: 600; }
-            Label { x: 16px + root.col; y: 289px + root.extra / 2; text: root.audio; font-size: 12px; font-weight: 600; }
+            Label { x: 16px + root.column-width; y: 289px + root.extra / 2; text: root.audio; font-size: 12px; font-weight: 600; }
             Note { x: 16px; y: 313px + root.extra / 2; text: root.pointer; }
-            Note { x: 16px + root.col; y: 313px + root.extra / 2; text: root.speed; }
-            Action { x: 14px; y: 352px + root.extra; width: root.col; height: 38px; caption: Words.controls; activate => { root.act("controls"); } }
-            Action { x: 26px + root.col; y: 352px + root.extra; width: root.col; height: 38px; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
+            Note { x: 16px + root.column-width; y: 313px + root.extra / 2; text: root.speed; }
+            Action { x: 14px; y: 352px + root.extra; width: root.column-width; height: 38px; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.column-width; y: 352px + root.extra; width: root.column-width; height: 38px; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
             Action { x: 14px; y: 413px + root.extra; width: root.span; height: 40px; danger: true; caption: Words.end; activate => { root.act("end"); } }
         }
 
@@ -142,8 +142,8 @@ export component Server inherits Window {
                     moved => { if (self.pressed) { root.rate = min(24, max(8, 8 + round((self.mouse-x - 6px) / 5.5px))); } }
                 }
             }
-            Action { x: 14px; y: 418px + root.extra; width: root.live ? root.col : root.span; height: 37px; primary: true; caption: Words.done; activate => { root.act("home"); } }
-            if root.live: Action { x: 26px + root.col; y: 418px + root.extra; width: root.col; height: 37px; danger: true; caption: Words.end; activate => { root.act("end"); } }
+            Action { x: 14px; y: 418px + root.extra; width: root.live ? root.column-width : root.span; height: 37px; primary: true; caption: Words.done; activate => { root.act("home"); } }
+            if root.live: Action { x: 26px + root.column-width; y: 418px + root.extra; width: root.column-width; height: 37px; danger: true; caption: Words.end; activate => { root.act("end"); } }
         }
 
         if root.page == "diagnostics": Rectangle {
@@ -155,8 +155,8 @@ export component Server inherits Window {
             Warning { x: 14px; y: 282px + root.extra * 0.500; width: root.span; title: Words.software; info: Words.software-help; }
             Warning { x: 14px; y: 326px + root.extra * 0.625; width: root.span; title: Words.reduced; info: Words.reduced-help; }
             Warning { x: 14px; y: 370px + root.extra * 0.750; width: root.span; title: Words.capture; info: Words.capture-help; severe: true; }
-            Action { x: 14px; y: 423px + root.extra; width: root.col; height: 32px; caption: Words.controls; activate => { root.act("controls"); } }
-            Action { x: 26px + root.col; y: 423px + root.extra; width: root.col; height: 32px; primary: true; caption: root.live ? Words.back-live : Words.back-pair; activate => { root.act("home"); } }
+            Action { x: 14px; y: 423px + root.extra; width: root.column-width; height: 32px; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.column-width; y: 423px + root.extra; width: root.column-width; height: 32px; primary: true; caption: root.live ? Words.back-live : Words.back-pair; activate => { root.act("home"); } }
         }
 
         if root.page == "expired" || root.page == "stopped": Rectangle {
@@ -199,8 +199,8 @@ export component Server inherits Window {
                     text: parent.parent.pairing ? "Wi-Fi  •  192.168.1.83" : parent.parent.ending ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
                 }
                 if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
-                Action { x: 15px; y: 143px; width: root.col - 23px; height: 38px; outline: 2; caption: parent.parent.pairing ? Words.deny : Words.cancel; activate => { root.act("back"); } }
-                Action { x: root.col + 4px; y: 143px; width: root.col - 7px; height: 38px; danger: !parent.parent.pairing; primary: parent.parent.pairing; caption: parent.parent.pairing ? Words.allow : parent.parent.ending ? Words.end : Words.exit; activate => { root.act("confirm"); } }
+                Action { x: 15px; y: 143px; width: root.column-width - 23px; height: 38px; outline: 2; caption: parent.parent.pairing ? Words.deny : Words.cancel; activate => { root.act("back"); } }
+                Action { x: root.column-width + 4px; y: 143px; width: root.column-width - 7px; height: 38px; danger: !parent.parent.pairing; primary: parent.parent.pairing; caption: parent.parent.pairing ? Words.allow : parent.parent.ending ? Words.end : Words.exit; activate => { root.act("confirm"); } }
             }
         }
 
@@ -208,8 +208,8 @@ export component Server inherits Window {
             Label { x: 16px; y: 100px; height: 30px; font-size: 22px; font-weight: 700; text: Words.preferences; }
             Note { x: 16px; y: 132px; text: "RemotePlay-RS Server · Cossa"; }
             Setting { x: 14px; y: 158px; width: root.span; title: Words.language; value: root.locale == 0 ? "English" : root.locale == 1 ? "Português (PT)" : "Português (BR)"; command: Words.change; change => { root.act("locale"); } }
-            Action { x: 14px; y: 215px; width: root.col; height: 36px; caption: root.light ? Words.dark : Words.light; activate => { root.act("theme"); } }
-            Action { x: 26px + root.col; y: 215px; width: root.col; height: 36px; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
+            Action { x: 14px; y: 215px; width: root.column-width; height: 36px; caption: root.light ? Words.dark : Words.light; activate => { root.act("theme"); } }
+            Action { x: 26px + root.column-width; y: 215px; width: root.column-width; height: 36px; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
             Action { x: 14px; y: 267px; width: root.span; height: 36px; enabled: !root.live; caption: Words.request; activate => { root.act("request"); } }
             Action { x: 14px; y: 365px + root.extra; width: root.span; height: 37px; danger: true; caption: Words.exit; activate => { root.act("exit-demo"); } }
             Action { x: 14px; y: 418px + root.extra; width: root.span; height: 37px; primary: true; caption: Words.done; activate => { root.act("back"); } }

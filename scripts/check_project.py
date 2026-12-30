@@ -7,6 +7,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import windows_tokens
+
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10 with an existing TOML reader
@@ -85,10 +87,23 @@ def check_docs():
     print(f"{len(docs)} Markdown files, {len(frames)} reference checksums")
 
 
+def check_visual_inputs():
+    require(read(windows_tokens.TARGET) == windows_tokens.generate(), "Regenerate Slint tokens")
+    geometry = json.loads(read(DESIGN / "tokens.json"))["geometry"]
+    frames = list((DESIGN / "references/windows").glob("*.jpg"))
+    require(len(frames) == 17, "Windows reference count")
+    for reference in frames:
+        require(reference.stem in geometry, f"Missing anchors: {reference.name}")
+        for x, y, w, h in geometry[reference.stem].values():
+            require(0 <= x < x + w <= 360 and 0 <= y < y + h <= 520, reference.name)
+    for svg in (ROOT / "assets/icons").glob("*.svg"):
+        ET.parse(svg)
+
+
 def check_format():
     for folder in ("apps", "crates", "scripts", ".github/workflows"):
         for path in (ROOT / folder).rglob("*"):
-            if path.suffix in {".rs", ".kt", ".kts", ".py", ".rb", ".yml", ".toml"}:
+            if path.suffix in {".rs", ".kt", ".kts", ".py", ".rb", ".yml", ".toml", ".slint"}:
                 source = read(path)
                 require(source.endswith("\n"), f"{path}: missing final newline")
                 require(not re.search(r"[ \t]+$|^\t", source, re.M), f"{path}: whitespace")
@@ -97,4 +112,5 @@ def check_format():
 if __name__ == "__main__":
     check_android(check_rust())
     check_docs()
+    check_visual_inputs()
     check_format()

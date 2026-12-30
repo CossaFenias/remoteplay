@@ -33,7 +33,9 @@ fn save(window: &MinimalSoftwareWindow, key: &str, width: u32, height: u32) {
     window.set_size(PhysicalSize::new(width, height));
     let mut pixels = vec![Rgb8Pixel::default(); stride * height as usize];
     window.request_redraw();
-    assert!(window.draw_if_needed(|renderer| renderer.render(&mut pixels, stride)));
+    assert!(window.draw_if_needed(|renderer| {
+        renderer.render(&mut pixels, stride);
+    }));
     let mut ppm = format!("P6\n{width} {height}\n255\n").into_bytes();
     for px in pixels {
         ppm.extend([px.r, px.g, px.b]);
@@ -125,7 +127,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             for page in ["waiting", "connected", "controls", "diagnostics", "end"] {
                 ui.set_live(page != "waiting");
                 ui.set_page(page.into());
-                save(&window, &format!("variant-{locale}-{light}-{page}"), 420, 580);
+                let key = format!("variant-{locale}-{light}-{page}");
+                save(&window, &key, 420, 580);
             }
         }
     }
