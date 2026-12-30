@@ -13,4 +13,6 @@
 
 - Added the pinned Rust workspace, Windows identity probe, API 21 Kotlin module, dependency locks, branch checks and reusable manual builds for M0.1.
 
+- Verified AT-M0.1 on GitHub-hosted runners with a metadata-only push and a cold manual build of both probes. Recorded public repository visibility for personal use.
+
 No application build has been released.

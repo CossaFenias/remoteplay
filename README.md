@@ -2,7 +2,7 @@
 
 Projeto de Cossa para uso pessoal, com repositório público. O RemotePlay-RS Server transmite um monitor ou janela do Windows para o RemotePlay-RS Client em Android, por Wi-Fi local ou USB. O cliente permite jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
-**Estado atual** — M0.1 da versão `0.1.0-dev` em validação. A estrutura inicial verifica o núcleo Rust, o executável Windows e o módulo Android. Ainda não há interface, sessão ou transmissão. O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.
+**Estado atual** — M0.1 da versão `0.1.0-dev` validada no [GitHub Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52781696014). A estrutura inicial verifica o núcleo Rust, o executável Windows e o módulo Android. Ainda não há interface, sessão ou transmissão. O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.
 
 ## Compilação exclusiva no GitHub Actions
 

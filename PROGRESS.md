@@ -1,6 +1,6 @@
 # Progresso do RemotePlay-RS
 
-Versão `0.1.0-dev` em desenvolvimento. M0.1 aguarda validação no GitHub Actions. A próxima etapa será M0.2 após AT-M0.1.
+Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. Próxima etapa sob pedido, M0.2.
 
 - [x] DOC — decisões Q1–Q306 e Q49.1–49.2, prompts, arquitetura e plano de testes.
 - [x] DOC — [Política de compilação remota e releases](docs/COMPILACAO.md) registada.
@@ -15,7 +15,7 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 aguarda validação no GitHub Actio
 
 Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em baixo as parciais e bloqueadas com testes por realizar.
 
-- [ ] [M0.1 · Estrutura e compilação remota](docs/prompts/tasks/M0.1.md)
+- [x] [M0.1 · Estrutura e compilação remota](docs/prompts/tasks/M0.1.md)
 - [ ] [M0.2 · Ponte Android](docs/prompts/tasks/M0.2.md)
 - [ ] [M1.1 · Catálogo e servidor visual](docs/prompts/tasks/M1.1.md)
 - [ ] [M1.2 · Cliente visual](docs/prompts/tasks/M1.2.md)
@@ -43,4 +43,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | Tarefa | Estado | Implementação | Testes e evidências | Limitações |
 |---|---|---|---|---|
 | DOC | Documentação preparada | [Roteiro](docs/ROADMAP.md) | [Requisitos](docs/REQUIREMENTS.md) | Funcionalidades por implementar |
-| M0.1 | Em validação | [Estrutura e decisões](docs/decisions/M0.1.md) | [AT-M0.1](docs/testing/0.1.0-dev.md) · metadados e referências verificados, execuções remotas pendentes | Sem JNI, interface ou release |
+| M0.1 | Validada no commit `666639f` | [Estrutura e decisões](docs/decisions/M0.1.md) | [AT-M0.1](docs/testing/0.1.0-dev.md) · [push](https://github.com/CossaFenias/remoteplay/actions/runs/52781564762) e [build manual sem cache](https://github.com/CossaFenias/remoteplay/actions/runs/52781696014) aprovados | Sem JNI, interface ou release |
