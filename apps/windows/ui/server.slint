@@ -32,7 +32,7 @@ export component Server inherits Window {
     private property <string> transport: usb ? "USB" : "Wi-Fi";
     private property <string> device: second ? "Monitor 2 · 1080p" : "Monitor 1 · 1080p";
     private property <string> audio: phones ? Words.phones : Words.speakers;
-    private property <string> pointer: cursor ? Words.shown : Words.hidden;
+    private property <string> cursor-label: cursor ? Words.shown : Words.hidden;
     private property <string> speed: (manual ? "Manual" : "Auto") + " · " + rate + " Mb/s";
     private property <bool> alert: page == "diagnostics" || page == "expired";
     private property <string> status-line:
@@ -117,7 +117,7 @@ export component Server inherits Window {
             }
             Label { x: 16px; y: 289px + root.extra / 2; text: root.device; font-size: 12px; font-weight: 600; }
             Label { x: 16px + root.column-width; y: 289px + root.extra / 2; text: root.audio; font-size: 12px; font-weight: 600; }
-            Note { x: 16px; y: 313px + root.extra / 2; text: root.pointer; }
+            Note { x: 16px; y: 313px + root.extra / 2; text: root.cursor-label; }
             Note { x: 16px + root.column-width; y: 313px + root.extra / 2; text: root.speed; }
             Action { x: 14px; y: 352px + root.extra; width: root.column-width; height: 38px; caption: Words.controls; activate => { root.act("controls"); } }
             Action { x: 26px + root.column-width; y: 352px + root.extra; width: root.column-width; height: 38px; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
@@ -130,7 +130,7 @@ export component Server inherits Window {
             Setting { x: 14px; y: 158px + root.extra / 5; width: root.span; title: Words.monitor; value: root.device; command: Words.change; change => { root.act("monitor"); } }
             Setting { x: 14px; y: 211px + root.extra / 3; width: root.span; title: Words.audio; value: root.audio; command: Words.change; change => { root.act("audio"); } }
             Setting { x: 14px; y: 264px + root.extra / 2; width: root.span; title: Words.bitrate; value: root.speed; command: root.manual ? Words.auto : Words.manual; filled: root.live; change => { root.act("manual"); } }
-            Setting { x: 14px; y: 317px + root.extra * 0.7; width: root.span; title: Words.cursor; value: root.pointer; command: Words.toggle; change => { root.act("cursor"); } }
+            Setting { x: 14px; y: 317px + root.extra * 0.7; width: root.span; title: Words.cursor; value: root.cursor-label; command: Words.toggle; change => { root.act("cursor"); } }
             if root.manual: Rectangle {
                 x: 16px; y: 368px + root.extra * 0.8; width: parent.width - 32px; height: 32px;
                 Label { y: 8px; text: Words.sample; color: Ink.link; }
@@ -187,20 +187,19 @@ export component Server inherits Window {
         }
 
         if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
-            private property <bool> ending: root.page == "end";
-            private property <bool> pairing: root.page == "request";
+
             Label { x: 17px; y: 102px; height: 29px; font-size: 21px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
             Note { x: 17px; y: 137px; font-size: 12px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
             Card {
                 x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
-                Label { x: 15px; y: 16px; height: 28px; text: parent.parent.pairing ? Words.approve : parent.parent.ending ? Words.end-question : Words.quit; font-size: 20px; font-weight: 700; }
+                Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 20px; font-weight: 700; }
                 Note {
                     x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: 13px;
-                    text: parent.parent.pairing ? "Wi-Fi  •  192.168.1.83" : parent.parent.ending ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
+                    text: (root.page == "request") ? "Wi-Fi  •  192.168.1.83" : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
                 }
                 if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
-                Action { x: 15px; y: 143px; width: root.column-width - 23px; height: 38px; outline: 2; caption: parent.parent.pairing ? Words.deny : Words.cancel; activate => { root.act("back"); } }
-                Action { x: root.column-width + 4px; y: 143px; width: root.column-width - 7px; height: 38px; danger: !parent.parent.pairing; primary: parent.parent.pairing; caption: parent.parent.pairing ? Words.allow : parent.parent.ending ? Words.end : Words.exit; activate => { root.act("confirm"); } }
+                Action { x: 15px; y: 143px; width: root.column-width - 23px; height: 38px; outline: 2; caption: (root.page == "request") ? Words.deny : Words.cancel; activate => { root.act("back"); } }
+                Action { x: root.column-width + 4px; y: 143px; width: root.column-width - 7px; height: 38px; danger: !(root.page == "request"); primary: (root.page == "request"); caption: (root.page == "request") ? Words.allow : (root.page == "end") ? Words.end : Words.exit; activate => { root.act("confirm"); } }
             }
         }
 
