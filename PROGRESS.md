@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M1.2 em curso. O cliente visual será uma variante interna separada, com dados simulados e comparação das 29 referências Android.
+
 Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em baixo as parciais e bloqueadas com testes por realizar.
 
 - [x] [M0.1 · Estrutura e compilação remota](docs/prompts/tasks/M0.1.md)

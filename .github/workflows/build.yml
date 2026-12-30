@@ -6,6 +6,10 @@ name: Build on GitHub
         description: Skip dependency cache (required for AT-M0.1)
         type: boolean
         default: true
+      android_only:
+        description: Run only Android checks and internal APK builds
+        type: boolean
+        default: false
       windows_only:
         description: Validate only the Windows workspace and internal visual demo
         type: boolean
@@ -29,7 +33,7 @@ permissions:
 
 jobs:
   windows:
-    if: ${{ !inputs.refresh_locks }}
+    if: ${{ !inputs.refresh_locks && !inputs.android_only }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -182,7 +186,13 @@ jobs:
         working-directory: apps/android
         run: |
           gradle --no-daemon --no-build-cache --write-locks :app:resolveClasspaths
-          python3 -c 'from pathlib import Path; print("::notice title=Android lockfile::" + Path("app/gradle.lockfile").read_text().replace("\n", "%0A"))'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: inputs.refresh_locks
+        with:
+          name: android-lock
+          path: apps/android/app/gradle.lockfile
+          if-no-files-found: error
+          retention-days: 1
       - name: Build and verify locked Android module
         if: ${{ !inputs.refresh_locks }}
         run: bash scripts/build_android.sh

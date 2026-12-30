@@ -24,6 +24,11 @@ android {
         debug {
             applicationIdSuffix = ".dev"
         }
+        create("demo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".visual"
+            matchingFallbacks += listOf("debug")
+        }
     }
 
     splits {
@@ -40,6 +45,8 @@ android {
         getByName("test").java.srcDir("src/sharedTest/java")
         getByName("androidTest").java.srcDir("src/sharedTest/java")
     }
+
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     buildFeatures {
         compose = true
@@ -65,6 +72,9 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    add("demoImplementation", libs.compose.foundation)
+    add("demoImplementation", libs.activity.compose)
+    add("testDemoImplementation", libs.robolectric)
     implementation(libs.compose.runtime)
     testImplementation(libs.junit)
 }
@@ -74,7 +84,7 @@ dependencyLocking {
     lockMode.set(LockMode.STRICT)
 }
 
-val lockedClasspaths = listOf("debug", "release", "debugUnitTest", "debugAndroidTest")
+val lockedClasspaths = listOf("debug", "release", "debugUnitTest", "debugAndroidTest", "demo", "demoUnitTest")
     .flatMap { listOf("${it}CompileClasspath", "${it}RuntimeClasspath") }
 
 configurations.configureEach {
