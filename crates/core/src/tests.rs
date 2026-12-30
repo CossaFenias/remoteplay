@@ -34,7 +34,10 @@ fn reject_invalid_modes_and_retain_preference() {
     s.reserve(3).unwrap();
     let mut other = LOCAL;
     other.max = 0;
-    assert!(matches!(s.approve(3, LOCAL, other), Err(Error::Version(..))));
+    assert!(matches!(
+        s.approve(3, LOCAL, other),
+        Err(Error::Version(..))
+    ));
     other.max = 1;
     other.profiles = [32, 0];
     assert_eq!(s.approve(3, LOCAL, other), Err(Error::Unsupported));

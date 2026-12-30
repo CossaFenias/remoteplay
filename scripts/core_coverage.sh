@@ -12,9 +12,16 @@ objects=()
 (( ${#files[@]} >= 4 ))
 for file in "${files[@]}"; do
     objects+=(-object "$file")
-    "$file"
+    LLVM_PROFILE_FILE="$PWD/target/coverage/${file##*/}-%m.profraw" "$file"
+    if [[ $(basename "$file") == remoteplay_core-* ]]; then
+        "$tools/llvm-profdata" merge -sparse target/coverage/${file##*/}-*.profraw -o target/unit.profdata
+        "$tools/llvm-cov" report "$file" -instr-profile=target/unit.profdata \
+            -ignore-filename-regex='(/rustc/|/\.cargo/|/tests/|/tests.rs$)' | tee target/unit.txt
+        awk '/^TOTAL/ { found=1; if ($10+0 < 80) exit 1 } END { if (!found) exit 1 }' target/unit.txt
+    fi
 done
+test -s target/unit.txt
 "$tools/llvm-profdata" merge -sparse target/coverage/*.profraw -o target/results.profdata
-"$tools/llvm-cov" report "${objects[@]}" -instr-profile=target/results.profdata \
-    -ignore-filename-regex='(/rustc/|/\.cargo/|/tests/|/tests.rs$)' crates/{core,protocol,transport}/src/*.rs | tee target/coverage.txt
+"$tools/llvm-cov" report "${objects[@]:1}" -instr-profile=target/results.profdata \
+    -ignore-filename-regex='(/rustc/|/\.cargo/|/tests/|/tests.rs$)' | tee target/coverage.txt
 awk '/^TOTAL/ { found=1 } /^TOTAL|session.rs/ && $10+0 < 80 { exit 1 } END { if (!found) exit 1 }' target/coverage.txt
