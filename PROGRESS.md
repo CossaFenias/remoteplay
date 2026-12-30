@@ -1,6 +1,6 @@
 # Progresso do RemotePlay-RS
 
-Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 implementada e testada no Galaxy A03 Core. Falta concluir a matriz física do AT-M0.2.
+Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 implementada e testada no Galaxy A03 Core. Falta concluir a matriz física do AT-M0.2. M1.1 em implementação com as 17 referências Windows da M0.0.
 
 - [x] DOC — decisões Q1–Q306 e Q49.1–49.2, prompts, arquitetura e plano de testes.
 - [x] DOC — [Política de compilação remota e releases](docs/COMPILACAO.md) registada.
