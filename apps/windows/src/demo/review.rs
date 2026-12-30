@@ -65,7 +65,6 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     capture("2-12");
     tap(270, 491, "waiting");
     tap(72, 394, "controls");
-    capture("2-74");
     tap(282, 287, "controls");
     assert!(ui.get_manual());
     tap(282, 287, "controls");
@@ -104,6 +103,11 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     tap(263, 434, "end");
     tap(239, 353, "waiting");
 
+    // The idle reference retains all four choices from the previous session.
+    tap(72, 394, "controls");
+    assert!(ui.get_second() && ui.get_phones() && ui.get_manual() && ui.get_cursor());
+    capture("2-74");
+    tap(80, 433, "waiting");
     tap(260, 443, "connected");
     assert!(ui.get_usb());
     capture("2-4-usb");
