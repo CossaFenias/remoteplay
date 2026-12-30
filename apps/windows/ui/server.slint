@@ -1,0 +1,230 @@
+import { Ref } from "tokens.slint";
+import { Ink, Label, Note, Action, Card, Mark, Dot, Setting, Warning } from "widgets.slint";
+import { Words } from "../../../assets/translations/windows.slint";
+
+export component Server inherits Window {
+    title: "RemotePlay-RS Server";
+    icon: @image-url("../../../assets/icons/monitor-play.svg");
+    background: Ink.surface;
+    no-frame: true;
+    default-font-family: "Segoe UI";
+    min-width: Ref.base-width; min-height: Ref.base-height;
+    preferred-width: Ref.base-width; preferred-height: Ref.base-height;
+    in-out property <string> page: "waiting";
+    in-out property <bool> live;
+    in-out property <bool> usb;
+    in-out property <bool> second;
+    in-out property <bool> phones;
+    in-out property <bool> manual;
+    in-out property <bool> cursor;
+    in-out property <bool> trust;
+    in-out property <int> rate: 16;
+    in-out property <string> time-left: "2:00";
+    in-out property <int> locale <=> Words.locale;
+    in-out property <bool> contrast <=> Ink.contrast;
+    in-out property <bool> light <=> Ink.light;
+    callback act(string);
+    callback drag(float, float);
+    callback resize(float, float);
+    private property <length> span: self.width - 28px;
+    private property <length> col: (self.span - 12px) / 2;
+    private property <length> extra: self.height - Ref.base-height;
+    private property <string> transport: usb ? "USB" : "Wi-Fi";
+    private property <string> device: second ? "Monitor 2 · 1080p" : "Monitor 1 · 1080p";
+    private property <string> audio: phones ? Words.phones : Words.speakers;
+    private property <string> pointer: cursor ? Words.shown : Words.hidden;
+    private property <string> speed: (manual ? "Manual" : "Auto") + " · " + rate + " Mb/s";
+    private property <bool> alert: page == "diagnostics" || page == "expired";
+    private property <string> status-line:
+        page == "expired" ? Words.expired-state :
+        page == "stopped" ? Words.stopped-status :
+        page == "diagnostics" ? (live ? Words.warning : Words.trouble) :
+        page == "connected" ? Words.connected + " · " + transport + "  /  " + Words.local :
+        live ? Words.active :
+        page == "quit" ? Words.idle-quit-status :
+        page == "controls" ? Words.idle : Words.ready;
+
+    forward-focus: scope;
+    scope := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.act("back"); return accept; }
+            if (e.text == Key.F1) { root.act("preferences"); return accept; }
+            if (e.text == Key.F2) { root.act("theme"); return accept; }
+            if (e.text == Key.F3) { root.act("locale"); return accept; }
+            if (e.text == Key.F4) { root.act("contrast"); return accept; }
+            if (e.text == Key.F5) { root.act("expire"); return accept; }
+            if (e.text == Key.F6) { root.act("request"); return accept; }
+            if (e.text == Key.F10) { root.act("exit-demo"); return accept; }
+            return reject;
+        }
+
+        if root.page != "tray": Rectangle {
+            Mark { x: 13px; y: 13px; }
+            Label { x: 48px; y: 11px; height: 21px; text: "RemotePlay-RS"; font-size: 14px; font-weight: 700; }
+            Label { x: 49px; y: 29px; text: Words.platform; color: Ink.detail; font-size: 8px; }
+            TouchArea {
+                x: 44px; y: 0px; width: parent.width - 134px; height: 53px;
+                moved => { if (self.pressed) { root.drag((self.mouse-x - self.pressed-x) / 1px, (self.mouse-y - self.pressed-y) / 1px); } }
+            }
+            TouchArea {
+                x: 10px; y: 9px; width: 34px; height: 36px; mouse-cursor: pointer;
+                accessible-role: button; accessible-label: Words.preferences;
+                clicked => { root.act("preferences"); }
+            }
+            Action { x: parent.width - 86px; y: 12px; width: 30px; height: 32px; link: true; caption: "⌄"; name: Words.minimize; activate => { root.act("tray"); } }
+            Action { x: parent.width - 49px; y: 12px; width: 34px; height: 32px; caption: "×"; name: Words.close; activate => { root.act("tray"); } }
+            Card {
+                x: Ref.status-x; y: Ref.status-y; width: parent.width - 2 * Ref.status-x; height: Ref.status-h; border-radius: 6px;
+                Dot { x: 10px; y: 11px; background: root.alert ? Ink.warn : root.page == "stopped" ? Ink.detail : Ink.ok; }
+                Label { x: 22px; y: 5px; height: 17px; text: root.status-line; font-size: 10.5px; color: root.alert ? Ink.warn : root.page == "stopped" ? Ink.detail : Ink.ok; }
+            }
+        }
+
+        if root.page == "waiting": Rectangle {
+            Label { x: 16px; y: 99px; height: 30px; font-size: 22px; font-weight: 700; text: Words.waiting; }
+            Note { x: 16px; y: 131px; font-size: 12px; text: Words.start; }
+            Card {
+                x: Ref.qrcard-x; y: Ref.qrcard-y + root.extra / 4; width: root.span; height: Ref.qrcard-h;
+                Image { x: Ref.qr-x - Ref.qrcard-x; y: Ref.qr-y - Ref.qrcard-y; width: Ref.qr-w; height: Ref.qr-h; source: @image-url("demo-code.svg"); }
+                Label { x: 116px; y: 18px; height: 23px; font-size: 14px; font-weight: 600; text: Words.scan; }
+                Note { x: 116px; y: 45px; text: Words.scanner; }
+                Label { x: 116px; y: 66px; height: 20px; font-size: 12px; color: Ink.link; text: "192.168.1.42"; }
+                Label { x: 116px; y: 88px; font-size: 10px; color: Ink.detail; text: "47984 TCP  /  47998 UDP"; }
+            }
+            Card {
+                x: Ref.pin-x; y: Ref.pin-y + root.extra / 2; width: root.span; height: Ref.pin-h;
+                Label { x: 12px; y: 10px; text: Words.pin; color: Ink.detail; }
+                Label { x: 12px; y: 25px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; }
+                Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.expires + " " + root.time-left; activate => { root.act("expire"); } }
+            }
+            Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.col; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.col; y: Ref.diagnostics-y + root.extra; width: root.col; height: Ref.diagnostics-h; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
+            Action { x: Ref.wifi-x; y: Ref.wifi-y + root.extra; width: root.col; height: Ref.wifi-h; caption: Words.preview + " Wi-Fi"; outline: 2; activate => { root.act("wifi"); } }
+            Action { x: 26px + root.col; y: Ref.usb-y + root.extra; width: root.col; height: Ref.usb-h; caption: Words.preview + " USB"; outline: 1; activate => { root.act("usb"); } }
+        }
+
+        if root.page == "connected": Rectangle {
+            Label { x: 16px; y: 96px; height: 37px; text: "Pixel 8"; font-size: 26px; font-weight: 700; }
+            Note { x: 16px; y: 136px; text: (root.usb ? "USB via ADB" : "Wi-Fi  •  192.168.1.83") + "  •  04:18 " + Words.elapsed; }
+            Card {
+                x: 14px; y: 164px + root.extra / 4; width: root.span; height: 110px;
+                Label { x: 12px; y: 10px; height: 29px; font-size: 20px; font-weight: 700; text: "1920 × 1080"; }
+                Label { x: 12px; y: 39px; color: Ink.detail; font-size: 9.5px; text: Words.resolution; }
+                Label { x: parent.width - 112px; y: 10px; height: 29px; font-size: 20px; font-weight: 700; text: "60 FPS"; }
+                Label { x: parent.width - 112px; y: 39px; color: Ink.detail; font-size: 9.5px; text: Words.fps; }
+                Label { x: 12px; y: 76px; text: "H.264 · NVIDIA NVENC"; color: Ink.link; font-weight: 600; }
+                Label { x: parent.width - 102px; y: 76px; text: "12 ms ping"; color: Ink.ok; font-weight: 600; }
+            }
+            Label { x: 16px; y: 289px + root.extra / 2; text: root.device; font-size: 12px; font-weight: 600; }
+            Label { x: 16px + root.col; y: 289px + root.extra / 2; text: root.audio; font-size: 12px; font-weight: 600; }
+            Note { x: 16px; y: 313px + root.extra / 2; text: root.pointer; }
+            Note { x: 16px + root.col; y: 313px + root.extra / 2; text: root.speed; }
+            Action { x: 14px; y: 352px + root.extra; width: root.col; height: 38px; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.col; y: 352px + root.extra; width: root.col; height: 38px; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
+            Action { x: 14px; y: 413px + root.extra; width: root.span; height: 40px; danger: true; caption: Words.end; activate => { root.act("end"); } }
+        }
+
+        if root.page == "controls": Rectangle {
+            Label { x: 16px; y: 98px; height: 30px; font-size: 22px; font-weight: 700; text: Words.controls; }
+            Note { x: 16px; y: 130px; text: root.live ? Words.settings : Words.defaults; }
+            Setting { x: 14px; y: 158px + root.extra / 5; width: root.span; title: Words.monitor; value: root.device; command: Words.change; change => { root.act("monitor"); } }
+            Setting { x: 14px; y: 211px + root.extra / 3; width: root.span; title: Words.audio; value: root.audio; command: Words.change; change => { root.act("audio"); } }
+            Setting { x: 14px; y: 264px + root.extra / 2; width: root.span; title: Words.bitrate; value: root.speed; command: root.manual ? Words.auto : Words.manual; filled: root.live; change => { root.act("manual"); } }
+            Setting { x: 14px; y: 317px + root.extra * 0.7; width: root.span; title: Words.cursor; value: root.pointer; command: Words.toggle; change => { root.act("cursor"); } }
+            if root.manual: Rectangle {
+                x: 16px; y: 368px + root.extra * 0.8; width: parent.width - 32px; height: 32px;
+                Label { y: 8px; text: Words.sample; color: Ink.link; }
+                Dot { x: 112px + (root.rate - 8) * 5.5px; y: 12px; width: 8px; height: 8px; border-radius: 4px; background: Ink.link; }
+                Label { x: 213px; y: 8px; text: "24 Mb/s"; color: Ink.link; }
+                TouchArea {
+                    x: 110px; width: 100px; mouse-cursor: pointer;
+                    clicked => { root.rate = min(24, max(8, 8 + round((self.mouse-x - 6px) / 5.5px))); }
+                    moved => { if (self.pressed) { root.rate = min(24, max(8, 8 + round((self.mouse-x - 6px) / 5.5px))); } }
+                }
+            }
+            Action { x: 14px; y: 418px + root.extra; width: root.live ? root.col : root.span; height: 37px; primary: true; caption: Words.done; activate => { root.act("home"); } }
+            if root.live: Action { x: 26px + root.col; y: 418px + root.extra; width: root.col; height: 37px; danger: true; caption: Words.end; activate => { root.act("end"); } }
+        }
+
+        if root.page == "diagnostics": Rectangle {
+            Label { x: 16px; y: 93px; height: 29px; font-size: 21px; font-weight: 700; text: Words.diagnostics; }
+            Note { x: 16px; y: 122px; font-size: 10px; text: Words.examples; }
+            Warning { x: 14px; y: 150px + root.extra * 0.125; width: root.span; title: Words.driver; info: Words.driver-help; severe: true; }
+            Warning { x: 14px; y: 194px + root.extra * 0.250; width: root.span; title: Words.adb; info: Words.adb-help; }
+            Warning { x: 14px; y: 238px + root.extra * 0.375; width: root.span; title: Words.firewall; info: Words.firewall-help; }
+            Warning { x: 14px; y: 282px + root.extra * 0.500; width: root.span; title: Words.software; info: Words.software-help; }
+            Warning { x: 14px; y: 326px + root.extra * 0.625; width: root.span; title: Words.reduced; info: Words.reduced-help; }
+            Warning { x: 14px; y: 370px + root.extra * 0.750; width: root.span; title: Words.capture; info: Words.capture-help; severe: true; }
+            Action { x: 14px; y: 423px + root.extra; width: root.col; height: 32px; caption: Words.controls; activate => { root.act("controls"); } }
+            Action { x: 26px + root.col; y: 423px + root.extra; width: root.col; height: 32px; primary: true; caption: root.live ? Words.back-live : Words.back-pair; activate => { root.act("home"); } }
+        }
+
+        if root.page == "expired" || root.page == "stopped": Rectangle {
+            private property <bool> stopped: root.page == "stopped";
+            Label { x: 16px; y: parent.stopped ? 118px : 113px; height: 34px; font-size: parent.stopped ? 26px : 24px; font-weight: 700; text: parent.stopped ? Words.stopped : Words.expired; }
+            Note { x: 16px; y: parent.stopped ? 164px : 156px; width: root.span; height: 38px; font-size: 13px; text: parent.stopped ? Words.stopped-help : Words.expiry-help; }
+            Action { x: 14px; y: (parent.stopped ? 242px : 229px) + root.extra / 3; width: root.span; height: parent.stopped ? 42px : 40px; primary: true; caption: parent.stopped ? Words.launch : Words.renew; activate => { root.act("renew"); } }
+        }
+
+        if root.page == "tray": Rectangle {
+            background: Ink.light ? #e7eef7 : #111929;
+            Label { x: 17px; y: 20px; height: 25px; font-size: 16px; font-weight: 600; text: Words.desktop; }
+            Note { x: 17px; y: 50px; text: Words.minimized; }
+            Card {
+                x: parent.width - 243px; y: parent.height - 281px; width: 228px; height: 212px; border-radius: 10px;
+                Mark { x: 11px; y: 11px; }
+                Label { x: 47px; y: 12px; height: 20px; font-size: 13px; font-weight: 700; text: "RemotePlay-RS"; }
+                Dot { x: 14px; y: 55px; width: 7px; height: 7px; }
+                Label { x: 27px; y: 50px; text: root.live ? "Pixel 8 · " + root.transport + " " + Words.session : Words.idle; color: Ink.ok; font-size: 10px; }
+                Action { x: 12px; y: 76px; width: 204px; height: 34px; outline: 2; caption: Words.open; activate => { root.act("back"); } }
+                Action { x: 12px; y: 118px; width: 204px; height: 34px; enabled: root.live; caption: Words.disconnect; activate => { root.act("end"); } }
+                Action { x: 12px; y: 160px; width: 204px; height: 34px; danger: true; caption: Words.exit; activate => { root.act("quit"); } }
+            }
+            Rectangle {
+                x: 0px; y: parent.height - 48px; width: parent.width; height: 48px; background: Ink.light ? Ink.panel : #0b1018;
+                Label { x: parent.width - 150px; y: 15px; text: "⌃     ◉    Wi-Fi   10:42"; color: Ink.detail; }
+            }
+        }
+
+        if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
+            private property <bool> ending: root.page == "end";
+            private property <bool> pairing: root.page == "request";
+            Label { x: 17px; y: 102px; height: 29px; font-size: 21px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
+            Note { x: 17px; y: 137px; font-size: 12px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
+            Card {
+                x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
+                Label { x: 15px; y: 16px; height: 28px; text: parent.parent.pairing ? Words.approve : parent.parent.ending ? Words.end-question : Words.quit; font-size: 20px; font-weight: 700; }
+                Note {
+                    x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: 13px;
+                    text: parent.parent.pairing ? "Wi-Fi  •  192.168.1.83" : parent.parent.ending ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
+                }
+                if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
+                Action { x: 15px; y: 143px; width: root.col - 23px; height: 38px; outline: 2; caption: parent.parent.pairing ? Words.deny : Words.cancel; activate => { root.act("back"); } }
+                Action { x: root.col + 4px; y: 143px; width: root.col - 7px; height: 38px; danger: !parent.parent.pairing; primary: parent.parent.pairing; caption: parent.parent.pairing ? Words.allow : parent.parent.ending ? Words.end : Words.exit; activate => { root.act("confirm"); } }
+            }
+        }
+
+        if root.page == "preferences": Rectangle {
+            Label { x: 16px; y: 100px; height: 30px; font-size: 22px; font-weight: 700; text: Words.preferences; }
+            Note { x: 16px; y: 132px; text: "RemotePlay-RS Server · Cossa"; }
+            Setting { x: 14px; y: 158px; width: root.span; title: Words.language; value: root.locale == 0 ? "English" : root.locale == 1 ? "Português (PT)" : "Português (BR)"; command: Words.change; change => { root.act("locale"); } }
+            Action { x: 14px; y: 215px; width: root.col; height: 36px; caption: root.light ? Words.dark : Words.light; activate => { root.act("theme"); } }
+            Action { x: 26px + root.col; y: 215px; width: root.col; height: 36px; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
+            Action { x: 14px; y: 267px; width: root.span; height: 36px; enabled: !root.live; caption: Words.request; activate => { root.act("request"); } }
+            Action { x: 14px; y: 365px + root.extra; width: root.span; height: 37px; danger: true; caption: Words.exit; activate => { root.act("exit-demo"); } }
+            Action { x: 14px; y: 418px + root.extra; width: root.span; height: 37px; primary: true; caption: Words.done; activate => { root.act("back"); } }
+        }
+
+        if root.page != "tray": Rectangle {
+            x: 0px; y: parent.height - 52px; height: 52px; width: parent.width;
+            Rectangle { x: 14px; y: 0px; width: root.span; height: 1px; background: Ink.contrast ? Ref.contrast-separator : Ink.edge; }
+            Label { x: 16px; y: 18px; font-size: 9px; text: Words.demo; color: Ink.detail; }
+            Action { x: parent.width - 186px; y: 10px; width: 54px; height: 30px; link: true; caption: root.locale == 0 ? "PT-BR" : "EN"; activate => { root.act("language"); } }
+            Action { x: parent.width - 131px; y: 10px; width: 115px; height: 30px; link: true; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
+        }
+        TouchArea {
+            x: parent.width - 13px; y: parent.height - 13px; width: 13px; height: 13px; mouse-cursor: se-resize;
+            moved => { if (self.pressed) { root.resize((self.mouse-x - self.pressed-x) / 1px, (self.mouse-y - self.pressed-y) / 1px); } }
+        }
+    }
+}

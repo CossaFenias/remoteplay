@@ -1,0 +1,134 @@
+//! Deterministic UI exercise on the same Slint component as the interactive demo.
+
+use std::fs;
+use std::rc::Rc;
+
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel};
+
+use super::Server;
+
+struct Review(Rc<MinimalSoftwareWindow>);
+
+impl Platform for Review {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+fn click(ui: &Server, x: u32, y: u32, page: &str) {
+    let position = LogicalPosition::new(x as f32, y as f32);
+    let button = PointerEventButton::Left;
+    ui.window()
+        .dispatch_event(WindowEvent::PointerPressed { position, button });
+    ui.window()
+        .dispatch_event(WindowEvent::PointerReleased { position, button });
+    ui.window().dispatch_event(WindowEvent::PointerExited);
+    assert_eq!(ui.get_page().as_str(), page, "click at {x}, {y}");
+}
+
+fn save(window: &MinimalSoftwareWindow, key: &str, width: u32, height: u32) {
+    let stride = width as usize;
+    window.set_size(PhysicalSize::new(width, height));
+    let mut pixels = vec![Rgb8Pixel::default(); stride * height as usize];
+    window.request_redraw();
+    assert!(window.draw_if_needed(|renderer| renderer.render(&mut pixels, stride)));
+    let mut ppm = format!("P6\n{width} {height}\n255\n").into_bytes();
+    for px in pixels {
+        ppm.extend([px.r, px.g, px.b]);
+    }
+    fs::write(format!("target/review/{key}.ppm"), ppm).unwrap();
+}
+
+pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
+    fs::create_dir_all("target/review")?;
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Review(window.clone())))?;
+    let ui = Server::new()?;
+    let session = super::bind(&ui);
+    ui.show()?;
+    let capture = |key: &str| save(&window, key, 360, 520);
+    let tap = |x, y, page| click(&ui, x, y, page);
+
+    assert_eq!(ui.get_locale(), 0);
+    assert!(!ui.get_light());
+    capture("2-3");
+    tap(201, 491, "waiting");
+    assert_eq!(ui.get_locale(), 2);
+    capture("2-11");
+    tap(201, 491, "waiting");
+    tap(270, 491, "waiting");
+    assert!(ui.get_contrast());
+    capture("2-12");
+    tap(270, 491, "waiting");
+    tap(72, 394, "controls");
+    capture("2-74");
+    tap(80, 433, "waiting");
+    tap(242, 396, "diagnostics");
+    capture("2-9");
+    tap(262, 442, "waiting");
+    for _ in 0..120 {
+        session.borrow_mut().tick(&ui);
+    }
+    assert_eq!(ui.get_page(), "expired");
+    capture("2-10");
+    tap(126, 246, "waiting");
+    tap(327, 26, "tray");
+    capture("2-69");
+    tap(231, 370, "tray");
+    tap(231, 418, "quit");
+    capture("2-71");
+    tap(245, 350, "stopped");
+    capture("2-7");
+    tap(182, 260, "waiting");
+
+    tap(80, 441, "connected");
+    capture("2-4");
+    tap(97, 371, "controls");
+    capture("2-8");
+    for y in [179, 227, 280, 338] {
+        tap(298, y, "controls");
+    }
+    assert!(ui.get_second() && ui.get_phones() && ui.get_manual() && ui.get_cursor());
+    capture("2-72");
+    tap(259, 437, "end");
+    capture("2-70");
+    tap(99, 352, "controls");
+    tap(263, 434, "end");
+    tap(239, 353, "waiting");
+
+    tap(260, 443, "connected");
+    assert!(ui.get_usb());
+    capture("2-4-usb");
+    tap(263, 370, "diagnostics");
+    capture("2-2135");
+    tap(253, 440, "connected");
+    tap(287, 29, "tray");
+    capture("2-5");
+    tap(233, 419, "quit");
+    capture("2-6");
+    tap(93, 350, "tray");
+    tap(226, 333, "connected");
+    tap(178, 436, "end");
+    tap(250, 353, "waiting");
+    tap(23, 23, "preferences");
+    tap(111, 286, "request");
+    tap(150, 299, "request");
+    assert!(ui.get_trust());
+    tap(232, 353, "connected");
+
+    for locale in 0..3 {
+        ui.set_locale(locale);
+        for light in [false, true] {
+            ui.set_light(light);
+            for page in ["waiting", "connected", "controls", "diagnostics", "end"] {
+                ui.set_live(page != "waiting");
+                ui.set_page(page.into());
+                save(&window, &format!("variant-{locale}-{light}-{page}"), 420, 580);
+            }
+        }
+    }
+    ui.hide()?;
+    Ok(())
+}

@@ -5,6 +5,7 @@ use std::process::Command;
 #[test]
 fn server_reports_the_package_version_and_exits() {
     let output = Command::new(env!("CARGO_BIN_EXE_remoteplay"))
+        .arg("--version")
         .output()
         .expect("start the server build probe");
     assert!(output.status.success());

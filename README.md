@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+[![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
+
 Projeto de Cossa para uso pessoal, com repositório público. O RemotePlay-RS Server transmite um monitor ou janela do Windows para o RemotePlay-RS Client em Android, por Wi-Fi local ou USB. O cliente permite jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
 **Estado atual** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação. Ainda não há interface, sessão ou transmissão. O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.

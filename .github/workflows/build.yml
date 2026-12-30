@@ -6,6 +6,10 @@ name: Build on GitHub
         description: Skip dependency cache (required for AT-M0.1)
         type: boolean
         default: true
+      windows_only:
+        description: Validate only the Windows workspace and internal visual demo
+        type: boolean
+        default: false
       windows_lock:
         description: Resolve Rust lockfile and prepare Windows dependencies only
         type: boolean
@@ -32,6 +36,7 @@ jobs:
       CARGO_HOME: ${{ github.workspace }}/.ci-cargo
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
+      SLINT_EMBED_RESOURCES: 'true'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -64,8 +69,37 @@ jobs:
       - name: Prepare visual dependencies
         if: inputs.windows_lock
         run: cargo build --locked -p remoteplay --features visual-demo
+      - name: Compile isolated Slint demo
+        if: ${{ !inputs.windows_lock }}
+        run: cargo build --locked -p remoteplay --features visual-demo
+      - name: Exercise navigation and capture the Windows frames
+        if: ${{ !inputs.windows_lock }}
+        run: |
+          target/debug/remoteplay.exe --audit
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check --only-binary=:all: Pillow==11.3.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B scripts/compare_windows.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ !cancelled() && !inputs.windows_lock }}
+        with:
+          name: windows-visual-review
+          path: target/review/report/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Format
+        if: ${{ !cancelled() && !inputs.windows_lock }}
         run: cargo fmt --all -- --check
+      - name: Lint visual demo
+        if: ${{ !inputs.windows_lock }}
+        run: cargo clippy --locked -p remoteplay --all-targets --features visual-demo -- -D warnings
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ !inputs.windows_lock }}
+        with:
+          name: windows-visual-demo
+          path: target/debug/remoteplay.exe
+          if-no-files-found: error
+          retention-days: 3
       - name: Check locked graph
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
@@ -91,7 +125,7 @@ jobs:
           retention-days: 3
 
   android:
-    if: ${{ !inputs.windows_lock }}
+    if: ${{ !inputs.windows_lock && !inputs.windows_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

@@ -1,0 +1,122 @@
+import { Ref } from "tokens.slint";
+
+export global Ink {
+    in-out property <bool> light;
+    in-out property <bool> contrast;
+    out property <color> surface: light ? #edf3fa : Ref.surface;
+    out property <color> panel: light ? #ffffff : Ref.panel;
+    out property <color> button: light ? #dce8f4 : Ref.secondary;
+    out property <color> heading: light ? #101b2d : #f4f8ff;
+    out property <color> detail: contrast ? heading : light ? #42536b : #b2bfd2;
+    out property <color> edge: light ? #a5b7cc : Ref.separator;
+    out property <color> link: light ? #005aa5 : #88caff;
+    out property <color> ok: light ? #006a4b : #71e5be;
+    out property <color> warn: light ? #835000 : #ffda91;
+    out property <color> error: light ? #a11c39 : #ffabbc;
+}
+
+export component Label inherits Text {
+    x: 0px; y: 0px; height: 16px;
+    color: Ink.heading;
+    font-size: 11px;
+    font-weight: 500;
+    vertical-alignment: center;
+    horizontal-alignment: left;
+    overflow: elide;
+}
+
+export component Note inherits Label {
+    color: Ink.detail;
+    font-weight: 400;
+}
+
+export component Card inherits Rectangle {
+    background: Ink.panel;
+    border-color: Ink.edge;
+    border-width: 1px;
+    border-radius: 8px;
+}
+
+// All actions share a keyboard and pointer activation path.
+export component Action inherits Rectangle {
+    in property <string> caption;
+    in property <string> name: caption;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    in property <bool> danger;
+    in property <bool> link;
+    in property <int> outline;
+    in property <length> size: 11px;
+    callback activate();
+    accessible-role: button;
+    accessible-label: name;
+    accessible-action-default => { if (enabled) { root.activate(); } }
+    forward-focus: key;
+    background: link ? transparent : primary ? Ref.primary : danger ? (Ink.light ? Ref.danger : Ref.danger-windows) : Ink.button;
+    border-radius: 7px;
+    border-color: key.has-focus || outline > 0 ? Ink.link : link ? (Ink.contrast ? Ink.heading : transparent) : danger || primary ? transparent : Ink.edge;
+    border-width: key.has-focus || outline == 2 ? 2px : 1px;
+    opacity: enabled ? 1 : 0.52;
+    Rectangle {
+        border-radius: 7px;
+        background: !root.enabled ? transparent : target.pressed ? #77bfff38 : target.has-hover ? #77bfff18 : transparent;
+        animate background { duration: 90ms; }
+    }
+    Label {
+        width: parent.width; height: parent.height;
+        text: root.caption; horizontal-alignment: center;
+        color: root.link ? Ink.link : root.danger || root.primary ? #ffffff : Ink.heading;
+        font-weight: 600; font-size: root.size;
+    }
+    key := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.activate();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    target := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.activate(); }
+    }
+}
+
+export component Setting inherits Card {
+    in property <string> title;
+    in property <string> value;
+    in property <string> command;
+    in property <bool> filled;
+    callback change();
+    height: 45px; border-radius: 6px;
+    Label { x: 12px; y: 4px; text: root.title; font-size: 9.5px; color: Ink.detail; }
+    Label { x: 12px; y: 19px; width: parent.width - 127px; height: 20px; text: root.value; font-size: 12px; font-weight: 600; }
+    Action {
+        x: parent.width - 111px; y: 7px; width: 99px; height: 31px;
+        link: !root.filled; caption: root.command; size: root.filled ? 11px : 10.5px;
+        name: root.title + " " + root.command;
+        activate => { root.change(); }
+    }
+}
+
+export component Warning inherits Card {
+    in property <string> title;
+    in property <string> info;
+    in property <bool> severe;
+    height: 40px; border-radius: 5px;
+    Label { x: 10px; y: 5px; text: "!"; color: root.severe ? Ink.error : Ink.warn; font-weight: 700; }
+    Label { x: 24px; y: 4px; text: root.title; font-weight: 600; }
+    Note { x: 24px; y: 19px; width: parent.width - 30px; text: root.info; font-size: 10px; }
+}
+
+export component Mark inherits Image {
+    width: 28px; height: 28px;
+    source: @image-url("../../../assets/icons/monitor-play.svg");
+}
+
+export component Dot inherits Rectangle {
+    width: 6px; height: 6px; border-radius: 3px; background: Ink.ok;
+}
