@@ -2886,6 +2886,14 @@ name = "remoteplay-core"
 version = "0.1.0-dev"
 
 [[package]]
+name = "remoteplay-protocol"
+version = "0.1.0-dev"
+
+[[package]]
+name = "remoteplay-transport"
+version = "0.1.0-dev"
+
+[[package]]
 name = "resvg"
 version = "0.45.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

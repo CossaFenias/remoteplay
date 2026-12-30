@@ -1,0 +1,14 @@
+[package]
+name = "remoteplay-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+postcard = { version = "=1.1.3", default-features = false }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

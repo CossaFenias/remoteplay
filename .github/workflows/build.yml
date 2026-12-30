@@ -10,6 +10,10 @@ name: Build on GitHub
         description: Run only Android checks and internal APK builds
         type: boolean
         default: false
+      core_only:
+        description: Run shared Rust tests and coverage only
+        type: boolean
+        default: false
       windows_only:
         description: Validate only the Windows workspace and internal visual demo
         type: boolean
@@ -32,8 +36,31 @@ permissions:
   contents: read
 
 jobs:
+  core:
+    if: inputs.core_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt,llvm-tools-preview
+      - name: Resolve minimal lock changes for review
+        if: inputs.windows_lock
+        run: cargo tree -p remoteplay-transport -p remoteplay-core --format '{p} {l}'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.windows_lock
+        with:
+          name: rust-lock
+          path: Cargo.lock
+          retention-days: 1
+      - run: cargo clippy --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport --all-targets -- -D warnings
+      - run: cargo test --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport
+      - name: Check formatting
+        if: always()
+        run: cargo fmt --all -- --check
   windows:
-    if: ${{ !inputs.refresh_locks && !inputs.android_only }}
+    if: ${{ !inputs.core_only && !inputs.refresh_locks && !inputs.android_only }}
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -145,7 +172,7 @@ jobs:
           retention-days: 3
 
   android:
-    if: ${{ !inputs.windows_lock && !inputs.windows_only }}
+    if: ${{ !inputs.core_only && !inputs.windows_lock && !inputs.windows_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

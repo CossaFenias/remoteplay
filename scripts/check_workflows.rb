@@ -30,5 +30,5 @@ build["on"].each_value do |event|
   abort "Cold build required by default" unless event.dig("inputs", "cold", "default") == true
 end
 runners = build.fetch("jobs").transform_values { |job| job["runs-on"] }
-abort "Unexpected build runners" unless runners == { "windows" => "windows-2022", "android" => "ubuntu-24.04" }
+abort "Unexpected build runners" unless runners == { "core" => "ubuntu-24.04", "windows" => "windows-2022", "android" => "ubuntu-24.04" }
 puts "Branch commands, Actions pins, hosted runners and manual defaults verified."
