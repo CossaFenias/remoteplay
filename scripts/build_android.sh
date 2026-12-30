@@ -10,6 +10,8 @@ mkdir -p "$out"
 
 rustup toolchain install 1.90.0 --profile minimal --target armv7-linux-androideabi,aarch64-linux-android
 cargo build --locked -p remoteplay-android-jni
+test -s target/debug/libremoteplay_jni.so
+nm -D --defined-only target/debug/libremoteplay_jni.so | grep Java_com_cossa_remoteplay_NativeBridge_
 export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$ndk/armv7a-linux-androideabi21-clang"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/aarch64-linux-android21-clang"
 

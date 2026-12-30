@@ -2,5 +2,5 @@ package com.cossa.remoteplay
 
 import android.app.Application
 
-/** Process boundary for the Android client. No UI, services or permissions in M0.1. */
+/** Process boundary. Bridge ownership stays with the component that opens it. */
 class RemotePlayApplication : Application()

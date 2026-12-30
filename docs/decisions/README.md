@@ -15,6 +15,8 @@ Q301–306 select GitHub-hosted Actions for all builds in [CossaFenias/remotepla
 
 See the [M0.1 build and dependency record](M0.1.md) for implemented boundaries and validation limits.
 
+See [M0.2 JNI ownership and packaging](M0.2.md) for the native boundary and Android dependency choices.
+
 ## Reversible conventions
 
 The primary task in the requirements register owns verification even when several modules contribute. Core coverage initially means line coverage. Document changes to the measurement method before comparing versions. The release report records actual source and test paths once they exist. Hardware performance and library compatibility remain unverified.

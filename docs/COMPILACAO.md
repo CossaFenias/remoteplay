@@ -4,7 +4,20 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
-## Verificar M0.1
+## Verificar M0.2
+
+1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml), seleciona o ramo, mantém a execução sem cache e deixa **Resolve Android dependency locks only for review** desmarcado. Essa segunda opção destina-se apenas à revisão de dependências e não produz APKs.
+2. Confirma o SHA, os resultados Rust e JVM, o lint, a assinatura e o conteúdo de cada APK. O [script do runner](../scripts/build_android.sh) usa os dois alvos Rust Android e verifica bibliotecas, símbolos JNI e API mínima. O teste JVM usa uma biblioteca Linux que fica fora dos APKs.
+3. Para testar fisicamente, identifica o Android autorizado com `adb shell getprop ro.product.cpu.abilist` e `adb shell getprop ro.build.version.sdk`. Escolhe apenas `android-armeabi-v7a` ou `android-arm64-v8a`, mais `android-instrumentation` da mesma execução. Confere tamanhos antes de descarregar e compara o SHA-256 dos arquivos com os metadados do Actions. Extrai os APKs. O APK de instrumentação é exclusivo dos testes.
+4. Liga um único aparelho de teste por USB. O [teste no dispositivo](../scripts/test_bridge.ps1) confirma a ABI e recusa substituir instalações de desenvolvimento. Executa o comando abaixo com os caminhos dos APKs verificados. Para ARM64 usa `arm64-v8a` e o ficheiro respetivo.
+
+```powershell
+./scripts/test_bridge.ps1 -Abi armeabi-v7a -AppApk ./remoteplay-armeabi-v7a-debug.apk -TestApk ./remoteplay-instrumentation.apk
+```
+
+Espera `PASS 1000 cycles`, código `-1`, a API do aparelho e 32 ou 64 bits conforme a biblioteca. A aplicação ainda não tem atividade de arranque. Repete em cada ABI na API 21. Regista dispositivo, versão, ABI, SHA e resultado, sem número de série. Os dois pacotes de desenvolvimento permanecem instalados após o ensaio. Só remove instalações ou dados com autorização.
+
+## Histórico de M0.1
 
 1. Após o push autorizado, abre [Branch checks](https://github.com/CossaFenias/remoteplay/actions/workflows/checks.yml). Confirma o SHA e apenas o trabalho `metadata`, sem compilação nem artefactos.
 2. Em [Build on GitHub](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml), escolhe **Run workflow**, ramo `main`, e mantém **Skip dependency cache** marcado. Confirma o mesmo SHA e o evento manual. Os dois trabalhos usam diretórios de dependências isolados. O cache opcional de Gradle só é restaurado quando desmarcas a opção. Não há cache de resultados de compilação.

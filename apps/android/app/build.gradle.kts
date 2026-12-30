@@ -41,11 +41,6 @@ android {
         getByName("androidTest").java.srcDir("src/sharedTest/java")
     }
 
-    testOptions.unitTests.all {
-        it.jvmArgs("-Xcheck:jni")
-        it.environment("LD_LIBRARY_PATH", rootProject.file("../../target/debug").absolutePath)
-    }
-
     buildFeatures {
         compose = true
     }
@@ -58,6 +53,15 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// Use an explicit JVM search path. AGP may supply its own native test paths.
+tasks.withType<Test>().configureEach {
+    val nativeDir = rootProject.file("../../target/debug")
+    inputs.file(nativeDir.resolve("libremoteplay_jni.so"))
+    jvmArgs("-Xcheck:jni")
+    doFirst { systemProperty("java.library.path", nativeDir.absolutePath) }
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
 
 dependencies {

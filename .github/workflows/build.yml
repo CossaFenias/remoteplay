@@ -75,6 +75,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B scripts/check_project.py
+        if: ${{ !inputs.refresh_locks }}
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin

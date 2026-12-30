@@ -56,9 +56,14 @@ def check_android(version):
     kotlin = catalog["versions"]["kotlin"]
     lock = read(app / "gradle.lockfile")
     require(f"org.jetbrains.kotlin:kotlin-stdlib:{kotlin}=" in lock, "Stale Kotlin lock")
+    compose = catalog["versions"]["compose"]
+    require(f"androidx.compose.runtime:runtime-android:{compose}=" in lock, "Stale Compose lock")
+    require('include("armeabi-v7a", "arm64-v8a")' in build and
+            "isUniversalApk = false" in build, "Keep two separate ARM APKs")
+    require('applicationId = "com.cossa.remoteplay"' in build, "Unexpected application ID")
     for path in (app / "src/main").rglob("*.xml"):
         ET.parse(path)
-    print(f"Android API 21, Kotlin {kotlin}, Gradle {dist['GRADLE_VERSION']}")
+    print(f"Android API 21, Compose {compose}, Kotlin {kotlin}, Gradle {dist['GRADLE_VERSION']}")
 
 
 def check_docs():

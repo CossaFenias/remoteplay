@@ -15,4 +15,6 @@
 
 - Verified AT-M0.1 on GitHub-hosted runners with a metadata-only push and a cold manual build of both probes. Recorded public repository visibility for personal use.
 
+- Added the M0.2 Rust JNI bridge, Kotlin lifetime management, pinned Compose Runtime, ARMv7 and ARM64 debug APKs and shared JVM and device checks.
+
 No application build has been released.
