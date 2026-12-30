@@ -32,7 +32,7 @@ O repositório é público por decisão do proprietário. Trata os ficheiros, re
 ./scripts/test_bridge.ps1 -Abi armeabi-v7a -AppApk ./remoteplay-armeabi-v7a-debug.apk -TestApk ./remoteplay-instrumentation.apk
 ```
 
-Espera `PASS 1000 cycles`, código `-1`, a API do aparelho e 32 ou 64 bits conforme a biblioteca. A aplicação ainda não tem atividade de arranque. Repete em cada ABI na API 21. Regista dispositivo, versão, ABI, SHA e resultado, sem número de série. Os dois pacotes de desenvolvimento permanecem instalados após o ensaio. Só remove instalações ou dados com autorização.
+Espera `PASS 1000 cycles`, código `-1`, a API do aparelho e 32 ou 64 bits conforme a biblioteca. Este APK da ponte não tem atividade de arranque. A demonstração M1.2 usa outro pacote. Repete em cada ABI na API 21. Regista dispositivo, versão, ABI, SHA e resultado, sem número de série. Os dois pacotes de desenvolvimento permanecem instalados após o ensaio. Só remove instalações ou dados com autorização.
 
 ## Histórico de M0.1
 

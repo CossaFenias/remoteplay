@@ -19,4 +19,6 @@
 
 - Added the internal Windows Slint prototype, shared visual tokens, three locales, dark and light themes, keyboard navigation, provisional artwork and 17 frame comparisons for M1.1.
 
+- Added the isolated Android Compose demo, three offline translations, phone and tablet layouts, tutorial, simulated pairing and session settings, touch editor preview and hosted visual checks for M1.2.
+
 No application build has been released.

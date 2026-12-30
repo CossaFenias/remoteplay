@@ -1,6 +1,6 @@
 # M0.0 · RemotePlay-RS visual audit
 
-**Status — recorded baseline for the observed prototype. [Windows comparison](../testing/M1.1.md) is available. Source-layer verification and Android comparison remain pending.**
+**Status — recorded baseline for the observed prototype. [Windows comparison](../testing/M1.1.md) is available. [Phone and tablet comparisons](../testing/M1.2.md) are available. Source-layer verification remains pending.**
 
 [Offline gallery](gallery.html) · [Frame register](NAVIGATION.md) · [Design system](DESIGN_SYSTEM.md) · [Product exceptions](VISUAL_ACCEPTANCE.md) · [Source prototype](https://www.figma.com/proto/yBGD617Nv4kcDBGaOYYEkw/RemptePlay-Prototype?node-id=2-13&p=f&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A13&show-proto-sidebar=1)
 
@@ -26,4 +26,4 @@ Inspected the Windows · Start server and Android · Connect flows through the p
 
 Verified 46 distinct JPEG hashes, 1280 × 720 capture dimensions, platform-specific crops and ten sampled RGB values. The [navigation register](NAVIGATION.md) links evidence and distinguishes exercised paths from visible alternatives. The published viewer did not provide a complete design-layer inventory. Source vectors, exact fonts, authoring colours, original motion settings and any unreachable states remain unverified. To close these gaps obtain inspectable design access or original exports and compare against the existing evidence. Keep estimates labelled until confirmed.
 
-M1.1 supplies Slint captures and differences. M1.2 must add Compose captures and manual review. This audit alone does not certify application fidelity.
+M1.1 supplies Slint captures and differences. M1.2 supplies Compose captures and manual review. This audit alone does not certify application fidelity.

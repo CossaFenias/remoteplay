@@ -12,6 +12,8 @@ Use the [Figma prototype](https://www.figma.com/proto/yBGD617Nv4kcDBGaOYYEkw/Rem
 
 The [Windows catalogue](COMPONENTS.md) and [17 comparisons](../testing/M1.1.md) cover the first Slint implementation. See [asset provenance](assets/README.md) for the substitutes awaiting original exports.
 
+See [the Android comparison](../testing/M1.2.md) for 27 phone frames, two tablet frames, product exceptions and additional portrait checks.
+
 ## Reference inventory
 
 The [M0.0 audit](AUDIT.md) covers 46 captures from 42 distinct nodes. Open the [offline gallery](gallery.html), [navigation register](NAVIGATION.md), [design system](DESIGN_SYSTEM.md), [tokens](tokens.json) and [acceptance rules](VISUAL_ACCEPTANCE.md). Verify remaining interactions against Figma before claiming fidelity. Reuse catalogue patterns for new states and identify them in the review.

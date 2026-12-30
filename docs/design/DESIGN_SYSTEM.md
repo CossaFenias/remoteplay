@@ -11,6 +11,6 @@ The two player flows are Windows · Start server and Android · Connect. The [in
 
 ## Evidence boundaries
 
-The published viewer rendered the product as a canvas. It did not expose a reliable product typography inspector, source SVGs, editable layers or animation curves. Viewer chrome and its resources are excluded. The measurements below apply to these renderings. They do not establish exact source HEX, font names or design-layer sizes. Hidden or unlinked screens and untested interactions remain outside verified coverage. [AT-M1.1](../testing/M1.1.md) records Windows implementation screenshots. Android comparison is pending.
+The published viewer rendered the product as a canvas. It did not expose a reliable product typography inspector, source SVGs, editable layers or animation curves. Viewer chrome and its resources are excluded. The measurements below apply to these renderings. They do not establish exact source HEX, font names or design-layer sizes. Hidden or unlinked screens and untested interactions remain outside verified coverage. [AT-M1.1](../testing/M1.1.md) records Windows implementation screenshots. [AT-M1.2](../testing/M1.2.md) covers the Android demo.
 
 See [colours](COLORS.md), [type](TYPOGRAPHY.md), [spacing](SPACING.md), [components](COMPONENTS.md), [responsive layouts](RESPONSIVE.md), [motion](ANIMATIONS.md) and [asset inventory](assets/README.md).

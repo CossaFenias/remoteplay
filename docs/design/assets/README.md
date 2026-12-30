@@ -15,4 +15,6 @@ The visible monitor/play silhouette is represented by [dark](../../../assets/ico
 
 The hosted [icon encoder](../../../scripts/brand_assets.py) produces a multi-size Windows ICO for the app and each tray state in dark and light modes. These are review assets. Android [adaptive icon](../../../assets/icons/android/mipmap-anydpi-v26/remoteplay.xml), [vector foreground](../../../assets/icons/android/drawable/remoteplay_mark.xml), [splash](../../../assets/icons/android/drawable/remoteplay_splash.xml) and day/night colours are staged outside the Android package for M1.2. Verify Android fallbacks, masks, splash sizing and original artwork before packaging.
 
+The [Android demonstration](../../decisions/M1.2.md) uses the mark and splash templates, local line symbols and an original [mountain road illustration](../../../apps/android/app/src/demo/java/com/cossa/remoteplay/Landscape.kt). The illustration occupies the media slot and is deliberately distinct from the original photograph. No frame content is distributed as artwork.
+
 Place verified source originals under icons/ and logos/ with provenance. Keep runtime derivatives in the project asset tree. Label any substitute, rationale and comparison in the review.
