@@ -1,6 +1,6 @@
 # Progresso do RemotePlay-RS
 
-Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 implementada e testada no Galaxy A03 Core. Falta concluir a matriz física do AT-M0.2. M1.1 em implementação com as 17 referências Windows da M0.0.
+Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 implementada e testada no Galaxy A03 Core. Falta concluir a matriz física do AT-M0.2. M1.1 com protótipo Windows em Slint e comparação das 17 referências da M0.0. A fidelidade às camadas originais continua por confirmar.
 
 - [x] DOC — decisões Q1–Q306 e Q49.1–49.2, prompts, arquitetura e plano de testes.
 - [x] DOC — [Política de compilação remota e releases](docs/COMPILACAO.md) registada.
@@ -45,3 +45,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | DOC | Documentação preparada | [Roteiro](docs/ROADMAP.md) | [Requisitos](docs/REQUIREMENTS.md) | Funcionalidades por implementar |
 | M0.1 | Validada no commit `666639f` | [Estrutura e decisões](docs/decisions/M0.1.md) | [AT-M0.1](docs/testing/0.1.0-dev.md) · [push](https://github.com/CossaFenias/remoteplay/actions/runs/52781564762) e [build manual sem cache](https://github.com/CossaFenias/remoteplay/actions/runs/52781696014) aprovados | Sem JNI, interface ou release |
 | M0.2 | Validação parcial | [Ponte Kotlin/JNI e Compose Runtime](docs/decisions/M0.2.md) | [Build `f240354`](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) aprovado. [AT-M0.2](docs/testing/0.1.0-dev.md) com 2 000 ciclos no Galaxy A03 Core, ARMv7, API 30 | Falta instalar e testar na API 21 em ARMv7 e ARM64 |
+| M1.1 | Validação parcial | [Catálogo e demonstração Slint](docs/decisions/M1.1.md) | [Build completo](https://github.com/CossaFenias/remoteplay/actions/runs/52790268270) e [teste Windows `63317b2`](https://github.com/CossaFenias/remoteplay/actions/runs/52791403639) · [AT-M1.1](docs/testing/M1.1.md) com 17 comparações, 96 retângulos e 30 variantes | Faltam SVG e cores originais, confirmação da tipografia e do movimento e validação em Windows 10. Sessões simuladas. |

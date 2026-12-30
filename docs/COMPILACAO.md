@@ -4,6 +4,14 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M1.1 no Windows x64
+
+1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml) mantém `cold` ativo para uma validação completa. Ativa `windows_only` se precisares de repetir apenas o teste visual e as verificações do workspace Windows. Deixa `windows_lock` e `refresh_locks` desativados. Esses modos destinam-se à revisão das dependências.
+2. Confirma o SHA da execução e o resultado dos testes. Escolhe apenas o artefacto que pretendes testar. Compara o SHA-256 do ZIP com o valor do Actions antes de extrair. Os ficheiros são temporários. Se expirarem, repete a execução manual no ramo pretendido.
+3. Para explorar a interface extrai `windows-visual-demo` com a licença da fonte e abre `remoteplay.exe`. O executável padrão do teste de identidade continua sem interface. O protótipo simula a sessão, o QR e a área de notificação. Não transmite dados nem guarda permissões.
+4. Clica no símbolo do monitor ou usa F1 para abrir as preferências. F2 alterna o tema, F3 muda o idioma, F4 altera o contraste e F5 simula a expiração. Na espera usa F6 para testar um pedido Wi-Fi. Esc regressa e F10 fecha a demonstração. Consulta a [navegação](design/NAVIGATION.md).
+5. Para comparar os quadros extrai `windows-visual-review` e abre `index.html` offline. O relatório inclui diferenças e medições em `geometry.csv`. O pacote opcional `windows-brand-proposals` contém os ícones provisórios. O [AT-M1.1](testing/M1.1.md) identifica as limitações e conserva as comparações.
+
 ## Verificar M0.2
 
 1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml), seleciona o ramo, mantém a execução sem cache e deixa **Resolve Android dependency locks only for review** desmarcado. Essa segunda opção destina-se apenas à revisão de dependências e não produz APKs.

@@ -2,9 +2,13 @@
 
 [![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
 
-Projeto de Cossa para uso pessoal, com repositório público. O RemotePlay-RS Server transmite um monitor ou janela do Windows para o RemotePlay-RS Client em Android, por Wi-Fi local ou USB. O cliente permite jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
+Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
-**Estado atual** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação. Ainda não há interface, sessão ou transmissão. O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.
+**Ponte Android** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação. A interface Android e a transmissão real continuam por implementar.
+
+**Demonstração Windows M1.1** — Abre o [build do protótipo](https://github.com/CossaFenias/remoteplay/actions/runs/52791403639), escolhe `windows-visual-demo`, extrai o ZIP e abre `remoteplay.exe`. Usa F1 para preferências, F6 para simular um pedido de ligação e F10 para sair. A demonstração funciona offline com dados fictícios. Consulta as [17 comparações com o Figma](docs/testing/M1.1.md) e as limitações visuais.
+
+O repositório indicado é [CossaFenias/remoteplay](https://github.com/CossaFenias/remoteplay). Não foi escolhida uma licença de código aberto.
 
 ## Compilação exclusiva no GitHub Actions
 
@@ -18,7 +22,7 @@ Abre a [galeria local](docs/design/gallery.html) para consultar 46 referências 
 
 1. Lê as [instruções dos agentes](AGENTS.md) e o [guia mestre](docs/prompts/README.md).
 2. Consulta o [roteiro](docs/ROADMAP.md) e o [progresso](PROGRESS.md).
-3. Consulta o [relatório da versão](docs/testing/0.1.0-dev.md) para distinguir a validação remota dos testes físicos. O primeiro resultado visual será M1.
+3. Consulta o [relatório da versão](docs/testing/0.1.0-dev.md) para distinguir a validação remota dos testes físicos.
 
 ## Referências
 

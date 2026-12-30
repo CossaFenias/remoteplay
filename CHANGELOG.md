@@ -17,4 +17,6 @@
 
 - Added the M0.2 Rust JNI bridge, Kotlin lifetime management, pinned Compose Runtime, ARMv7 and ARM64 debug APKs and shared JVM and device checks.
 
+- Added the internal Windows Slint prototype, shared visual tokens, three locales, dark and light themes, keyboard navigation, provisional artwork and 17 frame comparisons for M1.1.
+
 No application build has been released.

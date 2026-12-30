@@ -20,7 +20,7 @@
 | [2-69](references/windows/2-69.jpg) | Idle tray | 3 X or minimise | Open window → 3, disconnect disabled, Exit → 71. |
 | [2-70](references/windows/2-70.jpg) | End session | 8 or 72 End session | Confirm → 3. Server remains available. Cancel visible. |
 | [2-71](references/windows/2-71.jpg) | Exit idle | 69 Exit completely | Confirm → 7. Warns pairing will stop. |
-| [2-72](references/windows/2-72.jpg) | Manual bitrate | 8 Set manual | Cursor toggles in place. End → 70. Auto option and sample scale shown. |
+| [2-72](references/windows/2-72.jpg) | Manual bitrate in an active session | 8 Set manual | Cursor toggles in place. End → 70. Auto option and sample scale shown. |
 | [2-74](references/windows/2-74.jpg) | Idle controls | 3 Session controls | Four defaults, no End session. Change bitrate in place. Done → 3. |
 | [2-2135](references/windows/2-2135.jpg) | Live diagnostics | 4 Diagnostics | Back to session → 4. Same warning stack as 9 with active status. |
 | [2-13](references/android/2-13.jpg) | Connect to your PC | Android Connect or 30 Disconnect | QR → 14, PIN → 16, hosts → 17, quality → 18, PT → 35, tablet → 33. |
@@ -64,7 +64,7 @@ The 17 Windows rows above remain the Figma observations. The following actions a
 | Footer language link | Quick switch between English and PT-BR | Use Preferences for PT-PT |
 | F5, expiry chip or 120 seconds at idle | 2-10 | Generate new credentials → 2-3 |
 | F6 or Wi-Fi request in Preferences while waiting | Simulated permission and optional trust, no storage | Allow → 2-4, Deny → previous screen |
-| Manual bitrate | Select or drag the sample value from 8 to 24 Mb/s | Auto hides the sample scale |
+| Manual bitrate in an active session | Click, drag or use the left and right arrows to adjust the sample value from 8 to 24 Mb/s | Auto hides the sample scale |
 | Cancel on 2-6, 2-70 or 2-71 | Restore the initiating controls, connection or tray | Escape performs the same return |
 | F10 or Exit in Preferences | Close the prototype process | Distinct from the simulated server exit to 2-7 |
 

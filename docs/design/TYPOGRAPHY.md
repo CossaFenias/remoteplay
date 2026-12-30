@@ -1,5 +1,7 @@
 # Typography
 
+The [Windows demo](../decisions/M1.1.md) embeds Inter 4.1 provisionally. See the [comparison report](../testing/M1.1.md) for the observed fit and the remaining differences.
+
 The player shows a proportional sans serif. Font family, exact weights, tracking and line heights are unverified. Use the following estimated sizes for initial fitting only. All values refer to reference pixels at the captured scale.
 
 | Role | Windows | Phone | Tablet | Appearance |
