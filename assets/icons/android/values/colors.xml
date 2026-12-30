@@ -1,0 +1,4 @@
+<resources>
+    <color name="remoteplay_surface">#FFFFFF</color>
+    <color name="remoteplay_mark">#005AA5</color>
+</resources>

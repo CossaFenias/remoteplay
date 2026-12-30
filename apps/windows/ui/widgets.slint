@@ -42,6 +42,8 @@ export component Action inherits Rectangle {
     in property <string> caption;
     in property <string> name: caption;
     in property <bool> enabled: true;
+    in property <bool> chevron;
+    in property <bool> arrow;
     in property <bool> primary;
     in property <bool> danger;
     in property <bool> link;
@@ -67,6 +69,16 @@ export component Action inherits Rectangle {
         text: root.caption; horizontal-alignment: center;
         color: root.link ? Ink.link : root.danger || root.primary ? #ffffff : Ink.heading;
         font-weight: 600; font-size: root.size;
+    }
+    if root.chevron: Image {
+        width: 8px; height: 6px; x: 8px; y: 16px;
+        source: @image-url("../../../assets/icons/chevron.svg");
+        colorize: Ink.link;
+    }
+    if root.arrow: Image {
+        width: 8px; height: 8px; x: parent.width / 2 + 22px;
+        source: @image-url("../../../assets/icons/external.svg");
+        colorize: Ink.link;
     }
     key := FocusScope {
         enabled: root.enabled;
@@ -96,7 +108,7 @@ export component Setting inherits Card {
     Label { x: 12px; y: 19px; width: parent.width - 127px; height: 20px; text: root.value; font-size: 12px; font-weight: 600; }
     Action {
         x: parent.width - 111px; y: 7px; width: 99px; height: 31px;
-        link: !root.filled; caption: root.command; size: root.filled ? 11px : 10.5px;
+        link: !root.filled; arrow: !root.filled; caption: root.command; size: root.filled ? 11px : 10.5px;
         name: root.title + " " + root.command;
         activate => { root.change(); }
     }
@@ -114,7 +126,7 @@ export component Warning inherits Card {
 
 export component Mark inherits Image {
     width: 28px; height: 28px;
-    source: @image-url("../../../assets/icons/monitor-play.svg");
+    source: Ink.light ? @image-url("../../../assets/icons/monitor-play-light.svg") : @image-url("../../../assets/icons/monitor-play.svg");
 }
 
 export component Dot inherits Rectangle {

@@ -66,6 +66,8 @@ jobs:
             .ci-cargo/registry
             target/debug
           key: windows-2022-x64-rust-1.90-slint-${{ hashFiles('Cargo.lock') }}
+      - name: Verify and stage Inter 4.1
+        run: ./scripts/prepare_inter.ps1
       - name: Prepare visual dependencies
         if: inputs.windows_lock
         run: cargo build --locked -p remoteplay --features visual-demo
@@ -93,11 +95,16 @@ jobs:
       - name: Lint visual demo
         if: ${{ !inputs.windows_lock }}
         run: cargo clippy --locked -p remoteplay --all-targets --features visual-demo -- -D warnings
+      - name: Stage offline demo and font licence
+        if: ${{ !inputs.windows_lock }}
+        run: |
+          New-Item -ItemType Directory -Path target/demo -Force
+          Copy-Item target/debug/remoteplay.exe,target/inter/Inter-OFL.txt -Destination target/demo
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ !inputs.windows_lock }}
         with:
           name: windows-visual-demo
-          path: target/debug/remoteplay.exe
+          path: target/demo/
           if-no-files-found: error
           retention-days: 3
       - name: Check locked graph

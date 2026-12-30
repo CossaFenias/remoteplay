@@ -1,3 +1,7 @@
+import "../../../target/inter/Inter-Regular.ttf";
+import "../../../target/inter/Inter-Medium.ttf";
+import "../../../target/inter/Inter-SemiBold.ttf";
+import "../../../target/inter/Inter-Bold.ttf";
 import { Ref } from "tokens.slint";
 import { Ink, Label, Note, Action, Card, Mark, Dot, Setting, Warning } from "widgets.slint";
 import { Words } from "../../../assets/translations/windows.slint";
@@ -7,7 +11,7 @@ export component Server inherits Window {
     icon: @image-url("../../../assets/icons/monitor-play.svg");
     background: Ink.surface;
     no-frame: true;
-    default-font-family: "Segoe UI";
+    default-font-family: "Inter";
     min-width: Ref.base-width; min-height: Ref.base-height;
     preferred-width: Ref.base-width; preferred-height: Ref.base-height;
     in-out property <string> page: "waiting";
@@ -71,7 +75,7 @@ export component Server inherits Window {
                 accessible-role: button; accessible-label: Words.preferences;
                 clicked => { root.act("preferences"); }
             }
-            Action { x: parent.width - 86px; y: 12px; width: 30px; height: 32px; link: true; caption: "⌄"; name: Words.minimize; activate => { root.act("tray"); } }
+            Action { x: parent.width - 86px; y: 12px; width: 30px; height: 32px; link: true; chevron: true; name: Words.minimize; activate => { root.act("tray"); } }
             Action { x: parent.width - 49px; y: 12px; width: 34px; height: 32px; caption: "×"; name: Words.close; activate => { root.act("tray"); } }
             Card {
                 x: Ref.status-x; y: Ref.status-y; width: parent.width - 2 * Ref.status-x; height: Ref.status-h; border-radius: 6px;
@@ -182,7 +186,9 @@ export component Server inherits Window {
             }
             Rectangle {
                 x: 0px; y: parent.height - 48px; width: parent.width; height: 48px; background: Ink.light ? Ink.panel : #0b1018;
-                Label { x: parent.width - 150px; y: 15px; text: "⌃     ◉    Wi-Fi   10:42"; color: Ink.detail; }
+                Image { x: parent.width - 150px; y: 18px; width: 8px; height: 6px; source: @image-url("../../../assets/icons/chevron.svg"); rotation-angle: 180deg; }
+                Dot { x: parent.width - 124px; y: 19px; width: 8px; height: 8px; border-radius: 4px; background: Ink.detail; border-color: Ink.edge; border-width: 1px; }
+                Label { x: parent.width - 102px; y: 15px; text: "Wi-Fi   10:42"; color: Ink.detail; }
             }
         }
 

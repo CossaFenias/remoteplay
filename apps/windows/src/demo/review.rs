@@ -4,7 +4,7 @@ use std::fs;
 use std::rc::Rc;
 
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::platform::{Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel};
 
 use super::Server;
@@ -119,6 +119,21 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     tap(150, 299, "request");
     assert!(ui.get_trust());
     tap(232, 353, "connected");
+
+    let press = |key: Key| {
+        let text: slint::SharedString = key.into();
+        ui.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        ui.window().dispatch_event(WindowEvent::KeyReleased { text });
+    };
+    press(Key::F1);
+    assert_eq!(ui.get_page(), "preferences");
+    press(Key::F2);
+    assert!(ui.get_light());
+    press(Key::F3);
+    assert_eq!(ui.get_locale(), 1);
+    press(Key::Escape);
+    assert_eq!(ui.get_page(), "connected");
 
     for locale in 0..3 {
         ui.set_locale(locale);
