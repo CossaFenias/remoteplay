@@ -3008,6 +3008,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "remoteplay-pairing"
+version = "0.1.0-dev"
+
+[[package]]
 name = "remoteplay-protocol"
 version = "0.1.0-dev"
 dependencies = [

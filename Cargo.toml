@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/windows", "crates/core", "crates/android-jni", "crates/protocol", "crates/transport"]
+members = ["apps/windows", "crates/core", "crates/android-jni", "crates/protocol", "crates/transport", "crates/pairing"]
 resolver = "3"
 
 [workspace.package]
@@ -10,6 +10,7 @@ authors = ["Cossa"]
 publish = false
 
 [workspace.dependencies]
+remoteplay-pairing = { path = "crates/pairing" }
 remoteplay-protocol = { path = "crates/protocol" }
 remoteplay-core = { path = "crates/core" }
 

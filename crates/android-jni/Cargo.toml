@@ -13,6 +13,7 @@ crate-type = ["cdylib"]
 [dependencies]
 jni-sys = "=0.3.0"
 remoteplay-core.workspace = true
+remoteplay-pairing.workspace = true
 
 # Only ffi may opt into the unsafe JNI ABI and function table.
 [lints.rust]
