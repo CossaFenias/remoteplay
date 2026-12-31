@@ -57,7 +57,8 @@ class DemoActivity : ComponentActivity() {
             history = preferences.getBoolean("history", false), profile = preferences.getInt("profile", 1).coerceIn(0, 2)))
         if (packageName.endsWith(".wifi")) session.update(session.ui.copy(
             network = true, page = Page.HOME, autoSearch = preferences.getBoolean("auto", true),
-            profile = 0, lastHost = false))
+            profile = 0, lastHost = false, remembered = TicketStore(this).saved,
+            guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)))
         val fonts = Fonts(assets)
         setContent {
             val state = session.ui
@@ -91,7 +92,12 @@ class DemoActivity : ComponentActivity() {
 
     override fun onStop() {
         val s = session.ui
-        if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) session.act(Action.HOME)
+        if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) {
+            val screen = getSystemService(POWER_SERVICE) as android.os.PowerManager
+            if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)
+            else session.update(s.copy(authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
+        }
+        preferences.edit().putBoolean("audio", s.background).apply()
         preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
             .putBoolean("gesture", s.gesture).putBoolean("summary", s.summary)
@@ -103,7 +109,7 @@ class DemoActivity : ComponentActivity() {
 
 internal fun scene(s: Ui, tablet: Boolean, portrait: Boolean, fonts: Fonts): Board =
     Board(s, s.previewTablet ?: tablet, portrait && !s.streaming, fonts).apply {
-        when (s.page) {
+        if (s.network && s.page == Page.DATA) accessPanel() else when (s.page) {
             Page.HOME -> home()
             Page.GUIDE, Page.PREFS, Page.DATA, Page.SUMMARY -> extras()
             Page.VIDEO, Page.SHADE, Page.CONFIRM -> stream()

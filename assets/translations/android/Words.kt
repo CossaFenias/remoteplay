@@ -3,6 +3,17 @@ package com.cossa.remoteplay
 /** Offline demo strings in English, European Portuguese and Brazilian Portuguese. */
 internal object Words {
     private val labels = mapOf(
+        "privacyLocal" to listOf("Privacy & data", "Privacidade e dados", "Privacidade e dados"),
+        "lastPc" to listOf("Connect to trusted PC", "Ligar ao PC autorizado", "Conectar ao PC autorizado"),
+        "guard" to listOf("Device unlock", "Desbloqueio local", "Desbloqueio local"),
+        "removePc" to listOf("Forget PC", "Esquecer PC", "Esquecer PC"),
+        "right0" to listOf("Image", "Imagem", "Imagem"),
+        "right1" to listOf("Audio", "Áudio", "Áudio"),
+        "right2" to listOf("Gamepad", "Gamepad", "Gamepad"),
+        "right3" to listOf("Desktop", "Rato e teclas", "Mouse e teclas"),
+        "right4" to listOf("Source", "Origem", "Origem"),
+        "right5" to listOf("Quality", "Qualidade", "Qualidade"),
+        "suspended" to listOf("No active permissions", "Sem permissões ativas", "Sem permissões ativas"),
         "find" to listOf("Find PCs", "Procurar PCs", "Buscar PCs"),
         "found" to listOf("Nearby PCs", "PCs próximos", "PCs próximos"),
         "none" to listOf("No local PC found", "Nenhum PC encontrado", "Nenhum PC encontrado"),

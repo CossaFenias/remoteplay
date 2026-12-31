@@ -56,6 +56,11 @@ private fun discover(language: Int): List<String> {
 @Composable
 internal fun WifiEffects(session: DemoSession) {
     val s = session.ui
+    val context = LocalContext.current
+    val tickets = remember(context) { TicketStore(context) }
+    TrustEffects(session, tickets)
+    val keyguard = context.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+    val power = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
     LaunchedEffect(s.search, s.autoSearch, s.language) {
         if (s.autoSearch || (s.page == Page.HOSTS && s.search > 0)) {
             val result = withContext(Dispatchers.IO) { runCatching { discover(s.language) }.getOrDefault(emptyList()) }
@@ -65,6 +70,7 @@ internal fun WifiEffects(session: DemoSession) {
     val polling = s.page == Page.CONNECT || s.page == Page.RETRY
     LaunchedEffect(polling) {
         if (!polling) return@LaunchedEffect
+        var stored = false
         var lost = 0L
         val empty = ByteArray(0)
         try {
@@ -73,7 +79,18 @@ internal fun WifiEffects(session: DemoSession) {
                     session.update(session.ui.copy(page = Page.ERROR, paired = false, authorisedPreview = null))
                     break
                 }
-                val result = withContext(Dispatchers.IO) { WifiNative.step(0, 0, empty).toInt() }
+                val locked = keyguard.isKeyguardLocked || !power.isInteractive
+                val flags = if (!locked) 0 else if (session.ui.background) 3 else 1
+                val packet = withContext(Dispatchers.IO) { WifiNative.step(0, flags, empty).toInt() }
+                val result = if (packet < 0) packet else packet and 255
+                val mask = if (result == 2) (packet shr 8) and 63 else 0
+                if (result == 2 && packet and 65536 != 0 && !stored) {
+                    stored = withContext(Dispatchers.IO) { runCatching { tickets.remember() }.isSuccess }
+                    if (!stored) {
+                        session.update(session.ui.copy(page = Page.ERROR, permissions = 0, authorisedPreview = null))
+                        break
+                    }
+                }
                 val now = SystemClock.elapsedRealtime()
                 if (result < 0 && lost == 0L) lost = now
                 if (result >= 0 && now - lost < 30_000L) lost = 0
@@ -84,9 +101,9 @@ internal fun WifiEffects(session: DemoSession) {
                     4 -> Page.EXPIRED
                     else -> if (result < 0 && seconds > 0) Page.RETRY else Page.ERROR
                 }
-                val preview = if (page == Page.RETRY || result == 2) session.ui.authorisedPreview else null
+                val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
-                    authorisedPreview = preview))
+                    remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
                 if (page != Page.CONNECT && page != Page.RETRY) break
                 delay(900)
             }

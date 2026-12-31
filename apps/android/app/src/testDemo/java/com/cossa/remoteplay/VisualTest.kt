@@ -21,6 +21,21 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun privateAccess() {
+        val session = DemoSession(Ui(network = true, remembered = true, guarded = true))
+        session.act(PREFS)
+        assertEquals(Page.DATA, session.ui.page)
+        session.act(BACKGROUND)
+        assertTrue(session.ui.background)
+        session.act(BACK)
+        session.act(RESUME)
+        assertEquals(Action.RESUME, session.ui.operation)
+        assertFalse(session.ui.paired)
+        session.update(session.ui.copy(operation = null, guarded = false))
+        session.act(RESUME)
+        assertEquals(Action.START, session.ui.operation)
+    }
+
     @Test fun authorisedRecoveryOnly() {
         val source = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888)
         source.eraseColor(android.graphics.Color.BLACK)
@@ -257,9 +272,10 @@ class VisualTest {
         assertEquals(Page.HOME, session.ui.page)
         for (language in 0..2) for (light in listOf(false, true)) {
             for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
-                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED)) {
+                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
-                    machines = listOf("RemotePlay-PC · 192.0.2.1 · Available · 8 ms"))
+                    remembered = page == Page.DATA, guarded = true,
+                    machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)

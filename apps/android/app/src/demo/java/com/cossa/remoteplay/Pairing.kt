@@ -36,7 +36,9 @@ internal fun Board.home() {
     val big = wide && !portrait
     cap(24, if (big) 82 else 76, t("step"), link)
     text(24, if (big) 141 else 103, t("title"), if (big) 38 else 32, 3, ink, w - 48)
-    if (s.lastHost) {
+    if (s.network && s.remembered) {
+        button(24, if (big) 184 else 138, 266, t("lastPc"), RESUME, 0, 32)
+    } else if (s.lastHost) {
         button(24, if (big) 184 else 138, 266, "ATLAS-PC  ·  " + t("connect") + "  →", WIFI, 0, 32)
     } else text(24, if (big) 192 else 145, t("open"), 14, 0, sub, w - 48)
     val cards = when {
@@ -58,7 +60,7 @@ internal fun Board.home() {
             button(x, y + a.h - 58, span, t("find"), HOSTS)
         } else if (s.network && i == 2) {
             cap(x, y + 15, t("prefs"))
-            button(x, y + 38, span, t("theme"), THEME)
+            button(x, y + 38, span, t("privacyLocal"), PREFS)
             button(x, y + 89, span, t(if (s.autoSearch) "onAuto" else "offAuto"), TABLET)
         } else if (i < 2) {
             val qr = i == 0
@@ -141,6 +143,11 @@ internal fun Board.pairing() {
                         else -> "failedWifi"
                     }
                     text(309, 125, t(title), 20, 3, ink, 480)
+                    if (s.paired && p == Page.CONNECT) {
+                        val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }
+                            .joinToString(" · ") { t("right$it") }
+                        text(309, 184, rights.ifEmpty { t("suspended") }, 13, 1, sub, 480)
+                    }
                     if (p == Page.RETRY) text(309, 199, "${s.seconds} s", 18, 2, tint)
                     if (p !in listOf(Page.CONNECT, Page.RETRY)) button(309, 265, 210, t("scanner"), CAMERA, primary)
                     button(544, 265, 257, t(if (s.paired && p == Page.CONNECT) "disconnect" else "cancel"), HOME)
@@ -247,4 +254,26 @@ private fun Board.pin() {
         val key = when (i) { 9 -> CLEAR; 11 -> HOME; else -> DIGIT }
         button(558 + i % 3 * 81, 91 + i / 3 * 58, 75, label, key, field, 49, digit)
     }
+}
+
+internal fun Board.accessPanel() {
+    if (portrait) h = 675
+    header(false)
+    val rail = Area(24, 76, 256, 261)
+    section(rail, 75, 316) {
+        box(rail)
+        tile(40, 90, "shield", 43)
+        text(40, 168, t("privacyLocal"), 21, 3, ink, 224)
+        text(40, 234, t("local"), 13, 0, sub, 224)
+    }
+    val panelArea = Area(294, 76, 522, 261)
+    section(panelArea, 413) {
+        box(panelArea)
+        fun label(key: String, enabled: Boolean) = t(key) + " · " + t(if (enabled) "on" else "off")
+        button(309, 90, 490, label("guard", s.guarded), MODE)
+        button(309, 149, 490, label("background", s.background), BACKGROUND)
+        button(309, 207, 490, t("theme"), THEME)
+        if (s.remembered) button(309, 265, 490, t("removePc"), FORGET)
+    }
+    footer(false)
 }

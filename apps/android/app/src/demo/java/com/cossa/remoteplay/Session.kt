@@ -52,6 +52,10 @@ internal data class Ui(
     val draft: Pad = pad,
     val saved: Boolean = false,
     val network: Boolean = false,
+    val remembered: Boolean = false,
+    val guarded: Boolean = false,
+    val operation: Action? = null,
+    val permissions: Int = 0,
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
@@ -76,16 +80,21 @@ internal class DemoSession(initial: Ui) {
     fun act(action: Action, value: Int = 0) {
         val s = ui
         if (s.network) {
+            if (s.operation != null) return
             ui = when (action) {
+                Action.RESUME -> s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
+                Action.FORGET, Action.MODE -> s.copy(operation = action)
+                Action.BACKGROUND -> s.copy(background = !s.background)
                 Action.CAMERA -> s.copy(page = Page.CAMERA)
                 Action.SCAN -> s.copy(page = Page.SCAN)
                 Action.REPEAT -> s.copy(search = s.search + 1)
                 Action.HOSTS -> s.copy(page = Page.HOSTS, search = s.search + 1)
                 Action.LANGUAGE -> s.copy(language = (s.language + 1) % 3)
                 Action.CONTRAST -> s.copy(contrast = !s.contrast)
-                Action.PREFS, Action.THEME -> s.copy(light = !s.light)
+                Action.PREFS -> s.copy(page = Page.DATA)
+                Action.THEME -> s.copy(light = !s.light)
                 Action.TABLET -> s.copy(autoSearch = !s.autoSearch)
-                else -> s.copy(page = Page.HOME, paired = false, authorisedPreview = null)
+                else -> s.copy(page = Page.HOME, paired = false, permissions = 0, authorisedPreview = null)
             }
             return
         }
