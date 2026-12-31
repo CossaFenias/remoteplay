@@ -85,6 +85,15 @@ def compare():
             if not ok:
                 print(f"::error::{key} {name} expected {expected} observed {actual}")
         html.append('</details>')
+    wifi = sorted(INPUT.glob("wifi-*.ppm"))
+    if len(wifi) != 18:
+        raise ValueError("Missing Wi-Fi variants")
+    for file in wifi:
+        shot = Image.open(file)
+        if shot.size != (360, 520) or not ImageStat.Stat(shot).var[0]:
+            raise ValueError(f"Invalid Wi-Fi preview {file}")
+        shot.save(REPORT / f"{file.stem}.png")
+        html.append(f'<h3>{file.stem}</h3><img src="{file.stem}.png" alt="{file.stem}">')
     variants = sorted(INPUT.glob("variant-*.ppm"))
     if len(variants) != 30:
         raise ValueError("Missing locale, theme or resize check")

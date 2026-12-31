@@ -98,6 +98,8 @@ fn handshake_io(
     mut hs: snow::HandshakeState,
     initiator: bool,
 ) -> Result<snow::TransportState> {
+    // Winsock accepted sockets inherit the nonblocking listener mode.
+    s.set_nonblocking(false)?;
     let wait = Some(Duration::from_secs(1));
     s.set_read_timeout(wait)?;
     s.set_write_timeout(wait)?;
@@ -306,11 +308,23 @@ mod tests {
     #[test]
     fn offline() {
         let host = Host::start(Ipv4Addr::LOCALHOST).unwrap();
+        let discovery = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let wait = Some(Duration::from_secs(2));
+        discovery.set_read_timeout(wait).unwrap();
+        discovery.connect((Ipv4Addr::LOCALHOST, 47998)).unwrap();
+        let discover = || {
+            discovery.send(b"RP1?").unwrap();
+            let mut reply = [0; 96];
+            let n = discovery.recv(&mut reply).unwrap();
+            String::from_utf8(reply[..n].to_vec()).unwrap()
+        };
+        assert_eq!(discover(), "RP1/127.0.0.1/0/RemotePlay-PC");
         let (n, bytes) = host.qr();
         let scan = || Client::scan(n, n, &bytes).unwrap();
         let mut a = scan();
         let mut b = scan();
         assert_eq!(a.poll(false).unwrap(), 1);
+        assert_eq!(discover(), "RP1/127.0.0.1/1/RemotePlay-PC");
         assert_eq!(b.poll(false).unwrap(), 3);
         host.decide(host.view().0, false);
         assert_eq!(a.poll(false).unwrap(), 5);

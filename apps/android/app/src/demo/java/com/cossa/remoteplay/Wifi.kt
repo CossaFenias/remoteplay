@@ -57,7 +57,7 @@ private fun discover(language: Int): List<String> {
 internal fun WifiEffects(session: DemoSession) {
     val s = session.ui
     LaunchedEffect(s.search, s.autoSearch, s.language) {
-        if (s.autoSearch || s.search > 0) {
+        if (s.autoSearch || (s.page == Page.HOSTS && s.search > 0)) {
             val result = withContext(Dispatchers.IO) { runCatching { discover(s.language) }.getOrDefault(emptyList()) }
             session.update(session.ui.copy(machines = result))
         }
@@ -69,12 +69,16 @@ internal fun WifiEffects(session: DemoSession) {
         val empty = ByteArray(0)
         try {
             while (isActive) {
+                if (lost != 0L && SystemClock.elapsedRealtime() - lost >= 30_000L) {
+                    session.update(session.ui.copy(page = Page.ERROR, paired = false))
+                    break
+                }
                 val result = withContext(Dispatchers.IO) { WifiNative.step(0, 0, empty).toInt() }
                 val now = SystemClock.elapsedRealtime()
                 if (result < 0 && lost == 0L) lost = now
-                if (result >= 0) lost = 0
+                if (result >= 0 && now - lost < 30_000L) lost = 0
                 val seconds = if (lost == 0L) 30 else 30 - ((now - lost) / 1000).toInt()
-                val page = when (result) {
+                val page = if (seconds <= 0) Page.ERROR else when (result) {
                     1, 2 -> Page.CONNECT
                     3 -> Page.BUSY
                     4 -> Page.EXPIRED

@@ -91,6 +91,7 @@ class DemoActivity : ComponentActivity() {
 
     override fun onStop() {
         val s = session.ui
+        if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) session.act(Action.HOME)
         preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
             .putBoolean("gesture", s.gesture).putBoolean("summary", s.summary)

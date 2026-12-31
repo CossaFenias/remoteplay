@@ -164,6 +164,20 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     }
+    ui.set_network(true);
+    ui.set_address("192.0.2.1".into());
+    ui.set_peer("192.0.2.2".into());
+    for locale in 0..3 {
+        ui.set_locale(locale);
+        for light in [false, true] {
+            ui.set_light(light);
+            for page in ["waiting", "request", "paired"] {
+                ui.set_live(page == "paired");
+                ui.set_page(page.into());
+                capture(&format!("wifi-{locale}-{light}-{page}"));
+            }
+        }
+    }
     ui.hide()?;
     Ok(())
 }

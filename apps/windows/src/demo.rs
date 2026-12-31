@@ -179,6 +179,7 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
                 "back" if ui.get_page() == "request" => h.decide(generation.get(), false),
                 "end" | "renew" => h.decide(generation.get(), false),
                 "language" | "locale" => ui.set_locale((ui.get_locale() + 1) % 3),
+                "contrast" => ui.set_contrast(!ui.get_contrast()),
                 "theme" | "preferences" => ui.set_light(!ui.get_light()),
                 "tray" | "exit-demo" => {
                     let _ = ui.hide();

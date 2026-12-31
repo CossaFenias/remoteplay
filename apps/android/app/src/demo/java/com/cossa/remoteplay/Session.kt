@@ -58,7 +58,7 @@ internal data class Ui(
     val paired: Boolean = false,
     val seconds: Int = 30
 ) {
-    val streaming get() = page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
+    val streaming get() = !network && page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
     val resolution get() = if (reduced) "720p30" else listOf("720p60", "1080p60", "1440p60")[profile]

@@ -242,6 +242,21 @@ class VisualTest {
         tap(RETRY)
         repeat(30) { session.tick() }
         assertEquals(Page.HOME, session.ui.page)
+        for (language in 0..2) for (light in listOf(false, true)) {
+            for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
+                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED)) {
+                val state = Ui(network = true, language = language, light = light, page = page,
+                    machines = listOf("RemotePlay-PC · 192.0.2.1 · 8 ms"))
+                val board = scene(state, false, false, fonts)
+                assertTrue(board.targets.none { it.action == PIN || it.action == START })
+                val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
+                board.paint(Canvas(image))
+                File(out, "wifi-$language-$light-$page.png").outputStream().use {
+                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+                image.recycle()
+            }
+        }
         controller.pause().stop().destroy()
     }
 }
