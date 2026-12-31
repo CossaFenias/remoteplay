@@ -30,7 +30,7 @@ pub(super) fn run(
     let mut session: Option<(u64, Instant, u32, u64)> = None;
     let mut reason = Event::Ended;
     loop {
-        if shortcut.check(&host) {
+        if shortcut.check(&host) && session.is_some() {
             reason = Event::Emergency;
         }
         let command = rx.recv_timeout(Duration::from_millis(100));
@@ -46,10 +46,13 @@ pub(super) fn run(
                         }
                     }
                     "revoke" => {
+                        let active = host.alias() == i as u32 + 1;
                         if !host.edit(i, 7) {
                             return Err("vault".into());
                         }
-                        reason = Event::Revoked;
+                        if active {
+                            reason = Event::Revoked;
+                        }
                     }
                     "export" => {
                         std::fs::create_dir_all(&dir)?;

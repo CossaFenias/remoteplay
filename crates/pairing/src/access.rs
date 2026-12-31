@@ -58,7 +58,7 @@ impl Registry {
         }
         (self.save)(&bytes)
     }
-    fn load(blob: &[u8], save: Save) -> Result<Self> {
+    pub(super) fn load(blob: &[u8], save: Save) -> Result<Self> {
         if blob.is_empty() {
             let keys = builder().generate_keypair()?;
             let mut identity = b"RP23".to_vec();

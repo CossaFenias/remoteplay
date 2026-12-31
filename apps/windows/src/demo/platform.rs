@@ -7,6 +7,11 @@ use windows_sys::Win32::{
 };
 
 fn target() -> Vec<u16> {
+    if cfg!(test) {
+        return format!("RemotePlay-RS/test/{}\0", std::process::id())
+            .encode_utf16()
+            .collect();
+    }
     "RemotePlay-RS/dev/wifi/v1\0".encode_utf16().collect()
 }
 
@@ -110,4 +115,16 @@ impl Drop for Shortcut {
             }
         }
     }
+}
+
+#[test]
+fn isolated_vault_round_trip() {
+    assert!(read().unwrap().is_empty());
+    assert!(save(b"synthetic-record"));
+    let restored = read();
+    // SAFETY: test-only per-process target previously absent, allocated by this test.
+    let removed = unsafe { CredDeleteW(target().as_ptr(), CRED_TYPE_GENERIC, 0) };
+    assert_ne!(removed, 0);
+    assert_eq!(restored.unwrap(), b"synthetic-record");
+    assert!(read().unwrap().is_empty());
 }

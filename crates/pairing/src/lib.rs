@@ -294,9 +294,8 @@ impl Host {
             return;
         }
         if allow {
-            if let Some(l) = &mut state.lease {
-                l.approved = true;
-            }
+            drop(state);
+            self.approve(generation, false);
         } else {
             state.renew(now)
         }
@@ -393,6 +392,12 @@ mod tests {
         assert!(host.approve(id, true));
         assert_eq!(phone.poll(false).unwrap(), 2);
         let ticket = phone.ticket().unwrap();
+        // Rehydrate the protected record without reusing the original registry.
+        let stored = VAULT.lock().unwrap().clone();
+        let restored = Registry::load(&stored, |_| true).unwrap();
+        assert_eq!(restored.entries.len(), 1);
+        assert!(restored.entries[0].owner == phone.owner);
+        assert!(Registry::load(&stored[..stored.len() - 1], |_| true).is_err());
         use access::Resource::*;
         for r in [Image, Audio, Gamepad, Desktop, Source, Quality] {
             let before = host.allows(id, r);
