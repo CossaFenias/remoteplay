@@ -123,22 +123,43 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
     status(|| {
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
         if w == -2 || w == -3 {
-            if data.is_null(){return Err(Error::InvalidSize)}
+            if data.is_null() {
+                return Err(Error::InvalidSize);
+            }
             // SAFETY: exact-length byte array, synchronous region copy only.
-            unsafe{
-                let api=&**env;
-                if api.GetArrayLength.ok_or(Error::Unavailable)?(env,data)!=68{return Err(Error::InvalidSize)}
-                if w == -2{
-                    let ticket=client.as_ref().and_then(Client::ticket).ok_or(Error::Closed)?;
-                    api.SetByteArrayRegion.ok_or(Error::Unavailable)?(env,data,0,68,ticket.as_ptr().cast());
-                }else{
-                    let mut bytes=[0;68];
-                    api.GetByteArrayRegion.ok_or(Error::Unavailable)?(env,data,0,68,bytes.as_mut_ptr().cast());
-                    *client=Client::restore(bytes);
-                    if client.is_none(){return Err(Error::InvalidSize)}
+            unsafe {
+                let api = &**env;
+                if api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != 68 {
+                    return Err(Error::InvalidSize);
+                }
+                if w == -2 {
+                    let ticket = client
+                        .as_ref()
+                        .and_then(Client::ticket)
+                        .ok_or(Error::Closed)?;
+                    api.SetByteArrayRegion.ok_or(Error::Unavailable)?(
+                        env,
+                        data,
+                        0,
+                        68,
+                        ticket.as_ptr().cast(),
+                    );
+                } else {
+                    let mut bytes = [0; 68];
+                    api.GetByteArrayRegion.ok_or(Error::Unavailable)?(
+                        env,
+                        data,
+                        0,
+                        68,
+                        bytes.as_mut_ptr().cast(),
+                    );
+                    *client = Client::restore(bytes);
+                    if client.is_none() {
+                        return Err(Error::InvalidSize);
+                    }
                 }
             }
-            return Ok(1)
+            return Ok(1);
         }
         if w < 0 {
             if let Some(mut c) = client.take() {
@@ -169,6 +190,7 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             return Ok(if client.is_some() { 1 } else { 0 });
         }
         let c = client.as_mut().ok_or(Error::Closed)?;
-        c.restricted_poll(h&1!=0,h&2!=0).map_err(|_| Error::Unavailable)
+        c.restricted_poll(h & 1 != 0, h & 2 != 0)
+            .map_err(|_| Error::Unavailable)
     })
 }

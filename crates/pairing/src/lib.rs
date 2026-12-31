@@ -27,9 +27,9 @@ pub struct Client {
     invite: [u8; 32],
     owner: [u8; 32],
     claimed: bool,
-    trusted:bool,
-    mobile:u8,
-    mask:u8,
+    trusted: bool,
+    mobile: u8,
+    mask: u8,
 }
 impl Client {
     fn parse(code: &str) -> Option<Self> {
@@ -54,7 +54,10 @@ impl Client {
             public: bytes[..32].try_into().ok()?,
             invite: bytes[32..].try_into().ok()?,
             owner: random(),
-            claimed: false, trusted:false,mobile:63,mask:0,
+            claimed: false,
+            trusted: false,
+            mobile: 63,
+            mask: 0,
         })
     }
 
@@ -78,11 +81,21 @@ impl Client {
             .build_initiator()?;
         let mut channel = handshake_io(&mut stream, handshake, true)?;
         let mut request = [0; 65];
-        request[0] = if cancel { 2 } else if self.claimed{1}else if self.trusted{3}else{0};
+        request[0] = if cancel {
+            2
+        } else if self.claimed {
+            1
+        } else if self.trusted {
+            3
+        } else {
+            0
+        };
         request[1..33].copy_from_slice(&self.owner);
-        if request[0]==0 {
+        if request[0] == 0 {
             request[33..].copy_from_slice(&self.invite);
-        }else{request[33]=self.mobile;}
+        } else {
+            request[33] = self.mobile;
+        }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
         stream.write_all(&packet)?;
@@ -94,7 +107,8 @@ impl Client {
             self.claimed = true;
             self.invite.fill(0);
         }
-        self.mask=status[1]; self.trusted=status[2]==1;
+        self.mask = status[1];
+        self.trusted = status[2] == 1;
         Ok(status[0])
     }
 }
@@ -130,9 +144,9 @@ struct Lease {
     last: Instant,
 }
 struct Gate {
-    registry:Registry,
-    locked:bool,
-    mobile:u8,
+    registry: Registry,
+    locked: bool,
+    mobile: u8,
     invite: [u8; 32],
     born: Instant,
     lease: Option<Lease>,
@@ -144,7 +158,10 @@ impl Gate {
             invite: random(),
             born: now,
             lease: None,
-            generation: 0, registry:Registry::empty(),locked:false,mobile:63,
+            generation: 0,
+            registry: Registry::empty(),
+            locked: false,
+            mobile: 63,
         }
     }
     fn renew(&mut self, now: Instant) {
@@ -164,9 +181,9 @@ impl Gate {
     }
     fn handle(&mut self, now: Instant, ip: Ipv4Addr, r: &[u8; 65]) -> u8 {
         self.tick(now);
-        if self.lease.is_none() && r[0]==3{
-            self.mobile=r[33]&63;
-            return self.resume(r[1..33].try_into().unwrap(),ip,now)
+        if self.lease.is_none() && r[0] == 3 {
+            self.mobile = r[33] & 63;
+            return self.resume(r[1..33].try_into().unwrap(), ip, now);
         }
         if let Some(l) = &mut self.lease {
             if r[0] == 0 || l.owner != r[1..33] {
@@ -179,7 +196,7 @@ impl Gate {
             if r[0] != 1 {
                 return 5;
             }
-            self.mobile=r[33]&63;
+            self.mobile = r[33] & 63;
             l.last = now;
             l.peer = ip;
             return if l.approved { 2 } else { 1 };
@@ -190,7 +207,7 @@ impl Gate {
         if self.invite != r[33..] {
             return 4;
         }
-        self.mobile=63;
+        self.mobile = 63;
         self.lease = Some(Lease {
             owner: r[1..33].try_into().unwrap(),
             peer: ip,
@@ -212,10 +229,10 @@ pub struct Host {
 impl Host {
     /// Bind only on the selected LAN address. UDP accepts discovery broadcasts.
     pub fn start(ip: Ipv4Addr) -> Result<Self> {
-        let keys=builder().generate_keypair()?;
-        Self::bind(ip,keys.private,keys.public,Registry::empty())
+        let keys = builder().generate_keypair()?;
+        Self::bind(ip, keys.private, keys.public, Registry::empty())
     }
-    fn bind(ip:Ipv4Addr,private:Vec<u8>,public:Vec<u8>,registry:Registry)->Result<Self>{
+    fn bind(ip: Ipv4Addr, private: Vec<u8>, public: Vec<u8>, registry: Registry) -> Result<Self> {
         if !local(ip) {
             return Err("LAN address required".into());
         }
@@ -226,7 +243,7 @@ impl Host {
         udp.set_nonblocking(true)?;
         let gate = Arc::new(Mutex::new(Gate::new(Instant::now())));
         let weak = Arc::downgrade(&gate);
-        gate.lock().unwrap().registry=registry;
+        gate.lock().unwrap().registry = registry;
         std::thread::spawn(move || {
             while let Some(shared) = weak.upgrade() {
                 let mut probe = [0; 32];
@@ -313,10 +330,14 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Res
     s.read_exact(&mut packet)?;
     let mut request = [0; 65];
     channel.read_message(&packet, &mut request)?;
-    let response={
-        let mut g=gate.lock().unwrap();
-        let status=g.handle(Instant::now(),ip,&request);
-        if status==2{[2,g.effective(),u8::from(g.current().is_some())]}else{[status,0,0]}
+    let response = {
+        let mut g = gate.lock().unwrap();
+        let status = g.handle(Instant::now(), ip, &request);
+        if status == 2 {
+            [2, g.effective(), u8::from(g.current().is_some())]
+        } else {
+            [status, 0, 0]
+        }
     };
     let mut reply = [0; 19];
     channel.write_message(&response, &mut reply)?;
@@ -329,11 +350,12 @@ mod tests {
     use super::*;
     #[test]
     fn offline() {
-        static VAULT:Mutex<Vec<u8>>=Mutex::new(vec![]);
-        let host = Host::protected(Ipv4Addr::LOCALHOST,&[],|data|{
-            *VAULT.lock().unwrap()=data.to_vec();
+        static VAULT: Mutex<Vec<u8>> = Mutex::new(vec![]);
+        let host = Host::protected(Ipv4Addr::LOCALHOST, &[], |data| {
+            *VAULT.lock().unwrap() = data.to_vec();
             true
-        }).unwrap();
+        })
+        .unwrap();
         let discovery = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let wait = Some(Duration::from_secs(2));
         discovery.set_read_timeout(wait).unwrap();
@@ -358,45 +380,45 @@ mod tests {
         let (n, bytes) = host.qr();
         let mut c = Client::scan(n, n, &bytes).unwrap();
         assert_eq!(c.poll(false).unwrap(), 1);
-        assert!(host.approve(host.view().0,false));
+        assert!(host.approve(host.view().0, false));
         assert_eq!(c.poll(false).unwrap(), 2);
         assert_eq!(c.poll(true).unwrap(), 5);
         assert!(host.view().2.is_none());
         assert!(c.ticket().is_none());
-        let (n,y)=host.qr();
-        let mut phone=Client::scan(n,n,&y).unwrap();
-        assert_eq!(phone.poll(false).unwrap(),1);
-        let id=host.view().0;
-        assert!(!host.approve(id-1,true));
-        assert!(host.approve(id,true));
-        assert_eq!(phone.poll(false).unwrap(),2);
-        let ticket=phone.ticket().unwrap();
+        let (n, y) = host.qr();
+        let mut phone = Client::scan(n, n, &y).unwrap();
+        assert_eq!(phone.poll(false).unwrap(), 1);
+        let id = host.view().0;
+        assert!(!host.approve(id - 1, true));
+        assert!(host.approve(id, true));
+        assert_eq!(phone.poll(false).unwrap(), 2);
+        let ticket = phone.ticket().unwrap();
         use access::Resource::*;
-        for r in [Image,Audio,Gamepad,Desktop,Source,Quality]{
-            let before=host.allows(id,r);
-            assert!(host.edit(0,r as u8));
-            assert_ne!(host.allows(id,r),before);
-            assert!(host.edit(0,r as u8));
+        for r in [Image, Audio, Gamepad, Desktop, Source, Quality] {
+            let before = host.allows(id, r);
+            assert!(host.edit(0, r as u8));
+            assert_ne!(host.allows(id, r), before);
+            assert!(host.edit(0, r as u8));
         }
-        assert_eq!(phone.restricted_poll(true,true).unwrap()>>8 & 63,2);
-        assert_eq!(phone.restricted_poll(true,false).unwrap()>>8 & 63,0);
+        assert_eq!(phone.restricted_poll(true, true).unwrap() >> 8 & 63, 2);
+        assert_eq!(phone.restricted_poll(true, false).unwrap() >> 8 & 63, 0);
         host.lock(true);
-        assert_eq!(phone.restricted_poll(false,false).unwrap()>>8 & 63,0);
+        assert_eq!(phone.restricted_poll(false, false).unwrap() >> 8 & 63, 0);
         host.lock(false);
-        assert_eq!(host.device(0).0,1);
+        assert_eq!(host.device(0).0, 1);
         host.stop();
-        assert_eq!(phone.poll(false).unwrap(),5);
-        let mut again=Client::restore(ticket).unwrap();
-        assert_eq!(again.poll(false).unwrap(),1);
+        assert_eq!(phone.poll(false).unwrap(), 5);
+        let mut again = Client::restore(ticket).unwrap();
+        assert_eq!(again.poll(false).unwrap(), 1);
         host.stop();
-        assert!(host.edit(0,6));
-        let mut automatic=Client::restore(ticket).unwrap();
-        assert_eq!(automatic.poll(false).unwrap(),2);
-        assert!(host.edit(0,7));
-        assert_eq!(automatic.poll(false).unwrap(),5);
-        assert_eq!(Client::restore(ticket).unwrap().poll(false).unwrap(),5);
-        assert!(!host.edit(0,0));
-        assert!(!host.allows(id,Image));
+        assert!(host.edit(0, 6));
+        let mut automatic = Client::restore(ticket).unwrap();
+        assert_eq!(automatic.poll(false).unwrap(), 2);
+        assert!(host.edit(0, 7));
+        assert_eq!(automatic.poll(false).unwrap(), 5);
+        assert_eq!(Client::restore(ticket).unwrap().poll(false).unwrap(), 5);
+        assert!(!host.edit(0, 0));
+        assert!(!host.allows(id, Image));
     }
     #[test]
     fn deadlines() {

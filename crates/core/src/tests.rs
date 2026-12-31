@@ -56,56 +56,80 @@ fn reject_invalid_modes_and_retain_preference() {
     assert!(s.apply(3, desired, desired).is_err());
 }
 
-#[cfg(feature="local-data")]
+#[cfg(feature = "local-data")]
 #[test]
-fn local_storage()->Result<(),Box<dyn std::error::Error>>{
+fn local_storage() -> Result<(), Box<dyn std::error::Error>> {
     use crate::data::*;
     use std::fs;
-    let dir=std::env::temp_dir().join(format!("rp-test-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos()));
+    let dir = std::env::temp_dir().join(format!(
+        "rp-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_nanos()
+    ));
     fs::create_dir(&dir)?;
-    assert_ne!(folders(&dir,&dir.join("app"),true),folders(&dir,&dir.join("app"),false));
-    let mut s=Settings::load(&dir)?;
-    s.layout.push(Button{id:1,bounds:[400,500,100],opacity:80});
+    assert_ne!(
+        folders(&dir, &dir.join("app"), true),
+        folders(&dir, &dir.join("app"), false)
+    );
+    let mut s = Settings::load(&dir)?;
+    s.layout.push(Button {
+        id: 1,
+        bounds: [400, 500, 100],
+        opacity: 80,
+    });
     s.save(&dir)?;
-    let json=s.export()?;
-    assert_eq!(Settings::import(&json)?,s);
-    let mut invalid=serde_json::to_value(&s)?;
-    invalid["trust"]=true.into();
+    let json = s.export()?;
+    assert_eq!(Settings::import(&json)?, s);
+    let mut invalid = serde_json::to_value(&s)?;
+    invalid["trust"] = true.into();
     assert!(Settings::import(&serde_json::to_vec(&invalid)?).is_err());
-    assert!(Settings::import(&[0;65537]).is_err());
-    s.layout[0].opacity=101;
+    assert!(Settings::import(&[0; 65537]).is_err());
+    s.layout[0].opacity = 101;
     assert!(s.save(&dir).is_err());
-    assert_eq!(Settings::load(&dir)?.layout[0].opacity,80);
-    let p=dir.join("settings.toml");
-    let old="version=1\nlocale=1\nlight=true\nemergency=8";
-    fs::write(&p,old)?;
-    assert_eq!(Settings::load(&dir)?.version,2);
-    assert_eq!(fs::read_to_string(dir.join("settings.v1.bak"))?,old);
-    let bad=old.replace("locale=1","locale=7");
-    fs::write(&p,&bad)?;
+    assert_eq!(Settings::load(&dir)?.layout[0].opacity, 80);
+    let p = dir.join("settings.toml");
+    let old = "version=1\nlocale=1\nlight=true\nemergency=8";
+    fs::write(&p, old)?;
+    assert_eq!(Settings::load(&dir)?.version, 2);
+    assert_eq!(fs::read_to_string(dir.join("settings.v1.bak"))?, old);
+    let bad = old.replace("locale=1", "locale=7");
+    fs::write(&p, &bad)?;
     assert!(Settings::load(&dir).is_err());
-    assert_eq!(fs::read_to_string(p)?,bad);
-    let h=History::open(&dir,1)?;
-    h.event(1,Event::Error,None)?;
-    h.event(3000000,Event::Performance,Some(30))?;
-    h.finish(Summary{device:1,started:1,duration:19,quality:Some(2),latency:Some(22),fps:Some(60),reason:Event::Ended})?;
+    assert_eq!(fs::read_to_string(p)?, bad);
+    let h = History::open(&dir, 1)?;
+    h.event(1, Event::Error, None)?;
+    h.event(3000000, Event::Performance, Some(30))?;
+    h.finish(Summary {
+        device: 1,
+        started: 1,
+        duration: 19,
+        quality: Some(2),
+        latency: Some(22),
+        fps: Some(60),
+        reason: Event::Ended,
+    })?;
     drop(h);
-    let h=History::open(&dir,3000000)?;
-    assert_eq!(h.counts()?,(1,1));
+    let h = History::open(&dir, 3000000)?;
+    assert_eq!(h.counts()?, (1, 1));
     h.clear(false)?;
-    assert_eq!(h.counts()?,(0,1));
+    assert_eq!(h.counts()?, (0, 1));
     h.clear(true)?;
-    assert_eq!(h.counts()?,(0,0));
+    assert_eq!(h.counts()?, (0, 0));
     drop(h);
-    let db=dir.join("history.sqlite3");
+    let db = dir.join("history.sqlite3");
     rusqlite::Connection::open(&db)?.execute_batch("PRAGMA user_version=1;")?;
-    assert!(History::open(&dir,10).is_err());
+    assert!(History::open(&dir, 10).is_err());
     assert!(dir.join("history-v1-10.bak").exists());
-    let conn=rusqlite::Connection::open(&db)?;
-    assert_eq!(conn.query_row("PRAGMA user_version",[],|r|r.get::<_,i32>(0))?,1);
+    let conn = rusqlite::Connection::open(&db)?;
+    assert_eq!(
+        conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i32>(0))?,
+        1
+    );
     conn.execute_batch("DROP TABLE events;")?;
     drop(conn);
-    drop(History::open(&dir,11)?);
+    drop(History::open(&dir, 11)?);
     fs::remove_dir_all(dir)?;
     Ok(())
 }

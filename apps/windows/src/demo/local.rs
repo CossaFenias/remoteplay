@@ -1,0 +1,78 @@
+//! Local session observer and data worker. No UI calls from this thread.
+use super::platform;
+use remoteplay_core::data::{Event,History,Settings,Summary};
+use remoteplay_pairing::{Host,access::utc};
+use std::{path::PathBuf,sync::{Arc,Mutex,mpsc},time::{Duration,Instant}};
+
+pub(super) struct View{
+ pub settings:Settings,
+ pub counts:(u32,u32),
+ pub error:bool,
+ pub conflict:bool,
+ pub revision:u64,
+}
+pub(super) struct Command(pub String,pub usize,pub u64,pub bool);
+
+pub(super) fn run(host:Arc<Host>,dir:PathBuf,history:History,view:Arc<Mutex<View>>,rx:mpsc::Receiver<Command>){
+    let mut shortcut=platform::Shortcut::new();
+    let mut prefs=view.lock().unwrap().settings.clone();
+    view.lock().unwrap().conflict= !shortcut.bind(prefs.emergency);
+    let mut session:Option<(u64,Instant,u32,u64)>=None;
+    let mut reason=Event::Ended;
+    loop{
+        if shortcut.check(&host){reason=Event::Emergency;}
+        let command=rx.recv_timeout(Duration::from_millis(100));
+        let done=matches!(command,Err(mpsc::RecvTimeoutError::Disconnected));
+        if let Ok(Command(action,i,id,flag))=command{
+            let result=(||->Result<(),Box<dyn std::error::Error>>{
+                let bundle=dir.join("preferences.json");
+                let mut next=prefs.clone();
+                match action.as_str(){
+                    "approve"=>if !host.approve(id,flag){return Err("approval failed".into())},
+                    "revoke"=>{if !host.edit(i,7){return Err("vault".into())}reason=Event::Revoked;}
+                    "export"=>{std::fs::create_dir_all(&dir)?;std::fs::write(bundle,prefs.export()?)?;}
+                    "import"=>{if bundle.metadata()?.len()>65536{return Err("large".into())} next=Settings::import(&std::fs::read(bundle)?)?;}
+                    "erase-history"=>history.clear(false)?,
+                    "erase-events"=>history.clear(true)?,
+                    "defaults"=>next=Settings::default(),
+                    "locale"=>next.locale=(next.locale+1)%3,
+                    "theme"=>next.light= !next.light,
+                    "quiet"=>next.quiet= !next.quiet,
+                    "key"=>next.emergency=next.emergency%11+1,
+                    _=>if !host.edit(i,action.parse()?){return Err("policy".into())},
+                }
+                if next!=prefs{
+                    if next.emergency!=prefs.emergency && !shortcut.bind(next.emergency){
+                        view.lock().unwrap().conflict=true;
+                        return Err("conflict".into())
+                    }
+                    if let Err(e)=next.save(&dir){shortcut.bind(prefs.emergency);return Err(e)}
+                    prefs=next;
+                    let mut v=view.lock().unwrap();
+                    v.settings=prefs.clone();
+                    v.conflict= !shortcut.bind(prefs.emergency);
+                }
+                Ok(())
+            })();
+            if result.is_err(){let _=history.event(utc() as i64,Event::Error,None);}
+            let mut v=view.lock().unwrap();
+            v.error=result.is_err();
+            v.revision+=1;
+        }
+        let (generation,_,_,active)=host.view();
+        if session.is_some_and(|s|s.3!=generation||!active||done){
+            let (started,at,device,_)=session.take().unwrap();
+            let duration=at.elapsed().as_secs() as u32;
+            let saved=history.finish(Summary{device,started:started as i64,duration,quality:None,latency:None,fps:None,reason});
+            if saved.is_err(){view.lock().unwrap().error=true;}
+            let _=history.event(utc() as i64,reason,Some(duration));
+            reason=Event::Ended;
+        }
+        if done{break}
+        if active&&session.is_none(){
+            session=Some((utc(),Instant::now(),host.alias(),generation));
+            let _=history.event(utc() as i64,Event::Connected,None);
+        }
+        if let Ok(counts)=history.counts(){view.lock().unwrap().counts=counts;}
+    }
+}

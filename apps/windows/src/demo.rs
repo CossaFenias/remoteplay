@@ -7,6 +7,9 @@ use std::time::Duration;
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 
 mod review;
+mod local;
+#[allow(unsafe_code)]
+mod platform;
 
 slint::slint! {
     export { Server } from "ui/server.slint";
@@ -165,7 +168,23 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
 
 fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
     use remoteplay_pairing::Host;
-    let host = Rc::new(Host::start(ip.parse()?)?);
+    use remoteplay_core::data::{folders,Settings,History};
+    use std::{sync::{Arc,Mutex,mpsc},path::PathBuf};
+    use remoteplay_pairing::access::utc;
+    let exe=std::env::current_exe()?;
+    let base=PathBuf::from(std::env::var("LOCALAPPDATA")?);
+    let (dir,db)=folders(&base,exe.parent().ok_or("path")?,std::env::args().any(|a|a=="--portable"));
+    let settings=Settings::load(&dir)?;
+    let history=History::open(&db,utc() as i64)?;
+    let host=Arc::new(Host::protected(ip.parse()?,&platform::read()?,platform::save)?);
+    host.lock(true);
+    let view=Arc::new(Mutex::new(local::View{settings,counts:(0,0),error:false,conflict:false,revision:0}));
+    let (tx,rx)=mpsc::sync_channel(8);
+    let worker={
+        let host=host.clone();
+        let view=view.clone();
+        std::thread::spawn(move||local::run(host,dir,history,view,rx))
+    };
     ui.set_network(true);
     ui.set_address(ip.into());
     let weak = ui.as_weak();
@@ -175,12 +194,21 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
     ui.on_act(move |action| {
         if let Some(ui) = weak.upgrade() {
             match action.as_str() {
-                "confirm" if ui.get_page() == "request" => h.decide(generation.get(), true),
+                "trust"=>ui.set_trust(!ui.get_trust()),
+                "manage"|"preferences"=>ui.set_manage(!ui.get_manage()),
+                "next-device"=>ui.set_selection((ui.get_selection()+1)%ui.get_total().max(1)),
+                "back" if ui.get_manage()=>ui.set_manage(false),
+                "confirm" if ui.get_page()=="request"=>{
+                    let _=tx.try_send(local::Command("approve".into(),0,generation.get(),ui.get_trust()));
+                }
                 "back" if ui.get_page() == "request" => h.decide(generation.get(), false),
                 "end" | "renew" => h.decide(generation.get(), false),
-                "language" | "locale" => ui.set_locale((ui.get_locale() + 1) % 3),
+                "language"|"locale"|"theme"|"key"|"export"|"import"|"defaults"|"erase-events"|"erase-history"|"revoke"|"quiet"|"0"|"1"|"2"|"3"|"4"|"5"|"6"=>{
+                    let op=if action=="language"{"locale"}else{action.as_str()};
+                    let _=tx.try_send(local::Command(op.into(),ui.get_selection() as usize,generation.get(),false));
+                }
                 "contrast" => ui.set_contrast(!ui.get_contrast()),
-                "theme" | "preferences" => ui.set_light(!ui.get_light()),
+
                 "tray" | "exit-demo" => {
                     let _ = ui.hide();
                 }
@@ -193,7 +221,25 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
     timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {
             let (id, left, peer, active) = host.view();
-            if seen.replace(id) != id && peer.is_none() {
+            let changed=seen.replace(id)!=id;
+            if changed{ui.set_trust(false);ui.set_manage(false);}
+            let (count,mask,auto,last)=host.device(ui.get_selection() as usize);
+            if ui.get_selection() as usize>=count {ui.set_selection(0);}
+            ui.set_total(count as i32);
+            ui.set_rights(mask.into());
+            ui.set_auto_login(auto);
+            ui.set_age((utc().saturating_sub(last)/60).min(i32::MAX as u64) as i32);
+            if let Ok(v)=view.try_lock(){
+                ui.set_light(v.settings.light);
+                ui.set_locale(v.settings.locale.into());
+                ui.set_emergency(v.settings.emergency.into());
+                ui.set_problem(v.error||v.conflict);
+                ui.set_quiet(v.settings.quiet);
+                ui.set_sessions(v.counts.0 as i32);
+                ui.set_events(v.counts.1 as i32);
+                ui.set_revision(v.revision as i32);
+            }
+            if changed && peer.is_none() {
                 let (n, y) = host.qr();
                 let mut rgb = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(n as u32, n as u32);
                 for (p, c) in rgb.make_mut_bytes().chunks_exact_mut(3).zip(y) {
@@ -217,5 +263,8 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     ui.run()?;
+    drop(timer);
+    ui.on_act(|_| {});
+    let _=worker.join();
     Ok(())
 }
