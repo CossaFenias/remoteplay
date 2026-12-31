@@ -16,6 +16,7 @@ export component Server inherits Window {
     preferred-width: Ref.base-width; preferred-height: Ref.base-height;
     in-out property <string> page: "waiting";
     in-out property <bool> network;
+    private property <bool> zoom: false;
     in-out property <image> code;
     in-out property <string> address;
     in-out property <string> peer;
@@ -47,6 +48,7 @@ export component Server inherits Window {
         page == "expired" ? Words.expired-state :
         page == "stopped" ? Words.stopped-status :
         page == "diagnostics" ? (live ? Words.warning : Words.trouble) :
+        page == "paired" ? Words.connected + " · Wi-Fi" :
         page == "connected" ? Words.connected + " · " + transport + "  /  " + Words.local :
         live ? Words.active :
         page == "quit" ? Words.idle-quit-status :
@@ -116,14 +118,24 @@ export component Server inherits Window {
         }
 
         if root.network && root.page == "waiting": Rectangle {
-            Image { x: (parent.width - 190px) / 2; y: 279px; width: 190px; height: 190px; source: root.code; image-rendering: pixelated; }
-            Action { x: 10px; y: 350px; width: 68px; height: 38px; caption: root.time-left; name: Words.expires; activate => { root.act("renew"); } }
+            Card {
+                x: Ref.pin-x; y: Ref.pin-y + root.extra / 2; width: root.span; height: Ref.pin-h;
+                Label { x: 12px; y: 10px; text: Words.expires; color: Ink.detail; }
+                Label { x: 12px; y: 26px; height: 33px; font-size: 24px; font-weight: 700; text: root.time-left; }
+                Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.wifi-renew; activate => { root.act("renew"); } }
+            }
+            Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.span; height: Ref.controls-h; primary: true; caption: Words.wifi-zoom; activate => { root.zoom = true; } }
+            if root.zoom: Rectangle {
+                x: 10px; y: 93px; width: parent.width - 20px; height: parent.height - 146px; background: Ink.surface;
+                Image { x: (parent.width - 300px) / 2; y: 4px; width: 300px; height: 300px; source: root.code; image-rendering: pixelated; }
+                Action { x: 4px; y: 318px; width: root.span; height: 40px; caption: Words.done + " · " + root.time-left; activate => { root.zoom = false; } }
+            }
         }
         if root.page == "paired": Rectangle {
             Label { x: 16px; y: 100px; height: 37px; text: "Android"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: "Wi-Fi  •  " + root.peer; }
             Card { x: 14px; y: 164px; width: root.span; height: 110px;
-                Label { x: 12px; y: 28px; text: Words.connected; color: Ink.ok; font-size: 20px; }
+                Label { x: 12px; y: 28px; height: 30px; text: Words.connected; color: Ink.ok; font-size: 20px; }
                 Note { x: 12px; y: 66px; text: root.address + "  •  TCP 47984"; }
             }
             Action { x: 14px; y: 413px + root.extra; width: root.span; height: 40px; danger: true; caption: Words.end; activate => { root.act("end"); } }
@@ -216,10 +228,10 @@ export component Server inherits Window {
         if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
 
             Label { x: 17px; y: 102px; height: 31px; font-size: 22px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
-            Note { x: 17px; y: 138px; font-size: 13px; text: root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
+            Note { x: 17px; y: 138px; font-size: 13px; text: root.network ? Words.scan : root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
             Card {
                 x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
-                Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }
+                Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? (root.network ? Words.wifi-approve : Words.approve) : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }
                 Note {
                     x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: root.locale == 0 ? 14px : 12px;
                     text: (root.page == "request") ? (root.network ? "Wi-Fi  •  " + root.peer : "Wi-Fi  •  192.168.1.83") : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
