@@ -10,3 +10,6 @@ pub mod session;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(feature = "local-data")]
+pub mod data;
