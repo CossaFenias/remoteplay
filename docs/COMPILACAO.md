@@ -4,6 +4,15 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M2.2 por Wi-Fi
+
+1. Usa os artefactos internos do [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53022578516) e do [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53022857883). O build manual normal produz `windows-visual-demo` e os dois `android-wifi-*`. Para atualizar só os APKs seleciona `android_only`. Não precisas de instalar Rust, Android Studio ou Gradle.
+2. Extrai o ZIP Windows. Na pasta do executável, abre o PowerShell e executa `.\remoteplay.exe --wifi 192.168.1.10`, substituindo o exemplo pelo IPv4 privado da interface ligada à rede de teste. Usa a interface do hotspot quando o PC fornece a rede. Sem argumento, abre a demonstração simulada. Não partilhes o QR nem o fotografes para o relatório.
+3. Usa `android-wifi-armeabi-v7a` para o Galaxy A03 Core ARMv7 ou `android-wifi-arm64-v8a` para ARM64. Instala o APK verificado correspondente. O pacote `com.cossa.remoteplay.wifi` preserva as demonstrações anteriores. Uma assinatura diferente exige autorização antes de qualquer remoção.
+4. Abre RemotePlay Wi-Fi. Confere o cartão, desativa a pesquisa automática, volta a abrir e usa a procura manual. A descoberta depende da passagem de difusão UDP na rede local. Se não surgir o cartão, usa o leitor QR. Não há introdução manual de IP no Android.
+5. Abre o leitor e autoriza a câmara. No Windows, escolhe **Ampliar QR** e aponta a câmara para o código. Confirma a origem do pedido no Windows antes de autorizar. Experimenta também recusar e ler um QR novo. O contador renova o código automaticamente aos 120 segundos. O ensaio termina na confirmação da ligação, sem vídeo.
+6. Testa um segundo Android durante a sessão, uma quebra inferior a 30 segundos e outra superior a 30 segundos. Repete em rede sem internet, hotspot Windows e hotspot Android. Regista apenas os resultados e as versões. Mantém a firewall ativa. Para terminar, usa Desligar ou fecha o servidor.
+
 ## Verificar M2.1 no Actions
 
 No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml), seleciona apenas `core_only` além do valor inicial de `cold`. O runner Ubuntu executa o Clippy, os testes do núcleo, protocolo e transporte, a cobertura e a formatação. Os resultados ficam no registo do job `core`. Não é necessário descarregar ficheiros. Para rever novas dependências Rust, combina `core_only` e `windows_lock`. O Actions gera a proposta `rust-lock`. Confere o SHA do commit, o resumo do artefacto, as licenças e a diferença antes de integrar o ficheiro. Volta a executar sem `windows_lock` para validar o grafo fixado.

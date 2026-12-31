@@ -5,6 +5,7 @@
 | Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |
 | Q204–205 | Android-specific lifecycle and preferences stay in Kotlin | Keep shared protocol, session rules and logical input in Rust. |
 | Q209–213 | Windows Graphics Capture and DXGI with automatic and manual selection | Validate backend/source compatibility and report unavailable choices. |
+| Q50–54, Q62–67 | [M2.2 offline Wi-Fi pairing](M2.2.md) | QR-pinned server, explicit approval and volatile session only. |
 | Q217–222 | [M2.1](M2.1.md) TCP control, UDP media on Wi-Fi, TCP-compatible USB path | Preserve input priority and measure differences between transports. |
 | Q275–288 | RemotePlay-RS by Cossa, personal use, public GitHub target per owner revision | No open-source licence, public release or upload implied. Check third-party obligations separately. |
 | Q289–300 | Incremental implementation after documentation | M0 starts only on a development request. Commit approval remains separate. |

@@ -13,7 +13,7 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
-M2.1 validada com tráfego sintético no GitHub Actions. A próxima tarefa é a M2.2, descoberta e emparelhamento Wi-Fi. As demonstrações continuam sem ligação real.
+M2.2 implementada nas variantes internas de Wi-Fi. O emparelhamento e a descoberta passaram no ensaio local do runner. A validação física continua pendente. As variantes visuais da M1 continuam simuladas.
 
 M1.2 implementada na variante interna `com.cossa.remoteplay.visual`. Os dois builds ARM e o teste visual passaram. O ensaio físico no Galaxy A03 Core cobriu os três idiomas e os dois temas. Falta completar a matriz de equipamento.
 
@@ -52,3 +52,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M1.1 | Validação parcial | [Catálogo e demonstração Slint](docs/decisions/M1.1.md) | [Build completo](https://github.com/CossaFenias/remoteplay/actions/runs/52790268270) e [teste Windows `63317b2`](https://github.com/CossaFenias/remoteplay/actions/runs/52791403639) · [AT-M1.1](docs/testing/M1.1.md) com 17 comparações, 96 retângulos e 30 variantes | Faltam SVG e cores originais, confirmação da tipografia e do movimento e validação em Windows 10. Sessões simuladas. |
 | M1.2 | Validação parcial | [Cliente visual e editor](docs/decisions/M1.2.md) | [Build completo `8236263`](https://github.com/CossaFenias/remoteplay/actions/runs/52840294501) aprovado · [AT-M1.2](docs/testing/M1.2.md) com 29 comparações, 154 medições, 24 variantes e navegação física em ARMv7, API 30 | Faltam tablet físico, ARM64, API 21, rotação de 180°, acessibilidade assistida e recursos originais. Sem transmissão real. |
 | M2.1 | Validada com dados sintéticos | [Contrato e canais](docs/protocol/README.md) · [decisão](docs/decisions/M2.1.md) | [AT-M2.1](docs/testing/0.1.0-dev.md) no commit `9e047ad` · [8 testes e 96,67% de cobertura](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) · [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/52845704194) aprovados | Sockets locais com chaves de teste. Sem emparelhamento, tráfego Wi-Fi físico ou captura real. |
+| M2.2 | Validação parcial | [Wi-Fi e autorização](docs/decisions/M2.2.md) | [AT-M2.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53022190729) · [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53022578516) · [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53022857883) aprovados | O ADB deixou de detetar o Galaxy. Faltam a câmara real, as redes e hotspots físicos, a matriz de dispositivos e a confirmação visual por quadro. |

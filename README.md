@@ -4,7 +4,9 @@
 
 Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
-**Transporte M2.1** — O [núcleo Rust](docs/protocol/README.md) já troca mensagens de controlo, áudio, vídeo e comandos sintéticos em sockets locais. O [teste no Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) usa duas pontas no mesmo runner. As demonstrações Windows e Android continuam independentes. O emparelhamento Wi-Fi começa na M2.2 e o primeiro vídeo real está previsto para a M3.1.
+**Wi-Fi M2.2** — A [variante de teste](docs/COMPILACAO.md) permite descobrir PCs, ler o QR e confirmar o acesso no Windows. O modo Wi-Fi valida a ligação sem transmitir o ecrã. As demonstrações anteriores continuam separadas. Consulta o [estado dos testes](docs/testing/0.1.0-dev.md).
+
+**Transporte M2.1** — O [núcleo Rust](docs/protocol/README.md) já troca mensagens de controlo, áudio, vídeo e comandos sintéticos em sockets locais. O [teste no Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) usa duas pontas no mesmo runner. As demonstrações Windows e Android continuam independentes. O primeiro vídeo real está previsto para a M3.1.
 
 **Ponte Android** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação. A transmissão real continua por implementar.
 
