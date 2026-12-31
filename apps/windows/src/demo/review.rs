@@ -176,6 +176,12 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_page(page.into());
                 capture(&format!("wifi-{locale}-{light}-{page}"));
             }
+            ui.set_total(2);
+            ui.set_rights(7);
+            ui.set_emergency(9);
+            ui.set_manage(true);
+            capture(&format!("wifi-{locale}-{light}-devices"));
+            ui.set_manage(false);
         }
     }
     ui.hide()?;

@@ -203,8 +203,12 @@ impl Host {
         true
     }
     /// One-based local alias for session history, zero for a guest.
-    pub fn alias(&self)->u32{
-        self.gate.lock().unwrap().current().map_or(0,|i|i as u32+1)
+    pub fn alias(&self) -> u32 {
+        self.gate
+            .lock()
+            .unwrap()
+            .current()
+            .map_or(0, |i| i as u32 + 1)
     }
     /// Device count and selected public policy, never credentials.
     pub fn device(&self, i: usize) -> (usize, u8, bool, u64) {

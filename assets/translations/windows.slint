@@ -1,6 +1,27 @@
 // Ordered locales: English, European Portuguese, Brazilian Portuguese.
 export global Words {
     in-out property <int> locale;
+    out property <string> devices: locale == 0 ? "Devices & data" : "Dispositivos e dados";
+    out property <string> none-saved: locale == 0 ? "No trusted devices" : "Sem dispositivos";
+    out property <string> last-seen: locale == 0 ? "Last used" : locale == 1 ? "Última ligação" : "Última conexão";
+    out property <string> revoke: locale == 0 ? "Revoke" : "Revogar";
+    out property <string> automatic: locale == 0 ? "Auto reconnect" : locale == 1 ? "Retoma automática" : "Reconexão automática";
+    out property <string> save-out: locale == 0 ? "Export" : "Exportar";
+    out property <string> read-in: locale == 0 ? "Import" : "Importar";
+    out property <string> erase: locale == 0 ? "Clear" : "Apagar";
+    out property <string> history: locale == 0 ? "History" : "Histórico";
+    out property <string> logs: locale == 0 ? "Events" : "Eventos";
+    out property <string> reset-local: locale == 0 ? "Reset" : locale == 1 ? "Repor" : "Redefinir";
+    out property <string> problem: locale == 0 ? "Action or shortcut failed" : "Falha na ação ou atalho";
+    out property <string> quiet-off: locale == 0 ? "DND unavailable" : "Não incomodar indisponível";
+    out property <string> quiet-label: locale == 0 ? "Do not disturb" : "Não incomodar";
+    out property <string> confirm-action: locale == 0 ? "Confirm" : "Confirmar";
+    out property <string> grant0: locale == 0 ? "Image" : "Imagem";
+    out property <string> grant1: locale == 0 ? "Audio" : "Áudio";
+    out property <string> grant2: locale == 0 ? "Gamepad" : "Gamepad";
+    out property <string> grant3: locale == 0 ? "Mouse & keys" : locale == 1 ? "Rato e teclas" : "Mouse e teclas";
+    out property <string> grant4: locale == 0 ? "Source" : "Origem";
+    out property <string> grant5: locale == 0 ? "Quality" : "Qualidade";
     out property <string> platform: locale == 0 ? "WINDOWS SERVER" : "SERVIDOR WINDOWS";
     out property <string> ready: locale == 0 ? "Server ready · local only" : "Servidor pronto · apenas rede local";
     out property <string> waiting: locale == 0 ? "Waiting for connection" : locale == 1 ? "À espera de ligação" : "Aguardando conexão";

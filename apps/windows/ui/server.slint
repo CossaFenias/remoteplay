@@ -16,6 +16,20 @@ export component Server inherits Window {
     preferred-width: Ref.base-width; preferred-height: Ref.base-height;
     in-out property <string> page: "waiting";
     in-out property <bool> network;
+    private property <string> pending;
+    changed manage => { root.pending = ""; }
+    in-out property <bool> manage;
+    in-out property <bool> auto-login;
+    in-out property <bool> quiet;
+    in-out property <bool> problem;
+    in-out property <int> selection;
+    in-out property <int> total;
+    in-out property <int> rights;
+    in-out property <int> age;
+    in-out property <int> emergency;
+    in-out property <int> sessions;
+    in-out property <int> events;
+    in-out property <int> revision;
     private property <bool> zoom: false;
     in-out property <image> code;
     in-out property <string> address;
@@ -125,6 +139,7 @@ export component Server inherits Window {
                 Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.wifi-renew; activate => { root.act("renew"); } }
             }
             Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.span; height: Ref.controls-h; primary: true; caption: Words.wifi-zoom; activate => { root.zoom = true; } }
+            Action { x: 14px; y: 423px + root.extra; width: root.span; height: 36px; caption: Words.devices; activate => { root.act("manage"); } }
             if root.zoom: Rectangle {
                 x: 10px; y: 93px; width: parent.width - 20px; height: parent.height - 146px; background: Ink.surface;
                 Image { x: (parent.width - 300px) / 2; y: 4px; width: 300px; height: 300px; source: root.code; image-rendering: pixelated; }
@@ -132,6 +147,7 @@ export component Server inherits Window {
             }
         }
         if root.page == "paired": Rectangle {
+            Action { x: 14px; y: 352px + root.extra; width: root.span; height: 38px; caption: Words.devices; activate => { root.act("manage"); } }
             Label { x: 16px; y: 100px; height: 37px; text: "Android"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: "Wi-Fi  •  " + root.peer; }
             Card { x: 14px; y: 164px; width: root.span; height: 110px;
@@ -236,7 +252,7 @@ export component Server inherits Window {
                     x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: root.locale == 0 ? 14px : 12px;
                     text: (root.page == "request") ? (root.network ? "Wi-Fi  •  " + root.peer : "Wi-Fi  •  192.168.1.83") : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
                 }
-                if root.page == "request" && !root.network: Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
+                if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
                 Action { x: 15px; y: 143px; width: root.column-width - 23px; height: 38px; outline: 2; caption: (root.page == "request") ? Words.deny : Words.cancel; activate => { root.act("back"); } }
                 Action { x: root.column-width + 4px; y: 143px; width: root.column-width - 7px; height: 38px; danger: !(root.page == "request"); primary: (root.page == "request"); caption: (root.page == "request") ? Words.allow : (root.page == "end") ? Words.end : Words.exit; activate => { root.act("confirm"); } }
             }
@@ -259,6 +275,37 @@ export component Server inherits Window {
             Label { x: 16px; y: 18px; font-size: 9px; text: root.network ? "Wi-Fi" : Words.demo; color: Ink.detail; }
             Action { x: parent.width - 186px; y: 10px; width: 54px; height: 30px; link: true; caption: root.locale == 0 ? "PT-BR" : "EN"; activate => { root.act("language"); } }
             Action { x: parent.width - 131px; y: 10px; width: 115px; height: 30px; link: true; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
+        }
+        if root.network && root.manage: Rectangle {
+            y: 90px; height: parent.height - 143px; background: Ink.surface;
+            TouchArea {}
+            Label { x: 16px; y: 5px; height: 26px; font-size: 19px; font-weight: 700; text: Words.devices; }
+            Action { x: 260px; y: 0px; width: 84px; height: 32px; caption: Words.done; activate => { root.act("manage"); } }
+            Note { x: 16px; y: 37px; text: root.total == 0 ? Words.none-saved : Words.last-seen + " · " + root.age + " min"; }
+            if root.total > 0: Rectangle {
+                Action { x: 203px; y: 32px; width: 143px; height: 29px; caption: "Android " + (root.selection + 1) + "/" + root.total + " ›"; activate => { root.act("next-device"); } }
+                Action { x: 14px; y: 66px; width: 162px; height: 30px; caption: Words.grant0 + " · " + (Math.mod(Math.floor(root.rights / 1),2) == 1 ? Words.on : Words.off); activate => { root.act("0"); } }
+                Action { x: 184px; y: 66px; width: 162px; height: 30px; caption: Words.grant1 + " · " + (Math.mod(Math.floor(root.rights / 2),2) == 1 ? Words.on : Words.off); activate => { root.act("1"); } }
+                Action { x: 14px; y: 99px; width: 162px; height: 30px; caption: Words.grant2 + " · " + (Math.mod(Math.floor(root.rights / 4),2) == 1 ? Words.on : Words.off); activate => { root.act("2"); } }
+                Action { x: 184px; y: 99px; width: 162px; height: 30px; caption: Words.grant3 + " · " + (Math.mod(Math.floor(root.rights / 8),2) == 1 ? Words.on : Words.off); activate => { root.act("3"); } }
+                Action { x: 14px; y: 132px; width: 162px; height: 30px; caption: Words.grant4 + " · " + (Math.mod(Math.floor(root.rights / 16),2) == 1 ? Words.on : Words.off); activate => { root.act("4"); } }
+                Action { x: 184px; y: 132px; width: 162px; height: 30px; caption: Words.grant5 + " · " + (Math.mod(Math.floor(root.rights / 32),2) == 1 ? Words.on : Words.off); activate => { root.act("5"); } }
+                Action { x: 14px; y: 165px; width: 211px; height: 31px; caption: Words.automatic + " · " + (root.auto-login ? Words.on : Words.off); activate => { root.act("6"); } }
+                Action { x: 230px; y: 165px; width: 116px; height: 31px; danger: true; caption: Words.revoke; activate => { root.pending = "revoke"; } }
+            }
+            Action { x: 14px; y: 202px; width: 162px; height: 32px; caption: "Ctrl+Alt+F" + root.emergency; activate => { root.act("key"); } }
+            Action { x: 184px; y: 202px; width: 162px; height: 32px; caption: root.quiet ? Words.quiet-off : Words.quiet-label; size: 10px; activate => { root.act("quiet"); } }
+            Action { x: 14px; y: 239px; width: 162px; height: 32px; caption: Words.erase + " · " + Words.history + " " + root.sessions; activate => { root.pending = "erase-history"; } }
+            Action { x: 184px; y: 239px; width: 162px; height: 32px; caption: Words.erase + " · " + Words.logs + " " + root.events; activate => { root.pending = "erase-events"; } }
+            Action { x: 14px; y: 277px; width: 108px; height: 32px; caption: Words.save-out; activate => { root.pending = "export"; } }
+            Action { x: 126px; y: 277px; width: 108px; height: 32px; caption: Words.read-in; activate => { root.pending = "import"; } }
+            Action { x: 238px; y: 277px; width: 108px; height: 32px; caption: Words.reset-local; activate => { root.pending = "defaults"; } }
+            Note { x: 16px; y: 318px; text: root.problem ? Words.problem : "preferences.json · " + root.revision; }
+            if root.pending != "": Card {
+                x: 14px; y: 308px; width: root.span; height: 57px;
+                Action { x: 6px; y: 6px; width: 150px; height: 43px; caption: Words.cancel; activate => { root.pending = ""; } }
+                Action { x: 163px; y: 6px; width: 161px; height: 43px; danger: true; caption: Words.confirm-action; activate => { root.act(root.pending); root.pending = ""; } }
+            }
         }
         TouchArea {
             x: parent.width - 13px; y: parent.height - 13px; width: 13px; height: 13px; mouse-cursor: se-resize;
