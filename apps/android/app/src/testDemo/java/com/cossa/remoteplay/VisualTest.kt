@@ -259,7 +259,7 @@ class VisualTest {
             for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
                     Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
-                    machines = listOf("RemotePlay-PC · 192.0.2.1 · 8 ms"))
+                    machines = listOf("RemotePlay-PC · 192.0.2.1 · Available · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)

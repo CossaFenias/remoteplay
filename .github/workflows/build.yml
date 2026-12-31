@@ -202,6 +202,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Cache Robolectric test image for warm runs
+        if: ${{ !inputs.cold && !inputs.refresh_locks }}
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-linux-api34-${{ hashFiles('apps/android/gradle/libs.versions.toml') }}
       - name: Restore Gradle dependencies only for warm runs
         if: ${{ !inputs.cold }}
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5

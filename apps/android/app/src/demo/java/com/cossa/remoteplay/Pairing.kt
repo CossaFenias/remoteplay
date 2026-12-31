@@ -26,7 +26,7 @@ private fun Board.footer(home: Boolean) {
         val row = h - 47
         button(w - 382, row, 78, if (s.network) listOf("EN","PT","BR")[s.language] else if (s.language == 0) "PT-BR" else "English", LANGUAGE, 0)
         button(w - 304, row, 132, t(if (s.contrast) "normal" else "contrast"), CONTRAST, 0)
-        button(w - 168, row, 144, if (s.network) t(if (s.autoSearch) "onAuto" else "offAuto") else t(if (wide) "phone" else "tablet"), TABLET, 0, value = if (wide) 0 else 1)
+        if (!s.network) button(w - 168, row, 144, t(if (wide) "phone" else "tablet"), TABLET, 0, value = if (wide) 0 else 1)
     } else if (!s.network) text(w - if (portrait) 147 else 214, y + 19, t("fake"), 10, 1, sub, 128 + if (portrait) 0 else 53)
 }
 
@@ -52,7 +52,9 @@ internal fun Board.home() {
         if (s.network && i == 1) {
             tile(x, y + 14, "monitor", 40)
             cap(x + 51, y + 24, t("found"), link)
-            text(x, y + 65, s.machines.firstOrNull() ?: t("none"), 13, 1, ink, span)
+            val host = s.machines.firstOrNull()
+            text(x, y + 56, host?.substringBefore(" · ") ?: t("none"), 18, 2, ink, span)
+            if (host != null) text(x, y + 82, host.substringAfter(" · "), 11, 1, sub, span)
             button(x, y + a.h - 58, span, t("find"), HOSTS)
         } else if (s.network && i == 2) {
             cap(x, y + 15, t("prefs"))
@@ -83,16 +85,16 @@ private data class Rail(val icon: String, val tag: String, val title: String, va
 internal fun Board.pairing() {
     val p = s.page
     val r = when (p) {
-        Page.CAMERA -> Rail("camera", "WI-FI / 01", "camera", "camd")
+        Page.CAMERA -> Rail("camera", "WI-FI / 01", "camera", if (s.network) "scand" else "camd")
         Page.SCAN -> Rail("scan", "WI-FI / 02", "scan", "scand")
         Page.PIN -> Rail("usb", "USB / ADB", "pinhead", "pininfo")
         Page.HOSTS -> if (s.network) Rail("monitor", "Wi-Fi", "found", "qrd") else Rail("save", t("hosts").uppercase(), "saved", "savedd")
         Page.QUALITY -> Rail("quality", t("profile"), "choose", "choosed")
         Page.CONNECT -> if (s.network) Rail("monitor", "Wi-Fi", if (s.paired) "paired" else "connecting", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
         Page.ERROR -> if (s.network) Rail("warn", "Wi-Fi", "err", "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
-        Page.BUSY -> Rail("warn", t("busytag"), "busyhead", "busyd")
+        Page.BUSY -> Rail("warn", t("busytag"), if (s.network) "busy" else "busyhead", "busyd")
         Page.EXPIRED -> Rail("clock", t("latetag"), "late", "lated")
-        else -> Rail("wifi", t("retrytag"), "retry", "retryd")
+        else -> Rail("wifi", t("retrytag"), "retry", if (s.network) "local" else "retryd")
     }
     val recovery = p in listOf(Page.ERROR, Page.BUSY, Page.EXPIRED, Page.RETRY)
     val tint = if (!recovery) link else if (!dark) Tokens.danger else
@@ -108,7 +110,7 @@ internal fun Board.pairing() {
         text(40, 168, t(r.title), 25, 3, ink, 224, leading = 30)
         text(40, 234, t(r.info), 13, 0, sub, 224)
         rule(40, 290, 224)
-        text(40, 303, t(if (recovery) "recovery" else "localpair"), 10, 1, sub, 220)
+        text(40, 303, if (s.network) "WI-FI  /  TCP" else t(if (recovery) "recovery" else "localpair"), 10, 1, sub, 220)
     }
     val main = Area(294, 76, 522, 261)
     section(main, 413) {
@@ -120,7 +122,8 @@ internal fun Board.pairing() {
                     s.machines.take(2).forEachIndexed { index, name ->
                         val y = 91 + 83 * index
                         box(308, y, 494, 76, field, link)
-                        text(320, y + 23, name, 14, 1, ink, 310)
+                        text(320, y + 13, name.substringBefore(" · "), 16, 2, ink, 310)
+                        text(320, y + 41, name.substringAfter(" · "), 12, 1, sub, 310)
                         button(640, y + 14, 150, t("scanner"), CAMERA, primary)
                     }
                     button(309, 267, 220, t("find"), REPEAT)
