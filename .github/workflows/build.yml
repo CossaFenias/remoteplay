@@ -47,15 +47,15 @@ jobs:
       - run: rustup toolchain install 1.90.0 --profile minimal --component clippy,rustfmt,llvm-tools-preview
       - name: Resolve minimal lock changes for review
         if: inputs.windows_lock
-        run: cargo tree -p remoteplay-transport -p remoteplay-pairing -p remoteplay-core --format '{p} {l}'
+        run: cargo tree -p remoteplay-transport -p remoteplay-pairing -p remoteplay-core --features remoteplay-core/local-data --format '{p} {l}'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: inputs.windows_lock
         with:
           name: rust-lock
           path: Cargo.lock
           retention-days: 1
-      - run: cargo clippy --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport -p remoteplay-pairing --all-targets -- -D warnings
-      - run: cargo test --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport -p remoteplay-pairing
+      - run: cargo clippy --locked -p remoteplay-protocol -p remoteplay-core --features remoteplay-core/local-data -p remoteplay-transport -p remoteplay-pairing --all-targets -- -D warnings
+      - run: cargo test --locked -p remoteplay-protocol -p remoteplay-core --features remoteplay-core/local-data -p remoteplay-transport -p remoteplay-pairing
       - name: Measure shared Rust line coverage
         run: bash scripts/core_coverage.sh
       - name: Prepare formatting suggestions
