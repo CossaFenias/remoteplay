@@ -3,6 +3,15 @@ package com.cossa.remoteplay
 /** Offline demo strings in English, European Portuguese and Brazilian Portuguese. */
 internal object Words {
     private val labels = mapOf(
+        "find" to listOf("Find PCs", "Procurar PCs", "Buscar PCs"),
+        "found" to listOf("Nearby PCs", "PCs próximos", "PCs próximos"),
+        "none" to listOf("No local PC found", "Nenhum PC encontrado", "Nenhum PC encontrado"),
+        "onAuto" to listOf("Auto search · On", "Pesquisa · Sim", "Busca · Sim"),
+        "offAuto" to listOf("Auto search · Off", "Pesquisa · Não", "Busca · Não"),
+        "approval" to listOf("Approve on Windows", "Autorize no Windows", "Autorize no Windows"),
+        "paired" to listOf("Connected", "Ligado", "Conectado"),
+        "readyPc" to listOf("Available", "Disponível", "Disponível"),
+        "failedWifi" to listOf("Check Wi-Fi, camera access and Windows approval.", "Verifique a rede, a câmara e a aprovação no Windows.", "Verifique a rede, a câmera e a aprovação no Windows."),
         "brand" to listOf("ANDROID CLIENT", "CLIENTE ANDROID", "CLIENTE ANDROID"),
         "demo" to listOf("PROTOTYPE DEMO", "DEMONSTRAÇÃO", "DEMONSTRAÇÃO"),
         "local" to listOf("Local only · No internet required", "Apenas rede local · sem internet", "Somente rede local · sem internet"),

@@ -11,7 +11,7 @@ internal fun Board.header(home: Boolean) {
     hit(Area(18, 6, 200, 48), t("prefs"), if (home) PREFS else BACK)
     if (home) {
         box(w - 165, 17, 141, 26, panel, line, 5)
-        text(w - 153, 25, "◦   " + t("demo"), 10, 1, link, 122)
+        text(w - 153, 25, if (s.network) "Wi-Fi" else "◦   " + t("demo"), 10, 1, link, 122)
         hit(Area(w - 166, 8, 142, 44), t("prefs"), PREFS)
     } else button(w - 116, 8, 96, t("back"), BACK, 0, icon = "back")
     rule(24, 59, w - 48)
@@ -24,10 +24,10 @@ private fun Board.footer(home: Boolean) {
     text(47, y + 18, t("local"), 12, 0, sub, 222)
     if (home) {
         val row = h - 47
-        button(w - 382, row, 78, if (s.language == 0) "PT-BR" else "English", LANGUAGE, 0)
+        button(w - 382, row, 78, if (s.network) listOf("EN","PT","BR")[s.language] else if (s.language == 0) "PT-BR" else "English", LANGUAGE, 0)
         button(w - 304, row, 132, t(if (s.contrast) "normal" else "contrast"), CONTRAST, 0)
-        button(w - 168, row, 144, t(if (wide) "phone" else "tablet"), TABLET, 0, value = if (wide) 0 else 1)
-    } else text(w - if (portrait) 147 else 214, y + 19, t("fake"), 10, 1, sub, 128 + if (portrait) 0 else 53)
+        button(w - 168, row, 144, if (s.network) t(if (s.autoSearch) "onAuto" else "offAuto") else t(if (wide) "phone" else "tablet"), TABLET, 0, value = if (wide) 0 else 1)
+    } else if (!s.network) text(w - if (portrait) 147 else 214, y + 19, t("fake"), 10, 1, sub, 128 + if (portrait) 0 else 53)
 }
 
 internal fun Board.home() {
@@ -49,7 +49,16 @@ internal fun Board.home() {
         val x = a.x + 14
         val y = a.y
         val span = a.w - 28
-        if (i < 2) {
+        if (s.network && i == 1) {
+            tile(x, y + 14, "monitor", 40)
+            cap(x + 51, y + 24, t("found"), link)
+            text(x, y + 65, s.machines.firstOrNull() ?: t("none"), 13, 1, ink, span)
+            button(x, y + a.h - 58, span, t("find"), HOSTS)
+        } else if (s.network && i == 2) {
+            cap(x, y + 15, t("prefs"))
+            button(x, y + 38, span, t("theme"), THEME)
+            button(x, y + 89, span, t(if (s.autoSearch) "onAuto" else "offAuto"), TABLET)
+        } else if (i < 2) {
             val qr = i == 0
             tile(x, y + 14, if (qr) "scan" else "usb", 40)
             cap(x + 51, y + 24, if (qr) "WI-FI" else "USB / ADB", if (qr) link else sub)
@@ -77,10 +86,10 @@ internal fun Board.pairing() {
         Page.CAMERA -> Rail("camera", "WI-FI / 01", "camera", "camd")
         Page.SCAN -> Rail("scan", "WI-FI / 02", "scan", "scand")
         Page.PIN -> Rail("usb", "USB / ADB", "pinhead", "pininfo")
-        Page.HOSTS -> Rail("save", t("hosts").uppercase(), "saved", "savedd")
+        Page.HOSTS -> if (s.network) Rail("monitor", "Wi-Fi", "found", "qrd") else Rail("save", t("hosts").uppercase(), "saved", "savedd")
         Page.QUALITY -> Rail("quality", t("profile"), "choose", "choosed")
-        Page.CONNECT -> Rail("monitor", t("hs"), "connecting", "connectingd")
-        Page.ERROR -> Rail("warn", t("errtag"), "err", "errd")
+        Page.CONNECT -> if (s.network) Rail("monitor", "Wi-Fi", if (s.paired) "paired" else "connecting", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
+        Page.ERROR -> if (s.network) Rail("warn", "Wi-Fi", "err", "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
         Page.BUSY -> Rail("warn", t("busytag"), "busyhead", "busyd")
         Page.EXPIRED -> Rail("clock", t("latetag"), "late", "lated")
         else -> Rail("wifi", t("retrytag"), "retry", "retryd")
@@ -103,6 +112,38 @@ internal fun Board.pairing() {
     val main = Area(294, 76, 522, 261)
     section(main, 413) {
         box(main)
+        if (s.network && p != Page.CAMERA) {
+            when (p) {
+                Page.HOSTS -> {
+                    if (s.machines.isEmpty()) text(320, 120, t("none"), 16, 1)
+                    s.machines.take(2).forEachIndexed { index, name ->
+                        val y = 91 + 83 * index
+                        box(308, y, 494, 76, field, link)
+                        text(320, y + 23, name, 14, 1, ink, 310)
+                        button(640, y + 14, 150, t("scanner"), CAMERA, primary)
+                    }
+                    button(309, 267, 220, t("find"), REPEAT)
+                }
+                Page.SCAN -> {
+                    text(607, 129, t("scan"), 19, 3, ink, 190)
+                    button(607, 265, 193, t("cancel"), HOME)
+                }
+                else -> {
+                    val title = when (p) {
+                        Page.CONNECT -> if (s.paired) "paired" else "approval"
+                        Page.BUSY -> "busy"
+                        Page.EXPIRED -> "late"
+                        Page.RETRY -> "retry"
+                        else -> "failedWifi"
+                    }
+                    text(309, 125, t(title), 20, 3, ink, 480)
+                    if (p == Page.RETRY) text(309, 199, "${s.seconds} s", 18, 2, tint)
+                    if (p !in listOf(Page.CONNECT, Page.RETRY)) button(309, 265, 210, t("scanner"), CAMERA, primary)
+                    button(544, 265, 257, t(if (s.paired && p == Page.CONNECT) "disconnect" else "cancel"), HOME)
+                }
+            }
+            return@section
+        }
         when (p) {
             Page.CAMERA -> {
                 box(348, 96, 414, 221, bg, line, 11)

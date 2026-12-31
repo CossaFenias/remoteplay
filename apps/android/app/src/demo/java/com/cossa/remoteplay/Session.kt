@@ -51,6 +51,11 @@ internal data class Ui(
     val pad: Pad = Pad(),
     val draft: Pad = pad,
     val saved: Boolean = false,
+    val network: Boolean = false,
+    val autoSearch: Boolean = true,
+    val search: Int = 0,
+    val machines: List<String> = emptyList(),
+    val paired: Boolean = false,
     val seconds: Int = 30
 ) {
     val streaming get() = page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
@@ -65,8 +70,24 @@ internal class DemoSession(initial: Ui) {
     var ui by mutableStateOf(initial)
         private set
 
+    fun update(value: Ui) { ui = value }
+
     fun act(action: Action, value: Int = 0) {
         val s = ui
+        if (s.network) {
+            ui = when (action) {
+                Action.CAMERA -> s.copy(page = Page.CAMERA)
+                Action.SCAN -> s.copy(page = Page.SCAN)
+                Action.REPEAT -> s.copy(search = s.search + 1)
+                Action.HOSTS -> s.copy(page = Page.HOSTS, search = s.search + 1)
+                Action.LANGUAGE -> s.copy(language = (s.language + 1) % 3)
+                Action.CONTRAST -> s.copy(contrast = !s.contrast)
+                Action.PREFS, Action.THEME -> s.copy(light = !s.light)
+                Action.TABLET -> s.copy(autoSearch = !s.autoSearch)
+                else -> s.copy(page = Page.HOME, paired = false)
+            }
+            return
+        }
         val d = s.draft
         fun home() = s.copy(page = Page.HOME, seen = true, pin = "", saved = false, reduced = false)
         fun video() = s.copy(page = Page.VIDEO, history = true, lastHost = true, pin = "", saved = false)

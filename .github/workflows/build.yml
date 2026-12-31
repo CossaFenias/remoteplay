@@ -256,6 +256,20 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: ${{ !inputs.refresh_locks }}
         with:
+          name: android-wifi-armeabi-v7a
+          path: ${{ runner.temp }}/verified/remoteplay-armeabi-v7a-wifi.apk
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !inputs.refresh_locks }}
+        with:
+          name: android-wifi-arm64-v8a
+          path: ${{ runner.temp }}/verified/remoteplay-arm64-v8a-wifi.apk
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: ${{ !inputs.refresh_locks }}
+        with:
           name: android-visual-armeabi-v7a
           path: ${{ runner.temp }}/verified/remoteplay-armeabi-v7a-demo.apk
           if-no-files-found: error

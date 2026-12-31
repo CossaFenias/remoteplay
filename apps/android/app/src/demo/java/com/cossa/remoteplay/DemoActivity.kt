@@ -55,6 +55,9 @@ class DemoActivity : ComponentActivity() {
             summary = preferences.getBoolean("summary", false), gesture = preferences.getBoolean("gesture", false),
             desktop = preferences.getBoolean("desktop", false), lastHost = preferences.getBoolean("last", false),
             history = preferences.getBoolean("history", false), profile = preferences.getInt("profile", 1).coerceIn(0, 2)))
+        if (packageName.endsWith(".wifi")) session.update(session.ui.copy(
+            network = true, page = Page.HOME, autoSearch = preferences.getBoolean("auto", true),
+            profile = 0, lastHost = false))
         val fonts = Fonts(assets)
         setContent {
             val state = session.ui
@@ -68,7 +71,9 @@ class DemoActivity : ComponentActivity() {
                 if (state.page == Page.VIDEO) controls.hide(WindowInsetsCompat.Type.systemBars())
                 else controls.show(WindowInsetsCompat.Type.systemBars())
             }
+            if (state.network) WifiEffects(session)
             LaunchedEffect(state.page) {
+                if (state.network) return@LaunchedEffect
                 while (session.ui.page == Page.RETRY) {
                     delay(1000)
                     session.tick()
@@ -86,7 +91,7 @@ class DemoActivity : ComponentActivity() {
 
     override fun onStop() {
         val s = session.ui
-        preferences.edit().putBoolean("seen", s.seen).putInt("language", s.language)
+        preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
             .putBoolean("gesture", s.gesture).putBoolean("summary", s.summary)
             .putBoolean("last", s.lastHost).putBoolean("history", s.history)
@@ -143,6 +148,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                             board.paint(c)
                             c.restore()
                         }
+                        if (state.network && state.page == Page.SCAN) Scanner(session, factor, portrait)
                         board.targets.forEach { target ->
                             key(target.action, target.value, target.label.takeIf { target.action == Action.EDIT }) {
                                 Hotspot(target, factor, session)

@@ -15,6 +15,11 @@ nm -D --defined-only target/debug/libremoteplay_jni.so | grep Java_com_cossa_rem
 export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$ndk/armv7a-linux-androideabi21-clang"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/aarch64-linux-android21-clang"
 
+export CC_armv7_linux_androideabi="$CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"
+export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+export AR_armv7_linux_androideabi="$ndk/llvm-ar"
+export AR_aarch64_linux_android="$ndk/llvm-ar"
+
 build_native() {
   local target=$1 abi=$2
   cargo build --locked --release --target "$target" -p remoteplay-android-jni
@@ -76,3 +81,13 @@ for abi in armeabi-v7a arm64-v8a; do
 done
 cp "$app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$out/remoteplay-instrumentation.apk"
 verify "$out/remoteplay-instrumentation.apk" com.cossa.remoteplay.dev.test
+
+gradle -p apps/android --no-daemon --no-build-cache -Pwifi :app:assembleDemo :app:lintDemo
+for abi in armeabi-v7a arm64-v8a; do
+  apk="$out/remoteplay-$abi-wifi.apk"
+  cp "$app/build/outputs/apk/demo/app-$abi-demo.apk" "$apk"
+  verify "$apk" com.cossa.remoteplay.wifi
+  grep -F android.permission.CAMERA "$RUNNER_TEMP/badging.txt"
+  grep -F android.permission.INTERNET "$RUNNER_TEMP/badging.txt"
+  grep -F Java_com_cossa_remoteplay_WifiNative_step "$RUNNER_TEMP/$abi.so.symbols"
+done

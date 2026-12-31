@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val wifi = providers.gradleProperty("wifi").isPresent
+
 android {
     namespace = "com.cossa.remoteplay"
     compileSdk = 35
@@ -26,7 +28,7 @@ android {
         }
         create("demo") {
             initWith(getByName("debug"))
-            applicationIdSuffix = ".visual"
+            applicationIdSuffix = if (wifi) ".wifi" else ".visual"
             matchingFallbacks += listOf("debug")
         }
     }
@@ -43,6 +45,7 @@ android {
     sourceSets {
         getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))
         getByName("demo").apply {
+            if (wifi) manifest.srcFile("src/demo/WifiManifest.xml")
             java.srcDir("../../../assets/translations/android")
             assets.srcDir("../../../target/inter")
             res.srcDir("../../../assets/icons/android")

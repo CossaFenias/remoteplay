@@ -15,6 +15,10 @@ export component Server inherits Window {
     min-width: Ref.base-width; min-height: Ref.base-height;
     preferred-width: Ref.base-width; preferred-height: Ref.base-height;
     in-out property <string> page: "waiting";
+    in-out property <bool> network;
+    in-out property <image> code;
+    in-out property <string> address;
+    in-out property <string> peer;
     in-out property <bool> live;
     in-out property <bool> usb;
     in-out property <bool> second;
@@ -93,24 +97,37 @@ export component Server inherits Window {
             Note { x: 16px; y: 131px; font-size: 13px; text: Words.start; }
             Card {
                 x: Ref.qrcard-x; y: Ref.qrcard-y + root.extra / 4; width: root.span; height: Ref.qrcard-h;
-                Image { x: Ref.qr-x - Ref.qrcard-x; y: Ref.qr-y - Ref.qrcard-y; width: Ref.qr-w; height: Ref.qr-h; source: @image-url("demo-code.svg"); }
+                Image { x: Ref.qr-x - Ref.qrcard-x; y: Ref.qr-y - Ref.qrcard-y; width: Ref.qr-w; height: Ref.qr-h; source: root.network ? root.code : @image-url("demo-code.svg"); image-rendering: pixelated; }
                 Label { x: 116px; y: 18px; height: 23px; font-size: 15px; font-weight: 600; text: Words.scan; }
                 Note { x: 116px; y: 45px; text: Words.scanner; }
-                Label { x: 116px; y: 66px; height: 20px; font-size: 12px; color: Ink.link; text: "192.168.1.42"; }
+                Label { x: 116px; y: 66px; height: 20px; font-size: 12px; color: Ink.link; text: root.network ? root.address : "192.168.1.42"; }
                 Label { x: 116px; y: 88px; font-size: 11px; color: Ink.detail; text: "47984 TCP  /  47998 UDP"; }
             }
-            Card {
+            if !root.network: Card {
                 x: Ref.pin-x; y: Ref.pin-y + root.extra / 2; width: root.span; height: Ref.pin-h;
                 Label { x: 12px; y: 10px; text: Words.pin; color: Ink.detail; }
                 Label { x: 12px; y: 26px; height: 33px; font-size: 24px; font-weight: 700; text: "624 981"; letter-spacing: 0.6px; }
                 Action { x: parent.width - 117px; y: 26px; width: 104px; height: 32px; caption: Words.expires + " " + root.time-left; activate => { root.act("expire"); } }
             }
-            Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.column-width; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
-            Action { x: 26px + root.column-width; y: Ref.diagnostics-y + root.extra; width: root.column-width; height: Ref.diagnostics-h; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
-            Action { x: Ref.wifi-x; y: Ref.wifi-y + root.extra; width: root.column-width; height: Ref.wifi-h; caption: Words.preview + " Wi-Fi"; outline: 2; activate => { root.act("wifi"); } }
-            Action { x: 26px + root.column-width; y: Ref.usb-y + root.extra; width: root.column-width; height: Ref.usb-h; caption: Words.preview + " USB"; outline: 1; activate => { root.act("usb"); } }
+            if !root.network: Action { x: Ref.controls-x; y: Ref.controls-y + root.extra; width: root.column-width; height: Ref.controls-h; caption: Words.controls; activate => { root.act("controls"); } }
+            if !root.network: Action { x: 26px + root.column-width; y: Ref.diagnostics-y + root.extra; width: root.column-width; height: Ref.diagnostics-h; caption: Words.diagnostics; activate => { root.act("diagnostics"); } }
+            if !root.network: Action { x: Ref.wifi-x; y: Ref.wifi-y + root.extra; width: root.column-width; height: Ref.wifi-h; caption: Words.preview + " Wi-Fi"; outline: 2; activate => { root.act("wifi"); } }
+            if !root.network: Action { x: 26px + root.column-width; y: Ref.usb-y + root.extra; width: root.column-width; height: Ref.usb-h; caption: Words.preview + " USB"; outline: 1; activate => { root.act("usb"); } }
         }
 
+        if root.network && root.page == "waiting": Rectangle {
+            Image { x: (parent.width - 190px) / 2; y: 279px; width: 190px; height: 190px; source: root.code; image-rendering: pixelated; }
+            Action { x: 10px; y: 350px; width: 68px; height: 38px; caption: root.time-left; name: Words.expires; activate => { root.act("renew"); } }
+        }
+        if root.page == "paired": Rectangle {
+            Label { x: 16px; y: 100px; height: 37px; text: "Android"; font-size: 27px; font-weight: 700; }
+            Note { x: 16px; y: 136px; text: "Wi-Fi  •  " + root.peer; }
+            Card { x: 14px; y: 164px; width: root.span; height: 110px;
+                Label { x: 12px; y: 28px; text: Words.connected; color: Ink.ok; font-size: 20px; }
+                Note { x: 12px; y: 66px; text: root.address + "  •  TCP 47984"; }
+            }
+            Action { x: 14px; y: 413px + root.extra; width: root.span; height: 40px; danger: true; caption: Words.end; activate => { root.act("end"); } }
+        }
         if root.page == "connected": Rectangle {
             Label { x: 16px; y: 97px; height: 37px; text: "Pixel 8"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: (root.usb ? "USB via ADB" : "Wi-Fi  •  192.168.1.83") + "  •  04:18 " + Words.elapsed; }
@@ -205,9 +222,9 @@ export component Server inherits Window {
                 Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? Words.approve : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }
                 Note {
                     x: 15px; y: 53px; width: parent.width - 30px; height: 40px; font-size: root.locale == 0 ? 14px : 12px;
-                    text: (root.page == "request") ? "Wi-Fi  •  192.168.1.83" : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
+                    text: (root.page == "request") ? (root.network ? "Wi-Fi  •  " + root.peer : "Wi-Fi  •  192.168.1.83") : (root.page == "end") ? Words.end-help : root.live ? Words.active-quit : Words.idle-quit;
                 }
-                if root.page == "request": Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
+                if root.page == "request" && !root.network: Action { x: 15px; y: 93px; width: parent.width - 30px; height: 32px; caption: Words.trust + " · " + (root.trust ? Words.on : Words.off); activate => { root.act("trust"); } }
                 Action { x: 15px; y: 143px; width: root.column-width - 23px; height: 38px; outline: 2; caption: (root.page == "request") ? Words.deny : Words.cancel; activate => { root.act("back"); } }
                 Action { x: root.column-width + 4px; y: 143px; width: root.column-width - 7px; height: 38px; danger: !(root.page == "request"); primary: (root.page == "request"); caption: (root.page == "request") ? Words.allow : (root.page == "end") ? Words.end : Words.exit; activate => { root.act("confirm"); } }
             }
@@ -227,7 +244,7 @@ export component Server inherits Window {
         if root.page != "tray": Rectangle {
             x: 0px; y: parent.height - 52px; height: 52px; width: parent.width;
             Rectangle { x: 14px; y: 0px; width: root.span; height: 1px; background: Ink.contrast ? Ref.contrast-separator : Ink.edge; }
-            Label { x: 16px; y: 18px; font-size: 9px; text: Words.demo; color: Ink.detail; }
+            Label { x: 16px; y: 18px; font-size: 9px; text: root.network ? "Wi-Fi" : Words.demo; color: Ink.detail; }
             Action { x: parent.width - 186px; y: 10px; width: 54px; height: 30px; link: true; caption: root.locale == 0 ? "PT-BR" : "EN"; activate => { root.act("language"); } }
             Action { x: parent.width - 131px; y: 10px; width: 115px; height: 30px; link: true; caption: root.contrast ? Words.standard : Words.contrast; activate => { root.act("contrast"); } }
         }

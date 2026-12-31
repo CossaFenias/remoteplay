@@ -112,29 +112,45 @@ extern "system" fn Java_com_cossa_remoteplay_NativeBridge_close(
 // release all JNI references on return and serialize client operations.
 #[unsafe(no_mangle)]
 unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
-    env:*mut JNIEnv,_:jobject,w:jint,h:jint,data:jbyteArray
-)->jlong{
+    env: *mut JNIEnv,
+    _: jobject,
+    w: jint,
+    h: jint,
+    data: jbyteArray,
+) -> jlong {
     use remoteplay_pairing::Client;
-    static CLIENT:Mutex<Option<Client>>=Mutex::new(None);
-    status(||{
-        let mut client=CLIENT.lock().map_err(|_|Error::Unavailable)?;
-        if w<0{
-            if let Some(mut c)=client.take(){let _=c.poll(true);}
-            return Ok(0)
-        }
-        if w>0{
-            if data.is_null()|| !(64..=1920).contains(&w)|| !(64..=1080).contains(&h){return Err(Error::InvalidSize)}
-            let mut bytes=vec![0;(w*h) as usize];
-            // SAFETY: array bounds checked, VM copies synchronously into owned memory.
-            unsafe{
-                let api=&**env;
-                if api.GetArrayLength.ok_or(Error::Unavailable)?(env,data)<w*h{return Err(Error::InvalidSize)}
-                api.GetByteArrayRegion.ok_or(Error::Unavailable)?(env,data,0,w*h,bytes.as_mut_ptr().cast());
+    static CLIENT: Mutex<Option<Client>> = Mutex::new(None);
+    status(|| {
+        let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+        if w < 0 {
+            if let Some(mut c) = client.take() {
+                let _ = c.poll(true);
             }
-            *client=Client::scan(w as usize,h as usize,&bytes);
-            return Ok(if client.is_some(){1}else{0})
+            return Ok(0);
         }
-        let c=client.as_mut().ok_or(Error::Closed)?;
-        c.poll(false).map(i64::from).map_err(|_|Error::Unavailable)
+        if w > 0 {
+            if data.is_null() || !(64..=1920).contains(&w) || !(64..=1080).contains(&h) {
+                return Err(Error::InvalidSize);
+            }
+            let mut bytes = vec![0; (w * h) as usize];
+            // SAFETY: array bounds checked, VM copies synchronously into owned memory.
+            unsafe {
+                let api = &**env;
+                if api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) < w * h {
+                    return Err(Error::InvalidSize);
+                }
+                api.GetByteArrayRegion.ok_or(Error::Unavailable)?(
+                    env,
+                    data,
+                    0,
+                    w * h,
+                    bytes.as_mut_ptr().cast(),
+                );
+            }
+            *client = Client::scan(w as usize, h as usize, &bytes);
+            return Ok(if client.is_some() { 1 } else { 0 });
+        }
+        let c = client.as_mut().ok_or(Error::Closed)?;
+        c.poll(false).map(i64::from).map_err(|_| Error::Unavailable)
     })
 }
