@@ -58,9 +58,20 @@ jobs:
       - run: cargo test --locked -p remoteplay-protocol -p remoteplay-core -p remoteplay-transport -p remoteplay-pairing
       - name: Measure shared Rust line coverage
         run: bash scripts/core_coverage.sh
+      - name: Prepare formatting suggestions
+        if: always()
+        run: |
+          cargo fmt --all
+          git diff -- '*.rs' > rustfmt.patch
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: formatting
+          path: rustfmt.patch
+          retention-days: 1
       - name: Check formatting
         if: always()
-        run: cargo fmt --all -- --check
+        run: git diff --exit-code -- '*.rs'
   windows:
     if: ${{ !inputs.core_only && !inputs.refresh_locks && !inputs.android_only }}
     runs-on: windows-2022

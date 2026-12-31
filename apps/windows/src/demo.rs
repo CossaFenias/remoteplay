@@ -149,11 +149,57 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let ui = Server::new()?;
     let state = bind(&ui);
+    if std::env::args().nth(1).as_deref() == Some("--wifi") {
+        return wifi(&ui, &std::env::args().nth(2).ok_or("Missing LAN address")?);
+    }
     let weak = ui.as_weak();
     let timer = Timer::default();
     timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
         if let Some(ui) = weak.upgrade() {
             state.borrow_mut().tick(&ui);
+        }
+    });
+    ui.run()?;
+    Ok(())
+}
+
+fn wifi(ui:&Server,ip:&str)->Result<(),Box<dyn std::error::Error>>{
+    use remoteplay_pairing::Host;
+    let host=Rc::new(Host::start(ip.parse()?)?);
+    ui.set_network(true);
+    ui.set_address(ip.into());
+    let weak=ui.as_weak();
+    let h=host.clone();
+    let seen=Rc::new(std::cell::Cell::new(u64::MAX));
+    let generation=seen.clone();
+    ui.on_act(move|action|{
+        if let Some(ui)=weak.upgrade(){
+            match action.as_str(){
+                "confirm" if ui.get_page()=="request"=>h.decide(generation.get(),true),
+                "back" if ui.get_page()=="request"=>h.decide(generation.get(),false),
+                "end"|"renew"=>h.decide(generation.get(),false),
+                "language"|"locale"=>ui.set_locale((ui.get_locale()+1)%3),
+                "theme"|"preferences"=>ui.set_light(!ui.get_light()),
+                "tray"|"exit-demo"=>{let _=ui.hide();}
+                _=>{}
+            }
+        }
+    });
+    let weak=ui.as_weak();
+    let timer=Timer::default();
+    timer.start(TimerMode::Repeated,Duration::from_millis(200),move||{
+        if let Some(ui)=weak.upgrade(){
+            let (id,left,peer,active)=host.view();
+            if seen.replace(id)!=id && peer.is_none(){
+                let (n,y)=host.qr();
+                let mut rgb=slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(n as u32,n as u32);
+                for (p,c) in rgb.make_mut_bytes().chunks_exact_mut(3).zip(y){p.fill(c);}
+                ui.set_code(slint::Image::from_rgb8(rgb));
+            }
+            ui.set_time_left(format!("{}:{:02}",left/60,left%60).into());
+            ui.set_live(active);
+            ui.set_peer(peer.map(|p|p.to_string()).unwrap_or_default().into());
+            ui.set_page(if active{"paired"}else if peer.is_some(){"request"}else{"waiting"}.into());
         }
     });
     ui.run()?;

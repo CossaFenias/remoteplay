@@ -6,7 +6,7 @@ tools="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin"
 mkdir -p target/coverage
 export LLVM_PROFILE_FILE="$PWD/target/coverage/%p-%m.profraw"
 RUSTFLAGS="-C instrument-coverage" cargo test --locked --lib --tests --no-run --message-format=json \
-    -p remoteplay-core -p remoteplay-protocol -p remoteplay-transport > target/tests.json
+    -p remoteplay-core -p remoteplay-protocol -p remoteplay-transport -p remoteplay-pairing > target/tests.json
 mapfile -t files < <(jq -r 'select(.profile.test == true and .executable != null) | .executable' target/tests.json)
 objects=()
 (( ${#files[@]} >= 4 ))
