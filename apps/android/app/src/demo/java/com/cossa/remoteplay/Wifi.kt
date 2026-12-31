@@ -70,7 +70,7 @@ internal fun WifiEffects(session: DemoSession) {
         try {
             while (isActive) {
                 if (lost != 0L && SystemClock.elapsedRealtime() - lost >= 30_000L) {
-                    session.update(session.ui.copy(page = Page.ERROR, paired = false))
+                    session.update(session.ui.copy(page = Page.ERROR, paired = false, authorisedPreview = null))
                     break
                 }
                 val result = withContext(Dispatchers.IO) { WifiNative.step(0, 0, empty).toInt() }
@@ -84,7 +84,9 @@ internal fun WifiEffects(session: DemoSession) {
                     4 -> Page.EXPIRED
                     else -> if (result < 0 && seconds > 0) Page.RETRY else Page.ERROR
                 }
-                session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds))
+                val preview = if (page == Page.RETRY || result == 2) session.ui.authorisedPreview else null
+                session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
+                    authorisedPreview = preview))
                 if (page != Page.CONNECT && page != Page.RETRY) break
                 delay(900)
             }

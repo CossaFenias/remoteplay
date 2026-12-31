@@ -98,6 +98,7 @@ internal fun Board.pairing() {
     val tint = if (!recovery) link else if (!dark) Tokens.danger else
         if (p == Page.ERROR) 0xffffadc1.toInt() else 0xffffdb90.toInt()
     if (portrait) h = 675
+    if (s.network && p == Page.RETRY) s.authorisedPreview?.let { recoveryBackground(it) }
     header(false)
     val aside = Area(24, 76, 256, 261)
     section(aside, 75, 316) {

@@ -21,6 +21,19 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun authorisedRecoveryOnly() {
+        val source = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888)
+        source.eraseColor(android.graphics.Color.BLACK)
+        source.setPixel(16, 9, android.graphics.Color.WHITE)
+        assertNull(recoveryPreview(source, false))
+        val preview = checkNotNull(recoveryPreview(source, true))
+        assertTrue(android.graphics.Color.red(preview.getPixel(16, 9)) in 1..254)
+        assertEquals(preview.getPixel(16, 9), preview.getPixel(15, 9))
+        val session = DemoSession(Ui(network = true, page = Page.RETRY, authorisedPreview = preview))
+        session.act(HOME)
+        assertNull(session.ui.authorisedPreview)
+    }
+
     @Test fun localChoicesAndCancellation() {
         for (tablet in listOf(false, true)) {
             val demo = DemoSession(Ui(page = Page.GUIDE, previewTablet = tablet))

@@ -56,6 +56,7 @@ internal data class Ui(
     val search: Int = 0,
     val machines: List<String> = emptyList(),
     val paired: Boolean = false,
+    val authorisedPreview: android.graphics.Bitmap? = null,
     val seconds: Int = 30
 ) {
     val streaming get() = !network && page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
@@ -84,7 +85,7 @@ internal class DemoSession(initial: Ui) {
                 Action.CONTRAST -> s.copy(contrast = !s.contrast)
                 Action.PREFS, Action.THEME -> s.copy(light = !s.light)
                 Action.TABLET -> s.copy(autoSearch = !s.autoSearch)
-                else -> s.copy(page = Page.HOME, paired = false)
+                else -> s.copy(page = Page.HOME, paired = false, authorisedPreview = null)
             }
             return
         }
