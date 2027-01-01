@@ -86,31 +86,37 @@ pub(super) fn offer(
     gate: &Mutex<Gate>,
     ip: Ipv4Addr,
     r: &[u8; 65],
+    usb: bool,
 ) -> Result<()> {
     let port = u16::from_be_bytes([r[33], r[34]]);
-    if port < 1024 || !matches!(r[35], 1 | 2) {
+    if (if usb { port != 0 } else { port < 1024 }) || !matches!(r[35], 1 | 2) {
         return Err("profile".into());
     }
-    let socket = UdpSocket::bind((s.local_addr()?.ip(), 0))?;
-    socket.connect((ip, port))?;
     let mut reply = [0; 34];
-    reply[..2].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
     let key = random();
     reply[2..].copy_from_slice(&key);
     let id = random();
-    let media = Media::video(socket, &key, Role::Host)?;
+    let media = if usb {
+        Media::tunnel(s.try_clone()?, &key, Role::Host)?
+    } else {
+        let socket = UdpSocket::bind((s.local_addr()?.ip(), 0))?;
+        socket.connect((ip, port))?;
+        reply[..2].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
+        Media::video(socket, &key, Role::Host)?
+    };
     let mut packet = [0; 50];
     channel.write_message(&reply, &mut packet)?;
     {
         let mut g = gate.lock().unwrap();
         g.tick(Instant::now());
-        if g.effective() & r[35] == 0
+        if g.cable.active != usb || g.effective() & r[35] == 0
             || g.lease
                 .as_ref()
                 .is_none_or(|l| l.owner != r[1..33] || l.peer != ip)
         {
             return Err("access".into());
         }
+        s.write_all(&packet)?;
         let epoch = g.born;
         let (lane, slot) = if r[35] == 2 {
             (Lane::Audio, &mut g.audio)
@@ -127,7 +133,6 @@ pub(super) fn offer(
             }),
         });
     }
-    s.write_all(&packet)?;
     Ok(())
 }
 
@@ -153,16 +158,22 @@ impl Client {
     }
 
     fn attach(&mut self, profile: u8) -> Result<Receiver> {
-        let mut stream = TcpStream::connect_timeout(&self.addr.into(), Duration::from_secs(1))?;
+        let mut stream = self.connect(self.usb)?;
         let hs = builder()
             .remote_public_key(&self.public)?
             .build_initiator()?;
         let mut channel = handshake_io(&mut stream, hs, true)?;
-        let socket = UdpSocket::bind((stream.local_addr()?.ip(), 0))?;
+        let socket = if self.usb {
+            None
+        } else {
+            Some(UdpSocket::bind((stream.local_addr()?.ip(), 0))?)
+        };
         let mut request = [0; 65];
         request[0] = 4;
         request[1..33].copy_from_slice(&self.owner);
-        request[33..35].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
+        if let Some(socket) = &socket {
+            request[33..35].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
+        }
         request[35] = profile;
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
@@ -171,7 +182,13 @@ impl Client {
         stream.read_exact(&mut response)?;
         let mut reply = [0; 34];
         channel.read_message(&response, &mut reply)?;
-        socket.connect((*self.addr.ip(), u16::from_be_bytes([reply[0], reply[1]])))?;
+        let key = reply[2..].try_into()?;
+        let media = if let Some(socket) = socket {
+            socket.connect((*self.addr.ip(), u16::from_be_bytes([reply[0], reply[1]])))?;
+            Media::video(socket, key, Role::Client)?
+        } else {
+            Media::tunnel(stream, key, Role::Client)?
+        };
         if profile == 1 {
             self.viewing = true;
         } else {
@@ -179,7 +196,7 @@ impl Client {
         }
         Ok(Receiver {
             profile,
-            media: Media::video(socket, reply[2..].try_into()?, Role::Client)?,
+            media,
             decoder: Decoder::new(1),
             data: Vec::new(),
             pts: 0,

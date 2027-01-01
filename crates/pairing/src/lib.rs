@@ -1,6 +1,7 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
 pub mod video;
+pub mod usb;
 use access::Registry;
 use snow::Builder;
 use std::io::{Read, Write};
@@ -24,6 +25,8 @@ fn local(ip: Ipv4Addr) -> bool {
 /// A candidate decoded locally. Never print or persist it.
 pub struct Client {
     addr: SocketAddrV4,
+    usb: bool,
+    usb_port: u16,
     public: [u8; 32],
     invite: [u8; 32],
     owner: [u8; 32],
@@ -54,6 +57,8 @@ impl Client {
         }
         Some(Self {
             addr,
+            usb: false,
+            usb_port: usb::PORT,
             public: bytes[..32].try_into().ok()?,
             invite: bytes[32..].try_into().ok()?,
             owner: random(),
@@ -80,21 +85,17 @@ impl Client {
 
     /// Start, refresh, resume or cancel a reservation on a worker thread.
     pub fn poll(&mut self, cancel: bool) -> Result<u8> {
-        let mut stream = TcpStream::connect_timeout(&self.addr.into(), Duration::from_secs(1))?;
+        self.exchange(if cancel { 2 } else if self.claimed { 1 } else if self.trusted { 3 } else { 0 }, self.usb, &[])
+    }
+
+    fn exchange(&mut self, op: u8, usb: bool, pin: &[u8]) -> Result<u8> {
+        let mut stream = self.connect(usb)?;
         let handshake = builder()
             .remote_public_key(&self.public)?
             .build_initiator()?;
         let mut channel = handshake_io(&mut stream, handshake, true)?;
         let mut request = [0; 65];
-        request[0] = if cancel {
-            2
-        } else if self.claimed {
-            1
-        } else if self.trusted {
-            3
-        } else {
-            0
-        };
+        request[0] = op;
         request[1..33].copy_from_slice(&self.owner);
         if request[0] == 0 {
             request[33..].copy_from_slice(&self.invite);
@@ -102,6 +103,7 @@ impl Client {
             request[33] = self.mobile;
             request[34] = u8::from(self.viewing);
             request[35] = u8::from(self.listening);
+            if op == 5 { request[36..42].copy_from_slice(pin); }
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
@@ -111,6 +113,7 @@ impl Client {
         let mut status = [0; 3];
         channel.read_message(&reply, &mut status)?;
         if matches!(status[0], 1 | 2) {
+            self.usb = usb;
             self.claimed = true;
             self.invite.fill(0);
         }
@@ -162,6 +165,7 @@ pub struct Restrictions {
 }
 
 struct Gate {
+    cable: usb::Cable,
     limits: Restrictions,
     online: bool,
     waiting: bool,
@@ -179,6 +183,7 @@ struct Gate {
 impl Gate {
     fn new(now: Instant) -> Self {
         Self {
+            cable: usb::Cable::default(),
             limits: Restrictions::default(),
             online: true,
             waiting: false,
@@ -195,6 +200,7 @@ impl Gate {
         }
     }
     fn renew(&mut self, now: Instant) {
+        self.cable = usb::Cable::default();
         self.invite = random();
         self.born = now;
         self.generation += 1;
@@ -205,17 +211,19 @@ impl Gate {
         self.video = None;
     }
     fn tick(&mut self, now: Instant) {
-        let expired = match &self.lease {
+        let expired = if let Some(start) = self.cable.pending {
+            now.saturating_duration_since(start) >= Duration::from_secs(30)
+        } else { match &self.lease {
             Some(l) if l.approved => now.duration_since(l.last).as_secs() >= 30,
             _ => now.duration_since(self.born).as_secs() >= 120,
-        };
+        }};
         if expired {
             self.renew(now);
         }
     }
     fn handle(&mut self, now: Instant, ip: Ipv4Addr, r: &[u8; 65]) -> u8 {
         self.tick(now);
-        if !self.online {
+        if !(self.online || self.waiting && self.cable.active) {
             return 5;
         }
         if self.lease.is_none() && r[0] == 3 {
@@ -240,7 +248,7 @@ impl Gate {
             if self.mobile & 1 == 0 || r[34] != 1 || l.peer != ip {
                 self.video = None;
             }
-            l.last = now;
+            if self.cable.pending.is_none() { l.last = now; }
             l.peer = ip;
             return if l.approved { 2 } else { 1 };
         }
@@ -279,6 +287,7 @@ pub struct Host {
     gate: Arc<Mutex<Gate>>,
     addr: Mutex<SocketAddrV4>,
     key: Vec<u8>,
+    bridge_key: Vec<u8>,
     sockets: Arc<Mutex<Option<(TcpListener, UdpSocket)>>>,
 }
 impl Host {
@@ -301,6 +310,7 @@ impl Host {
         let network = sockets.clone();
         let gate = Arc::new(Mutex::new(Gate::new(Instant::now())));
         let weak = Arc::downgrade(&gate);
+        let bridge_key = private.clone();
         gate.lock().unwrap().registry = registry;
         gate.lock().unwrap().online = !ip.is_unspecified();
         gate.lock().unwrap().waiting = ip.is_unspecified();
@@ -330,7 +340,7 @@ impl Host {
                     && let std::net::IpAddr::V4(source) = peer.ip()
                     && local(source)
                 {
-                    let _ = serve(&mut stream, &private, &shared, source);
+                    let _ = serve(&mut stream, &private, &shared, source, false);
                 }
                 drop(shared);
                 std::thread::sleep(Duration::from_millis(10));
@@ -340,6 +350,7 @@ impl Host {
             gate,
             addr: Mutex::new(addr),
             key: public,
+            bridge_key,
             sockets,
         })
     }
@@ -370,7 +381,7 @@ impl Host {
         *addr = target;
         g.waiting = false;
         g.online = true;
-        g.renew(Instant::now());
+        if !g.cable.active { g.renew(Instant::now()); }
         Ok(())
     }
 
@@ -378,7 +389,9 @@ impl Host {
     pub fn listen(&self, enabled: bool) -> Result<()> {
         let mut binding = self.sockets.lock().unwrap();
         if self.address().is_unspecified() {
-            self.gate.lock().unwrap().waiting = enabled;
+            let mut g = self.gate.lock().unwrap();
+            g.waiting = enabled;
+            if !enabled { g.renew(Instant::now()); }
             return Ok(());
         }
         if binding.is_some() == enabled {
@@ -468,7 +481,7 @@ impl Host {
     }
 }
 
-fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Result<()> {
+fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: bool) -> Result<()> {
     let hs = builder().local_private_key(key)?.build_responder()?;
     let mut channel = handshake_io(s, hs, false)?;
     let sent = Instant::now();
@@ -477,11 +490,11 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Res
     let mut request = [0; 65];
     channel.read_message(&packet, &mut request)?;
     if request[0] == 4 {
-        return video::offer(s, &mut channel, gate, ip, &request);
+        return video::offer(s, &mut channel, gate, ip, &request, usb);
     }
     let response = {
         let mut g = gate.lock().unwrap();
-        let status = g.handle(Instant::now(), ip, &request);
+        let status = g.dispatch(Instant::now(), ip, &request, usb);
         if status == 2 {
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
             let mask = g.effective() | (u8::from(g.limits.paused) << 6);
@@ -558,6 +571,23 @@ mod tests {
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
         let id = host.view().0;
+        let bridge = host.bridge().unwrap();
+        c.usb_port = bridge.port();
+        assert!(c.cable_present());
+        assert!(!host.using_usb());
+        assert!(sender.active(&host));
+        assert_eq!(c.switch(true).unwrap(), 2);
+        assert!(!sender.active(&host));
+        assert!(!audio.active(&host));
+        assert!(!host.allows(id, access::Resource::Gamepad));
+        assert_eq!(c.poll(false).unwrap(), 2);
+        assert!(host.using_usb());
+        assert_eq!(c.exchange(1, false, &[]).unwrap(), 5);
+        drop(bridge);
+        assert_eq!(c.switch(false).unwrap(), 2);
+        assert_eq!(c.poll(false).unwrap(), 2);
+        assert_eq!(id, host.view().0);
+        assert!(!host.using_usb());
         let pause = Restrictions {
             paused: true,
             ..Default::default()

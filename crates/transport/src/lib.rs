@@ -134,7 +134,7 @@ pub fn attach(
     };
     Ok(Channels {
         control: Reliable(tcp, records()),
-        media: Media(media, records()),
+        media: Media(Wire::Datagram(media), records()),
         input: Priority(input, records()),
     })
 }
@@ -189,8 +189,13 @@ impl Priority {
     }
 }
 
-/// Small synthetic media units, one per datagram.
-pub struct Media(UdpSocket, Records);
+enum Wire {
+    Datagram(UdpSocket),
+    Tunnel(TcpStream),
+}
+
+/// Independent media socket, including one TCP stream per ADB media lane.
+pub struct Media(Wire, Records);
 
 /// Result of a media read.
 #[derive(Debug, PartialEq, Eq)]
@@ -228,7 +233,7 @@ impl Media {
         socket.set_read_timeout(Some(Duration::from_millis(40)))?;
         socket.set_write_timeout(Some(Duration::from_millis(20)))?;
         Ok(Self(
-            socket,
+            Wire::Datagram(socket),
             Records {
                 cipher: ChaCha20Poly1305::new(key.into()),
                 session: 1,
@@ -239,7 +244,25 @@ impl Media {
         ))
     }
 
-    /// Send only bounded synthetic audio or video units.
+    /// Frame the same sealed media records inside the authorised ADB tunnel.
+    pub fn tunnel(stream: TcpStream, key: &[u8; 32], role: Role) -> Result<Self> {
+        stream.set_nodelay(true)?;
+        stream.set_read_timeout(Some(Duration::from_millis(40)))?;
+        stream.set_write_timeout(Some(Duration::from_millis(80)))?;
+        Ok(Self(
+            Wire::Tunnel(stream),
+            Records {
+                cipher: ChaCha20Poly1305::new(key.into()),
+                session: 1,
+                role,
+                sent: [0; 4],
+                received: [0; 4],
+            },
+        ))
+    }
+
+    /// A partial TCP write invalidates this attachment.
+
     pub fn send(&mut self, lane: Lane, generation: u32, key: bool, data: &[u8]) -> Result<()> {
         if !matches!(lane, Lane::Video | Lane::Audio)
             || data.is_empty()
@@ -250,14 +273,42 @@ impl Media {
         let mut bytes = generation.to_be_bytes().to_vec();
         bytes.push(key as u8);
         bytes.extend_from_slice(data);
-        self.0.send(&self.1.seal(lane, &bytes)?)?;
+        let body = self.1.seal(lane, &bytes)?;
+        match &mut self.0 {
+            Wire::Datagram(socket) => {
+                socket.send(&body)?;
+            }
+            Wire::Tunnel(stream) => {
+                let mut frame = [0; MTU + 2];
+                frame[..2].copy_from_slice(&(body.len() as u16).to_be_bytes());
+                frame[2..2 + body.len()].copy_from_slice(&body);
+                if let Err(error) = stream.write_all(&frame[..2 + body.len()]) {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    return Err(error);
+                }
+            }
+        }
         Ok(())
     }
 
     /// Detect video loss without interrupting audio.
     pub fn receive(&mut self, decoder: &mut Decoder) -> Result<Received> {
         let mut buf = [0; MTU + 1];
-        let n = self.0.recv(&mut buf)?;
+        let n = match &mut self.0 {
+            Wire::Datagram(socket) => socket.recv(&mut buf)?,
+            Wire::Tunnel(stream) => {
+                let mut header = [0; 2];
+                stream.read_exact(&mut header[..1])?;
+                // Once a frame starts a timeout requires a new attachment.
+                stream.read_exact(&mut header[1..]).map_err(|_| invalid())?;
+                let size = u16::from_be_bytes(header) as usize;
+                if size > MTU {
+                    return Err(invalid());
+                }
+                stream.read_exact(&mut buf[..size]).map_err(|_| invalid())?;
+                size
+            }
+        };
         if !(OVERHEAD + 6..=MTU).contains(&n) {
             return Err(invalid());
         }

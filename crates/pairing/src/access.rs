@@ -206,7 +206,10 @@ impl Host {
             }
             g.registry.entries = entries;
         }
-        g.lease.as_mut().unwrap().approved = true;
+        g.cable.pending = None;
+        let lease = g.lease.as_mut().unwrap();
+        lease.approved = true;
+        lease.last = Instant::now();
         g.touch();
         true
     }
@@ -270,6 +273,8 @@ impl Client {
         }
         Some(Self {
             addr: SocketAddrV4::new(ip, 47984),
+            usb: false,
+            usb_port: usb::PORT,
             public: data[4..36].try_into().ok()?,
             owner: data[36..].try_into().ok()?,
             invite: [0; 32],

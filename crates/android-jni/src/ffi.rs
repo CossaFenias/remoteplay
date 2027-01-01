@@ -156,6 +156,37 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             return Ok((((pts & 0x7ff_ffff_ffff) as i64) << 20) | i64::from(len));
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+        if w == -10 {
+            let mut pin = [0; 6];
+            if data.is_null() { return Err(Error::InvalidSize); }
+            // SAFETY: copy exactly six checked bytes, never retain a VM pointer.
+            unsafe {
+                let api = &**env;
+                if api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != 6 {
+                    return Err(Error::InvalidSize);
+                }
+                api.GetByteArrayRegion.ok_or(Error::Unavailable)?(env, data, 0, 6, pin.as_mut_ptr().cast());
+            }
+            let previous = client.take().filter(|_| h == 1);
+            let result = Client::pair_usb(&pin, previous);
+            pin.fill(0);
+            let (next, code) = result.map_err(|_| Error::Unavailable)?;
+            if code == 2 { *client = Some(next); }
+            return Ok(i64::from(code));
+        }
+        if w == -11 {
+            return Ok(i64::from(client.as_ref().is_some_and(Client::cable_present)));
+        }
+        if w == -12 {
+            let c = client.as_mut().ok_or(Error::Closed)?;
+            if h == 0 && !c.can_return() { return Ok(0); }
+            let code = c.switch(h == 1).map_err(|_| Error::Unavailable)?;
+            if matches!(code, 1 | 2) {
+                *VIDEO.lock().map_err(|_| Error::Unavailable)? = None;
+                *AUDIO.lock().map_err(|_| Error::Unavailable)? = None;
+            }
+            return Ok(i64::from(code));
+        }
         if w == -7 {
             let receiver = client
                 .as_mut()
