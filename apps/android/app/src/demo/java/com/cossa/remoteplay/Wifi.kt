@@ -79,8 +79,8 @@ internal fun WifiEffects(session: DemoSession) {
                     session.update(session.ui.copy(page = Page.ERROR, paired = false, authorisedPreview = null))
                     break
                 }
-                val locked = keyguard.isKeyguardLocked || !power.isInteractive || session.ui.hidden || session.ui.interrupted
-                val flags = if (!locked) 0 else if (session.ui.background && !session.ui.interrupted) 3 else 1
+                val flags = session.ui.mobileFlags(keyguard.isKeyguardLocked || !power.isInteractive)
+                val locked = flags != 0
                 val packet = withContext(Dispatchers.IO) { WifiNative.step(0, flags, empty).toInt() }
                 val result = if (packet < 0) packet else packet and 255
                 val paused = result == 2 && packet and 16384 != 0

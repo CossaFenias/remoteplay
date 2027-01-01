@@ -71,6 +71,13 @@ internal data class Ui(
     val authorisedPreview: android.graphics.Bitmap? = null,
     val seconds: Int = 30
 ) {
+    // Focus loss belongs to the running stream. Never carry it into a new pairing.
+    fun mobileFlags(screenLocked: Boolean): Int = when {
+        streaming && interrupted -> 1
+        hidden || screenLocked -> if (streaming && background) 3 else 1
+        else -> 0
+    }
+
     val canListen get() = streaming && paired && !hostPaused && !interrupted &&
         (!hidden || background) && permissions and 2 != 0
     val canRender get() = streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
