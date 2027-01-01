@@ -227,10 +227,16 @@ impl Media {
         socket.peer_addr()?;
         socket.set_read_timeout(Some(Duration::from_millis(40)))?;
         socket.set_write_timeout(Some(Duration::from_millis(20)))?;
-        Ok(Self(socket, Records {
-            cipher: ChaCha20Poly1305::new(key.into()), session: 1, role,
-            sent: [0;4], received: [0;4],
-        }))
+        Ok(Self(
+            socket,
+            Records {
+                cipher: ChaCha20Poly1305::new(key.into()),
+                session: 1,
+                role,
+                sent: [0; 4],
+                received: [0; 4],
+            },
+        ))
     }
 
     /// Send only bounded synthetic audio or video units.

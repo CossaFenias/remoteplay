@@ -10,6 +10,8 @@ mod local;
 #[allow(unsafe_code)]
 mod platform;
 mod review;
+#[allow(unsafe_code)]
+mod video;
 
 slint::slint! {
     export { Server } from "ui/server.slint";
@@ -202,6 +204,12 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
         let view = view.clone();
         std::thread::spawn(move || local::run(host, dir, history, view, rx))
     };
+    let media = Arc::new(video::State::default());
+    let encoder = {
+        let host = host.clone();
+        let media = media.clone();
+        std::thread::spawn(move || video::run(host, media))
+    };
     ui.set_network(true);
     ui.set_address(ip.into());
     let weak = ui.as_weak();
@@ -300,9 +308,12 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
             );
         }
     });
-    ui.run()?;
+    let result = ui.run();
+    media.stop.store(true, std::sync::atomic::Ordering::Release);
+    let _ = encoder.join();
     drop(timer);
     ui.on_act(|_| {});
     let _ = worker.join();
+    result?;
     Ok(())
 }

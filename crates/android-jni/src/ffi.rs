@@ -123,29 +123,51 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
     static VIDEO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
     status(|| {
         if w == -5 {
-            let mut video = VIDEO.lock().map_err(|_|Error::Unavailable)?;
-            let frame=video.as_mut().ok_or(Error::Closed)?.read().map_err(|_|Error::Unavailable)?;
-            let Some((pts,bytes))=frame else {return Ok(0)};
-            if data.is_null(){return Err(Error::InvalidSize)}
-            let len=bytes.len() as jint;
+            let mut video = VIDEO.lock().map_err(|_| Error::Unavailable)?;
+            let frame = video
+                .as_mut()
+                .ok_or(Error::Closed)?
+                .read()
+                .map_err(|_| Error::Unavailable)?;
+            let Some((pts, bytes)) = frame else {
+                return Ok(0);
+            };
+            if data.is_null() {
+                return Err(Error::InvalidSize);
+            }
+            let len = bytes.len() as jint;
             // SAFETY: the receiver owns the complete bounded unit under this lock.
             // The VM copies the payload before returning. No pointer survives JNI.
             unsafe {
-                let api=&**env;
-                if api.GetArrayLength.ok_or(Error::Unavailable)?(env,data)<len{return Err(Error::InvalidSize)}
-                api.SetByteArrayRegion.ok_or(Error::Unavailable)?(env,data,0,len,bytes.as_ptr().cast());
+                let api = &**env;
+                if api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) < len {
+                    return Err(Error::InvalidSize);
+                }
+                api.SetByteArrayRegion.ok_or(Error::Unavailable)?(
+                    env,
+                    data,
+                    0,
+                    len,
+                    bytes.as_ptr().cast(),
+                );
             }
-            return Ok((((pts & 0x7fff_ffff) as i64)<<32)|i64::from(len));
+            return Ok((((pts & 0x7fff_ffff) as i64) << 32) | i64::from(len));
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
         if w == -4 {
-            let receiver=client.as_ref().ok_or(Error::Closed)?.video().map_err(|_|Error::Unavailable)?;
-            *VIDEO.lock().map_err(|_|Error::Unavailable)?=Some(receiver);
+            let receiver = client
+                .as_ref()
+                .ok_or(Error::Closed)?
+                .video()
+                .map_err(|_| Error::Unavailable)?;
+            *VIDEO.lock().map_err(|_| Error::Unavailable)? = Some(receiver);
             return Ok(1);
         }
         if w == -6 || w == -1 {
-            *VIDEO.lock().map_err(|_|Error::Unavailable)?=None;
-            if w == -6 {return Ok(0)}
+            *VIDEO.lock().map_err(|_| Error::Unavailable)? = None;
+            if w == -6 {
+                return Ok(0);
+            }
         }
         if w == -2 || w == -3 {
             if data.is_null() {

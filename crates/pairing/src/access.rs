@@ -226,7 +226,9 @@ impl Host {
     pub fn lock(&self, locked: bool) {
         let mut g = self.gate.lock().unwrap();
         g.locked = locked;
-        if locked {g.video=None;}
+        if locked {
+            g.video = None;
+        }
     }
     /// Test the current generation before dispatching any resource action.
     pub fn allows(&self, generation: u64, resource: Resource) -> bool {

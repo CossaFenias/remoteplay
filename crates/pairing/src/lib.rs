@@ -201,7 +201,9 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
-            if self.mobile & 1 == 0 { self.video=None; }
+            if self.mobile & 1 == 0 {
+                self.video = None;
+            }
             l.last = now;
             l.peer = ip;
             return if l.approved { 2 } else { 1 };
@@ -393,8 +395,8 @@ mod tests {
         let mut sender = host.take_video().unwrap();
         assert!(sender.active(&host));
         let unit = vec![42; 2456];
-        sender.send(12,true,&unit).unwrap();
-        assert_eq!(receiver.read().unwrap().unwrap(), (12,unit.as_slice()));
+        sender.send(12, true, &unit).unwrap();
+        assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
         host.lock(true);
         assert!(!sender.active(&host));
         assert!(c.video().is_err());
