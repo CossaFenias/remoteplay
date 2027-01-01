@@ -52,6 +52,13 @@ struct Encoder {
     }
 };
 
+struct MuteLease {
+    bool owned;
+    explicit MuteLease(bool initial) : owned(!initial) {}
+    void observe(bool muted) { owned = owned && muted; }
+    bool restore(bool current) const { return owned && current; }
+};
+
 struct Capture {
     Devices devices;
     Encoder encoder;
@@ -66,6 +73,8 @@ struct Capture {
     std::array<float, 960> pcm{};
     std::array<float, 960> ready{};
     unsigned filled = 0, phase = 0;
+    float previousLeft = 0, previousRight = 0;
+    bool first = true;
     bool complete = false;
     Capture() {
         auto device = devices.current();
@@ -109,17 +118,25 @@ struct Capture {
             if (i < 4 || !(i & 1)) left += v;
             if (i < 4 || (i & 1)) right += v;
         }
+        if (first) {
+            previousLeft = left;
+            previousRight = right;
+            first = false;
+        }
         phase += 48000;
         while (phase >= rate) {
             phase -= rate;
-            pcm[filled++] = std::clamp(left, -1.f, 1.f);
-            pcm[filled++] = std::clamp(right, -1.f, 1.f);
+            float fraction = phase / 48000.f;
+            pcm[filled++] = std::clamp(left + (previousLeft - left) * fraction, -1.f, 1.f);
+            pcm[filled++] = std::clamp(right + (previousRight - right) * fraction, -1.f, 1.f);
             if (filled == pcm.size()) {
                 ready = pcm;
                 complete = true;
                 filled = 0;
             }
         }
+        previousLeft = left;
+        previousRight = right;
     }
     int next(unsigned char* out) {
         auto now = GetTickCount64();
@@ -136,6 +153,7 @@ struct Capture {
             check(capture->GetBuffer(&data, &count, &flags, nullptr, nullptr));
             if (flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) {
                 filled = phase = 0;
+                first = true;
                 complete = false;
             }
             for (UINT32 j = 0; j < count; ++j)
@@ -166,17 +184,17 @@ extern "C" int rp_guard() noexcept {
             reinterpret_cast<void**>(volume.GetAddressOf())));
         BOOL muted = FALSE;
         check(volume->GetMute(&muted));
-        if (!muted) check(volume->SetMute(TRUE, nullptr));
-        bool restore = !muted;
+        MuteLease lease(muted != FALSE);
+        if (lease.owned) check(volume->SetMute(TRUE, nullptr));
         if (WriteFile(output, "1", 1, &bytes, nullptr)) {
             for (;;) {
                 DWORD available = 0;
                 if (!PeekNamedPipe(input, nullptr, 0, nullptr, &available, nullptr) || available) break;
-                if (SUCCEEDED(volume->GetMute(&muted)) && !muted) restore = false;
+                if (SUCCEEDED(volume->GetMute(&muted))) lease.observe(muted != FALSE);
                 Sleep(40);
             }
         }
-        if (restore && SUCCEEDED(volume->GetMute(&muted)) && muted)
+        if (SUCCEEDED(volume->GetMute(&muted)) && lease.restore(muted != FALSE))
             check(volume->SetMute(FALSE, nullptr));
         return 0;
     } catch (...) { return 1; }
@@ -198,6 +216,11 @@ extern "C" void rp_sound_close(Capture* source) noexcept { delete source; }
 // Offline impulse test. No endpoint or user volume is touched.
 extern "C" int rp_sound_test() noexcept {
     try {
+        MuteLease alreadyMuted(true), manual(false), disconnected(false);
+        manual.observe(false);
+        manual.observe(true);
+        if (alreadyMuted.restore(true) || manual.restore(true) ||
+            disconnected.restore(false) || !disconnected.restore(true)) return -1;
         Encoder encoder;
         std::unique_ptr<OpusDecoder, decltype(&opus_decoder_destroy)> decoder{
             opus_decoder_create(48000, 2, nullptr), opus_decoder_destroy};

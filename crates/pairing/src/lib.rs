@@ -582,7 +582,23 @@ mod tests {
             }
         ));
         assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 63, 1);
+        assert!(c.audio().is_err());
         assert!(host.restrict(id, Restrictions::default()));
+        let _sound = c.audio().unwrap();
+        let music = host.take_audio().unwrap();
+        assert!(music.active(&host));
+        assert_eq!(c.restricted_poll(true, true).unwrap() >> 8 & 63, 2);
+        assert!(music.active(&host));
+        assert!(c.video().is_err());
+        assert_eq!(c.restricted_poll(true, false).unwrap() >> 8 & 63, 0);
+        assert!(!music.active(&host));
+        assert_eq!(c.poll(false).unwrap(), 2);
+        c.restricted_poll(false, false).unwrap();
+        let _sound = c.audio().unwrap();
+        let music = host.take_audio().unwrap();
+        c.detach_audio();
+        c.poll(false).unwrap();
+        assert!(!music.active(&host));
         let _first = c.video().unwrap();
         let sender = host.take_video().unwrap();
         c.detach_video();

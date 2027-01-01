@@ -288,7 +288,7 @@ export component Server inherits Window {
         if root.page == "end" || root.page == "quit" || root.page == "request": Rectangle {
 
             Label { x: 17px; y: 102px; height: 31px; font-size: 22px; font-weight: 700; text: root.live ? "Pixel 8 · " + root.transport : Words.waiting; }
-            Note { x: 17px; y: 138px; font-size: 13px; text: root.network ? Words.scan : root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
+            Note { x: 17px; y: 138px; font-size: 13px; text: root.network ? Words.mix-notice : root.live ? "1080p60  /  H.264  /  12 ms" : Words.available; }
             Card {
                 x: 14px; y: 188px + root.extra / 2; width: root.span; height: 198px;
                 Label { x: 15px; y: 16px; height: 28px; text: (root.page == "request") ? (root.network ? Words.wifi-approve : Words.approve) : (root.page == "end") ? Words.end-question : Words.quit; font-size: 21px; font-weight: 700; }

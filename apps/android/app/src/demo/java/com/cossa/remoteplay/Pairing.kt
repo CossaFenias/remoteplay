@@ -148,6 +148,7 @@ internal fun Board.pairing() {
                         if (s.permissions and 1 != 0) button(309, 265, 210, t("playLive"), START, primary)
                         val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }
                             .joinToString(" · ") { t("right$it") }
+                        if (s.permissions and 2 != 0) text(309, 210, t("pcMix"), 13, 1, sub, 480)
                         text(309, 184, rights.ifEmpty { t(if (s.hostPaused) "hostPause" else "suspended") }, 13, 1, sub, 480)
                     }
                     if (p == Page.RETRY) text(309, 199, "${s.seconds} s", 18, 2, tint)

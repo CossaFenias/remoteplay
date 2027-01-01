@@ -143,9 +143,15 @@ private suspend fun decodeAudio(session: DemoSession, codec: MediaCodec, sink: A
                 }
                 // Keep at most 90 ms of decoded stereo. Never block a cancellation on write.
                 if (submitted == 0L) start = now
-                if (playing && pending > 3840) continue
+                if (playing && pending * 1000 / 48 > jitter.target + 15_000) continue
+                if (playing && pending * 1000 / 48 < jitter.target - 20_000) {
+                    sink.pause()
+                    playing = false
+                    start = now
+                    session.clock.clear()
+                }
                 val written = sink.write(pcm, info.size, AudioTrack.WRITE_NON_BLOCKING)
-                check(written >= 0)
+                check(written == info.size)
                 submitted += written / 4
                 last = info.presentationTimeUs + written * 1000L / 192
             } finally {
@@ -153,6 +159,7 @@ private suspend fun decodeAudio(session: DemoSession, codec: MediaCodec, sink: A
             }
         }
         val queued = submitted - (sink.playbackHeadPosition.toLong() and 0xffffffffL)
+        if (!session.ui.canListen) break
         if (!playing && queued > 0 && (queued * 1000 / 48 >= jitter.target || now - start > 70_000)) {
             sink.play()
             playing = true

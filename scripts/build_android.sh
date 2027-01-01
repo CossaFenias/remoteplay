@@ -89,5 +89,9 @@ for abi in armeabi-v7a arm64-v8a; do
   verify "$apk" com.cossa.remoteplay.wifi
   grep -F android.permission.CAMERA "$RUNNER_TEMP/badging.txt"
   grep -F android.permission.INTERNET "$RUNNER_TEMP/badging.txt"
+  grep -F android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK "$RUNNER_TEMP/badging.txt"
+  if grep -E 'android.permission.(RECORD_AUDIO|READ_PHONE_STATE)' "$RUNNER_TEMP/badging.txt"; then
+    exit 1
+  fi
   grep -F Java_com_cossa_remoteplay_WifiNative_step "$RUNNER_TEMP/$abi.so.symbols"
 done

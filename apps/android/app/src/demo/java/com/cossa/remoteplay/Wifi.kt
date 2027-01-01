@@ -105,7 +105,7 @@ internal fun WifiEffects(session: DemoSession) {
                 }
                 val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
-                    hostPaused = paused, firstFrame = session.ui.firstFrame && !paused && mask and 1 != 0,
+                    hostPaused = paused, firstFrame = session.ui.firstFrame && !paused && !locked && mask and 1 != 0,
                     skewUs = if (!paused && !locked && mask and 3 == 3) session.clock.skewUs else null,
                     remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
                 if (!session.ui.streaming && page != Page.CONNECT && page != Page.RETRY) break

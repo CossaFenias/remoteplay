@@ -47,7 +47,7 @@ internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer, ByteBuffer
     return Pair(checkNotNull(sps), checkNotNull(pps))
 }
 
-private suspend fun decode(clock: SessionClock, surface: Surface, bytes: ByteArray, presented: suspend () -> Unit) {
+private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteArray, presented: suspend () -> Unit) {
     val decoder = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { info ->
         !info.isEncoder && info.supportedTypes.contains(AVC) && runCatching {
             info.getCapabilitiesForType(AVC).videoCapabilities.areSizeAndRateSupported(1280, 720, 60.0)
@@ -59,8 +59,9 @@ private suspend fun decode(clock: SessionClock, surface: Surface, bytes: ByteArr
     try {
         check(WifiNative.step(-4, 0, bytes) == 1L)
         var deadline = SystemClock.elapsedRealtime() + 4500
-        while (currentCoroutineContext().isActive && surface.isValid) {
+        while (currentCoroutineContext().isActive && surface.isValid && session.ui.canRender) {
             val packet = WifiNative.step(-5, 0, bytes)
+            if (!session.ui.canRender) return
             check(packet >= 0 && SystemClock.elapsedRealtime() < deadline)
             if (packet > 0) {
                 val count = (packet and 0xfffffL).toInt()
@@ -85,7 +86,7 @@ private suspend fun decode(clock: SessionClock, surface: Surface, bytes: ByteArr
                 while (true) {
                     val output = codec.dequeueOutputBuffer(info, 0)
                     if (output < 0) break
-                    val wait = clock.video(info.presentationTimeUs, System.nanoTime() / 1000)
+                    val wait = session.clock.video(info.presentationTimeUs, System.nanoTime() / 1000)
                     if (wait == 0L) codec.releaseOutputBuffer(output, true)
                     else codec.releaseOutputBuffer(output, System.nanoTime() + wait * 1000)
                     deadline = SystemClock.elapsedRealtime() + 1200
@@ -125,7 +126,7 @@ internal fun VideoSurface(session: DemoSession) {
                 try {
                     while (isActive && target.isValid) {
                         try {
-                            decode(session.clock, target, bytes) {
+                            decode(session, target, bytes) {
                                 failures = 0
                                 if (!visible) {
                                     visible = true

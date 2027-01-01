@@ -335,6 +335,7 @@ class VisualTest {
                     Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA, Page.VIDEO, Page.SETTINGS, Page.CONFIRM)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
                     remembered = page == Page.DATA, guarded = true, permissions = if (page == Page.SETTINGS) 3 else 0,
+                    profile = 0,
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
@@ -354,7 +355,7 @@ class VisualTest {
                     assertTrue((360..480).any { x -> (190..210).any { y -> image.getPixel(x, y) != bg } })
                 }
                 if (page == Page.CONNECT) {
-                    val approved = scene(state.copy(paired = true, permissions = 1), false, false, fonts)
+                    val approved = scene(state.copy(paired = true, permissions = 3), false, false, fonts)
                     assertTrue(approved.targets.any { it.action == START })
                     val sample = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                     approved.paint(Canvas(sample))
