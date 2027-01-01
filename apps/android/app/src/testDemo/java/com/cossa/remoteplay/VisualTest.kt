@@ -27,7 +27,12 @@ class VisualTest {
         assertFalse(s.ui.streaming)
         s.update(s.ui.copy(permissions = 1))
         s.act(START)
+        assertTrue(s.ui.canRender)
+        s.update(s.ui.copy(hostPaused = true, permissions = 0))
         assertTrue(s.ui.streaming)
+        assertFalse(s.ui.canRender)
+        s.update(s.ui.copy(hostPaused = false, permissions = 1))
+        assertTrue(s.ui.canRender)
         s.act(BACK)
         assertEquals(Page.CONFIRM, s.ui.page)
         s.act(RESUME)
@@ -303,6 +308,14 @@ class VisualTest {
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                 board.paint(Canvas(image))
                 if (page == Page.VIDEO) {
+                    val paused = scene(state.copy(hostPaused = true, paired = true), false, false, fonts)
+                    assertTrue(Words.get("hostPause", language) in paused.descriptions)
+                    val still = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
+                    paused.paint(Canvas(still))
+                    File(out, "wifi-$language-$light-PAUSE.png").outputStream().use {
+                        check(still.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                    still.recycle()
                     val bg = image.getPixel(0, 0)
                     assertTrue((360..480).any { x -> (190..210).any { y -> image.getPixel(x, y) != bg } })
                 }

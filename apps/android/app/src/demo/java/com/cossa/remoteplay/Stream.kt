@@ -45,7 +45,7 @@ internal fun Board.stream() {
     box(65, 21, 123, 30, glass, line, 5)
     if (s.network) {
         text(75, 29, "•  Wi-Fi · 720p60", 11, 1, good)
-        if (!s.firstFrame) text(w / 2, h / 2 - 8, t("firstFrame"), 16, 2, ink, w, true)
+        if (!s.firstFrame || s.hostPaused) text(w / 2, h / 2 - 8, t(if (s.hostPaused) "hostPause" else "firstFrame"), 16, 2, ink, w, true)
         return
     }
     text(75, 29, "•  DEMO · " + s.transport.uppercase(), 11, 1, good)

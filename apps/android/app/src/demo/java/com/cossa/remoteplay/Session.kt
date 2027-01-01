@@ -59,12 +59,14 @@ internal data class Ui(
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
+    val hostPaused: Boolean = false,
     val videoError: Boolean = false,
     val firstFrame: Boolean = false,
     val paired: Boolean = false,
     val authorisedPreview: android.graphics.Bitmap? = null,
     val seconds: Int = 30
 ) {
+    val canRender get() = streaming && paired && !hostPaused && permissions and 1 != 0
     val streaming get() = if (network) page == Page.VIDEO || page == Page.CONFIRM else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"

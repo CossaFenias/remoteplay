@@ -83,6 +83,7 @@ internal fun WifiEffects(session: DemoSession) {
                 val flags = if (!locked) 0 else if (session.ui.background) 3 else 1
                 val packet = withContext(Dispatchers.IO) { WifiNative.step(0, flags, empty).toInt() }
                 val result = if (packet < 0) packet else packet and 255
+                val paused = result == 2 && packet and 16384 != 0
                 val mask = if (result == 2) (packet shr 8) and 63 else 0
                 if (result == 2 && packet and 65536 != 0 && !stored) {
                     stored = withContext(Dispatchers.IO) { runCatching { tickets.remember() }.isSuccess }
@@ -96,7 +97,7 @@ internal fun WifiEffects(session: DemoSession) {
                 if (result >= 0 && now - lost < 30_000L) lost = 0
                 val seconds = if (lost == 0L) 30 else 30 - ((now - lost) / 1000).toInt()
                 val page = if (seconds <= 0) Page.ERROR else when (result) {
-                    2 -> if (session.ui.streaming && mask and 1 != 0 && !locked) session.ui.page else Page.CONNECT
+                    2 -> if (session.ui.streaming && (paused || mask and 1 != 0) && !locked) session.ui.page else Page.CONNECT
                     1 -> Page.CONNECT
                     3 -> Page.BUSY
                     4 -> Page.EXPIRED
@@ -104,6 +105,7 @@ internal fun WifiEffects(session: DemoSession) {
                 }
                 val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
+                    hostPaused = paused, firstFrame = session.ui.firstFrame && !paused && mask and 1 != 0,
                     remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
                 if (!session.ui.streaming && page != Page.CONNECT && page != Page.RETRY) break
                 delay(900)

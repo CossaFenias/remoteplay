@@ -89,6 +89,7 @@ internal object Words {
         "videoUnavailable" to listOf("Video unavailable", "Vídeo indisponível", "Vídeo indisponível"),
         "videoRecovery" to listOf("Check H.264 720p60 support, Wi-Fi and the Windows encoder.", "Verifique o suporte H.264 720p60, o Wi-Fi e o codificador do Windows.", "Verifique o suporte H.264 720p60, o Wi-Fi e o codificador do Windows."),
         "playLive" to listOf("Start stream", "Iniciar transmissão", "Iniciar transmissão"),
+        "hostPause" to listOf("Stream paused by the host", "Transmissão pausada pelo anfitrião", "Transmissão pausada pelo anfitrião"),
         "firstFrame" to listOf("Waiting for video…", "A aguardar vídeo…", "Aguardando vídeo…"),
         "stopLive" to listOf("End video and disconnect from this PC?", "Terminar o vídeo e desligar deste PC?", "Encerrar o vídeo e desconectar deste PC?"),
         "start" to listOf("Start sample stream", "Iniciar demonstração", "Iniciar demonstração"),

@@ -328,7 +328,11 @@ impl Host {
         if binding.is_some() == enabled {
             return Ok(());
         }
-        let next = if enabled { Some(listen(self.addr)?) } else { None };
+        let next = if enabled {
+            Some(listen(self.addr)?)
+        } else {
+            None
+        };
         let mut g = self.gate.lock().unwrap();
         g.online = enabled;
         g.renew(Instant::now());
@@ -479,7 +483,10 @@ mod tests {
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
         let id = host.view().0;
-        let pause = Restrictions { paused: true, ..Default::default() };
+        let pause = Restrictions {
+            paused: true,
+            ..Default::default()
+        };
         assert!(!host.restrict(id - 1, pause));
         assert!(host.restrict(id, pause));
         assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 127, 64);
@@ -489,7 +496,14 @@ mod tests {
         assert!(host.restrict(id, Restrictions::default()));
         assert!(!host.allows(id, access::Resource::Image));
         host.lock(false);
-        assert!(host.restrict(id, Restrictions { paused: false, muted: true, input_locked: true }));
+        assert!(host.restrict(
+            id,
+            Restrictions {
+                paused: false,
+                muted: true,
+                input_locked: true
+            }
+        ));
         assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 63, 1);
         assert!(host.restrict(id, Restrictions::default()));
         let _first = c.video().unwrap();

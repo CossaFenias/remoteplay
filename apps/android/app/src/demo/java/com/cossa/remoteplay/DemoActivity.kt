@@ -126,7 +126,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
     val density = LocalDensity.current
     val video = state.page == Page.VIDEO
     Box(Modifier.fillMaxSize().background(Color(if (state.light) 0xffedf3fb else 0xff10131a))) {
-        if (state.network && state.streaming && state.paired && state.permissions and 1 != 0) VideoSurface(session)
+        if (state.network && state.canRender) VideoSurface(session)
         if (video && !state.network) Canvas(Modifier.fillMaxSize()) {
             drawContext.canvas.nativeCanvas.landscape(0, 0, size.width.toInt(), size.height.toInt())
         }
