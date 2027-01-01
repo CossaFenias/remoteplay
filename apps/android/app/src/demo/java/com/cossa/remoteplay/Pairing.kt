@@ -112,7 +112,8 @@ internal fun Board.pairing() {
     val main = Area(294, 76, 522, 261)
     section(main, 413) {
         box(main)
-        if (s.network && p != Page.CAMERA && p != Page.PIN) {
+        val usbStatus = s.usb && !s.videoError && p in listOf(Page.CONNECT, Page.ERROR, Page.EXPIRED)
+        if (s.network && !usbStatus && p != Page.CAMERA && p != Page.PIN) {
             when (p) {
                 Page.HOSTS -> {
                     if (s.machines.isEmpty()) text(320, 120, t("none"), 16, 1)
@@ -213,15 +214,26 @@ internal fun Board.pairing() {
                 }
             }
             Page.CONNECT -> {
-                cap(309, 92, t("progress"), link)
-                text(309, 110, "ATLAS-PC  →  Pixel 8", 21, 3)
+                cap(309, 92, t(if (s.network && s.paired) "paired" else "progress"), link)
+                text(309, 110, if (s.network) "Windows  →  Android" else "ATLAS-PC  →  Pixel 8", 21, 3)
                 text(309, 145, if (s.usb) "USB / ADB" else "Wi-Fi QR", 13, 0, sub)
                 text(546, 145, s.quality, 13, 0, sub)
                 box(309, 172, 492, 4, line, 0)
-                box(309, 172, 302, 4, link, 0)
-                button(309, 192, 312, t("start"), START, primary, icon = "next")
-                button(634, 192, 167, t("cancel"), HOME)
+                box(309, 172, if (!s.network) 302 else if (s.paired) 492 else 246, 4, link, 0)
+                if (!s.network || (s.paired && s.permissions and 1 != 0)) {
+                    button(309, 192, 312, t(if (s.network) "playLive" else "start"), START, primary, icon = "next")
+                } else {
+                    text(309, 207, t(if (s.hostPaused) "hostPause" else if (s.paired) "suspended" else "usbWait"), 13, 1, sub, 306)
+                }
+                button(634, 192, 167, t(if (s.network && s.paired) "disconnect" else "cancel"), HOME)
                 rule(309, 252, 492)
+                if (s.network) {
+                    cap(309, 265, t("local"), link)
+                    val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }
+                        .joinToString(" · ") { t(if (it == 1) "pcMix" else "right$it") }
+                    text(309, 288, rights, 12, 1, sub, 484)
+                    return@section
+                }
                 cap(309, 265, t("other"))
                 button(309, 285, 170, t("auth"), ERROR, 0)
                 button(480, 285, 146, t("busy"), BUSY, 0)

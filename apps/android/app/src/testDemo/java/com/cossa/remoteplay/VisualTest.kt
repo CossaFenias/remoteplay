@@ -388,10 +388,12 @@ class VisualTest {
                     assertTrue(board.descriptions.none { "624981" in it })
                     for ((name, screen) in listOf(
                         "USB" to state.copy(page = Page.CONNECT),
+                        "USBREADY" to state.copy(page = Page.CONNECT, paired = true, permissions = 3),
                         "BADPIN" to state.copy(page = Page.ERROR),
                         "OFFER" to state.copy(page = Page.VIDEO, usb = false, cablePrompt = true)
                     )) {
                         val variant = scene(screen, false, false, fonts)
+                        assertEquals(name == "USBREADY", variant.targets.any { it.action == START })
                         val bitmap = Bitmap.createBitmap(variant.w, variant.h, Bitmap.Config.ARGB_8888)
                         variant.paint(Canvas(bitmap))
                         File(out, "wifi-$language-$light-$name.png").outputStream().use {
