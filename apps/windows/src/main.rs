@@ -18,7 +18,6 @@ fn main() {
             eprintln!("{error}");
             std::process::exit(1);
         }
-        return;
     }
     #[cfg(not(feature = "visual-demo"))]
     println!("{PRODUCT} Server {VERSION}");

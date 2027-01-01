@@ -179,7 +179,14 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_advanced(true);
             capture(&format!("wifi-{locale}-{light}-video"));
             ui.set_advanced(false);
-            for page in ["preferences", "close", "session", "diagnostics", "end", "quit"] {
+            for page in [
+                "preferences",
+                "close",
+                "session",
+                "diagnostics",
+                "end",
+                "quit",
+            ] {
                 ui.set_panel(page.into());
                 capture(&format!("wifi-{locale}-{light}-{page}"));
             }
@@ -195,6 +202,30 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_manage(false);
         }
     }
+    // Exercise the actual network title bar and the CLI policy without binding a LAN.
+    let host=remoteplay_pairing::Host::protected(std::net::Ipv4Addr::UNSPECIFIED,&[],|_|true)?;
+    let media=super::video::State::default();
+    let (tx,_rx)=std::sync::mpsc::sync_channel(8);
+    let actions=Rc::new(std::cell::RefCell::new(Vec::new()));
+    let events=actions.clone();
+    ui.on_act(move |event| events.borrow_mut().push(event.to_string()));
+    ui.set_page("paired".into());
+    ui.set_live(true);
+    capture("check-host");
+    tap(287,29,"paired");
+    tap(327,26,"paired");
+    tap(166,310,"paired");
+    assert_eq!(*actions.borrow(),["minimize","close","toggle-pause"]);
+    let dispatch=|cmd| super::desktop::action(&ui,&host,&media,&tx,0,cmd);
+    assert!(dispatch("close"));
+    assert_eq!(ui.get_panel().as_str(),"close");
+    assert!(dispatch("done"));
+    assert!(dispatch("toggle-pause"));
+    assert!(ui.get_action_error());
+    assert_eq!(super::engine::execute(&host,&media,&tx,0,"pause").0,4);
+    assert_eq!(super::engine::execute(&host,&media,&tx,0,"server stop").0,0);
+    assert!(dispatch("server"));
+    assert!(!host.status().0);
     ui.hide()?;
     Ok(())
 }

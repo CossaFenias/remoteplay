@@ -30,7 +30,14 @@ pub(super) fn run(
     view.lock().unwrap().conflict = !shortcut.bind(prefs.emergency);
     let mut session: Option<(u64, Instant, u32, u64)> = None;
     let mut reason = Event::Ended;
+    let mut retry=Instant::now();
     loop {
+        if host.address().is_unspecified() && Instant::now()>=retry{
+            retry=Instant::now()+Duration::from_secs(3);
+            if let Some(ip)=super::shell::address().and_then(|s|s.parse().ok()){
+                let _=host.attach_lan(ip);
+            }
+        }
         if shortcut.check(&host) && session.is_some() {
             reason = Event::Emergency;
         }

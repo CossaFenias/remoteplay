@@ -253,6 +253,9 @@ impl Gate {
 }
 
 fn listen(addr: SocketAddrV4) -> Result<(TcpListener, UdpSocket)> {
+    if !local(*addr.ip()) {
+        return Err("LAN address required".into());
+    }
     let tcp = TcpListener::bind(addr)?;
     tcp.set_nonblocking(true)?;
     let udp = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 47998))?;
@@ -263,26 +266,28 @@ fn listen(addr: SocketAddrV4) -> Result<(TcpListener, UdpSocket)> {
 /// Windows approval handle. Network workers exit on drop.
 pub struct Host {
     gate: Arc<Mutex<Gate>>,
-    addr: SocketAddrV4,
+    addr: Mutex<SocketAddrV4>,
     key: Vec<u8>,
     sockets: Arc<Mutex<Option<(TcpListener, UdpSocket)>>>,
 }
 impl Host {
     /// Bind only on the selected LAN address. UDP accepts discovery broadcasts.
     pub fn start(ip: Ipv4Addr) -> Result<Self> {
+        if !local(ip) {
+            return Err("LAN address required".into());
+        }
         let keys = builder().generate_keypair()?;
         Self::bind(ip, keys.private, keys.public, Registry::empty())
     }
     fn bind(ip: Ipv4Addr, private: Vec<u8>, public: Vec<u8>, registry: Registry) -> Result<Self> {
-        if !local(ip) {
-            return Err("LAN address required".into());
-        }
         let addr = SocketAddrV4::new(ip, 47984);
-        let sockets = Arc::new(Mutex::new(Some(listen(addr)?)));
+        let initial = if ip.is_unspecified() { None } else { Some(listen(addr)?) };
+        let sockets = Arc::new(Mutex::new(initial));
         let network = sockets.clone();
         let gate = Arc::new(Mutex::new(Gate::new(Instant::now())));
         let weak = Arc::downgrade(&gate);
         gate.lock().unwrap().registry = registry;
+        gate.lock().unwrap().online = !ip.is_unspecified();
         std::thread::spawn(move || {
             while let Some(shared) = weak.upgrade() {
                 let binding = network.lock().unwrap();
@@ -299,6 +304,7 @@ impl Host {
                     && local(source)
                 {
                     let busy = shared.lock().unwrap().lease.is_some();
+                    let ip=tcp.local_addr().expect("bound listener").ip();
                     let reply = format!("RP1/{ip}/{}/RemotePlay-PC", u8::from(busy));
                     let _ = udp.send_to(reply.as_bytes(), peer);
                 }
@@ -316,10 +322,29 @@ impl Host {
         });
         Ok(Self {
             gate,
-            addr,
+            addr:Mutex::new(addr),
             key: public,
             sockets,
         })
+    }
+
+    /// Address selected for this instance. An unspecified address has no sockets.
+    pub fn address(&self) -> Ipv4Addr {
+        *self.addr.lock().unwrap().ip()
+    }
+
+    /// Retry first startup after the system obtains a private address.
+    pub fn attach_lan(&self, ip: Ipv4Addr) -> Result<()> {
+        let mut binding=self.sockets.lock().unwrap();
+        let mut addr=self.addr.lock().unwrap();
+        if !addr.ip().is_unspecified() || binding.is_some() {return Err("already configured".into())}
+        let target=SocketAddrV4::new(ip,47984);
+        *binding=Some(listen(target)?);
+        *addr=target;
+        let mut g=self.gate.lock().unwrap();
+        g.online=true;
+        g.renew(Instant::now());
+        Ok(())
     }
 
     /// Stop admission and release both ports, or bind them before advertising.
@@ -329,7 +354,7 @@ impl Host {
             return Ok(());
         }
         let next = if enabled {
-            Some(listen(self.addr)?)
+            Some(listen(*self.addr.lock().unwrap())?)
         } else {
             None
         };
@@ -390,7 +415,7 @@ impl Host {
     /// Monochrome QR including a four-module quiet zone.
     pub fn qr(&self) -> (usize, Vec<u8>) {
         use std::fmt::Write;
-        let mut text = format!("RP1/{}/", self.addr);
+        let mut text = format!("RP1/{}/", *self.addr.lock().unwrap());
         let invite = self.gate.lock().unwrap().invite;
         for b in self.key.iter().chain(&invite) {
             write!(text, "{b:02X}").unwrap();
@@ -442,6 +467,11 @@ mod tests {
     use super::*;
     #[test]
     fn offline() {
+        let standby=Host::protected(Ipv4Addr::UNSPECIFIED,&[],|_|true).unwrap();
+        assert!(!standby.status().0);
+        assert!(standby.listen(true).is_err());
+        assert!(standby.attach_lan(Ipv4Addr::UNSPECIFIED).is_err());
+        assert!(standby.attach_lan(Ipv4Addr::new(8,8,8,8)).is_err());
         static VAULT: Mutex<Vec<u8>> = Mutex::new(vec![]);
         let host = Host::protected(Ipv4Addr::LOCALHOST, &[], |data| {
             *VAULT.lock().unwrap() = data.to_vec();
@@ -562,7 +592,7 @@ mod tests {
         assert!(!host.allows(id, Image));
         host.listen(false).unwrap();
         assert!(!host.status().0);
-        assert!(TcpStream::connect(host.addr).is_err());
+        assert!(TcpStream::connect(*host.addr.lock().unwrap()).is_err());
         host.listen(true).unwrap();
         assert_eq!(discover(), "RP1/127.0.0.1/0/RemotePlay-PC");
     }

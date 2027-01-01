@@ -173,7 +173,7 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         let ip = if std::env::args().nth(1).as_deref() == Some("--wifi") {
             std::env::args().nth(2).ok_or("Missing LAN address")?
         } else {
-            shell::address().ok_or("No private network")?
+            shell::address().unwrap_or_else(||"0.0.0.0".into())
         };
         return wifi(&ui, &ip, native);
     }
@@ -186,6 +186,30 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     });
     ui.run()?;
     Ok(())
+}
+
+// Dropped on success, platform error and UI unwind. Signal cancellation before
+// joining either worker. A panic on the GUI thread must never leave a live lease.
+struct Shutdown(std::sync::Arc<remoteplay_pairing::Host>,std::sync::Arc<video::State>);
+impl Drop for Shutdown{
+    fn drop(&mut self){
+        self.1.stop.store(true,std::sync::atomic::Ordering::Release);
+        let _=self.0.listen(false);
+    }
+}
+
+#[test]
+fn fatal_ui_cleanup(){
+    let host=std::sync::Arc::new(remoteplay_pairing::Host::protected(std::net::Ipv4Addr::UNSPECIFIED,&[],|_| true).unwrap());
+    let media=std::sync::Arc::new(video::State::default());
+    let guard=Shutdown(host.clone(),media.clone());
+    let failure=std::panic::catch_unwind(move||{
+        let _shutdown=guard;
+        panic!("simulated fatal UI error");
+    });
+    assert!(failure.is_err());
+    assert!(media.stop.load(std::sync::atomic::Ordering::Acquire));
+    assert!(!host.status().0);
 }
 
 fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::error::Error>> {
@@ -329,7 +353,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     });
     let weak = ui.as_weak();
     let timer = Timer::default();
-    let shutdown_host = host.clone();
+    let shutdown = Shutdown(host.clone(),media.clone());
     let mut started = std::time::Instant::now();
     timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {
@@ -393,7 +417,8 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             if changed && peer.is_some() && !active {
                 desktop::open(&ui)
             }
-            if changed && peer.is_none() {
+            if changed && peer.is_none() && host.status().0 {
+                ui.set_address(host.address().to_string().into());
                 let (n, y) = host.qr();
                 let mut rgb = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(n as u32, n as u32);
                 for (p, c) in rgb.make_mut_bytes().chunks_exact_mut(3).zip(y) {
@@ -428,8 +453,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
         }
     });
     let result = slint::run_event_loop_until_quit();
-    let _ = shutdown_host.listen(false);
-    media.stop.store(true, std::sync::atomic::Ordering::Release);
+    drop(shutdown);
     let _ = encoder.join();
     drop(timer);
     ui.on_act(|_| {});
