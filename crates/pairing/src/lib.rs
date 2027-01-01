@@ -161,6 +161,7 @@ pub struct Restrictions {
 struct Gate {
     limits: Restrictions,
     online: bool,
+    waiting: bool,
     rtt_ms: Option<u32>,
     registry: Registry,
     locked: bool,
@@ -176,6 +177,7 @@ impl Gate {
         Self {
             limits: Restrictions::default(),
             online: true,
+            waiting: false,
             rtt_ms: None,
             invite: random(),
             born: now,
@@ -292,6 +294,7 @@ impl Host {
         let weak = Arc::downgrade(&gate);
         gate.lock().unwrap().registry = registry;
         gate.lock().unwrap().online = !ip.is_unspecified();
+        gate.lock().unwrap().waiting = ip.is_unspecified();
         std::thread::spawn(move || {
             while let Some(shared) = weak.upgrade() {
                 let binding = network.lock().unwrap();
@@ -337,6 +340,11 @@ impl Host {
         *self.addr.lock().unwrap().ip()
     }
 
+    /// Automatic startup is enabled but no private address is bound yet.
+    pub fn waiting(&self) -> bool {
+        self.gate.lock().unwrap().waiting
+    }
+
     /// Retry first startup after the system obtains a private address.
     pub fn attach_lan(&self, ip: Ipv4Addr) -> Result<()> {
         let mut binding = self.sockets.lock().unwrap();
@@ -344,10 +352,14 @@ impl Host {
         if !addr.ip().is_unspecified() || binding.is_some() {
             return Err("already configured".into());
         }
+        let mut g = self.gate.lock().unwrap();
+        if !g.waiting {
+            return Err("server stopped".into());
+        }
         let target = SocketAddrV4::new(ip, 47984);
         *binding = Some(listen(target)?);
         *addr = target;
-        let mut g = self.gate.lock().unwrap();
+        g.waiting = false;
         g.online = true;
         g.renew(Instant::now());
         Ok(())
@@ -356,6 +368,10 @@ impl Host {
     /// Stop admission and release both ports, or bind them before advertising.
     pub fn listen(&self, enabled: bool) -> Result<()> {
         let mut binding = self.sockets.lock().unwrap();
+        if self.address().is_unspecified() {
+            self.gate.lock().unwrap().waiting = enabled;
+            return Ok(());
+        }
         if binding.is_some() == enabled {
             return Ok(());
         }
@@ -475,7 +491,12 @@ mod tests {
     fn offline() {
         let standby = Host::protected(Ipv4Addr::UNSPECIFIED, &[], |_| true).unwrap();
         assert!(!standby.status().0);
-        assert!(standby.listen(true).is_err());
+        assert!(standby.waiting());
+        standby.listen(false).unwrap();
+        assert!(!standby.waiting());
+        assert!(standby.attach_lan(Ipv4Addr::LOCALHOST).is_err());
+        standby.listen(true).unwrap();
+        assert!(standby.waiting());
         assert!(standby.attach_lan(Ipv4Addr::UNSPECIFIED).is_err());
         assert!(standby.attach_lan(Ipv4Addr::new(8, 8, 8, 8)).is_err());
         static VAULT: Mutex<Vec<u8>> = Mutex::new(vec![]);

@@ -92,7 +92,7 @@ pub(super) fn action(
             ui.set_action_error(!ok);
             ui.set_startup(shell::startup(None));
         }
-        "server" => apply(if ui.get_online() {
+        "server" => apply(if ui.get_online() || ui.get_waiting_lan() {
             "server stop"
         } else {
             "server start"
@@ -164,6 +164,7 @@ impl Desktop {
     ) {
         let (online, locked, limits, rtt) = host.status();
         ui.set_online(online);
+        ui.set_waiting_lan(host.waiting());
         ui.set_locked(locked);
         ui.set_paused(limits.paused);
         ui.set_muted(limits.muted);

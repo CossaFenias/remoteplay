@@ -32,7 +32,7 @@ pub(super) fn run(
     let mut reason = Event::Ended;
     let mut retry = Instant::now();
     loop {
-        if host.address().is_unspecified() && Instant::now() >= retry {
+        if host.waiting() && Instant::now() >= retry {
             retry = Instant::now() + Duration::from_secs(3);
             if let Some(ip) = super::shell::address().and_then(|s| s.parse().ok()) {
                 let _ = host.attach_lan(ip);

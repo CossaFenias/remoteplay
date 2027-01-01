@@ -35,9 +35,10 @@ export component Server inherits Window {
     in-out property <string> latency: "—";
     in-out property <string> panel;
     always-on-top: root.pinned;
-    private property <string> server-command: online ? Words.stop-server : Words.start-server;
+    private property <string> server-command: online || waiting-lan ? Words.stop-server : Words.start-server;
     private property <string> pause-command: paused ? Words.resume : Words.pause;
-    private property <string> host-status: !online ? Words.stopped-status :
+    in-out property <bool> waiting-lan;
+    private property <string> host-status: waiting-lan ? Words.waiting-lan : !online ? Words.stopped-status :
         locked ? Words.locked-label : health == 4 ? Words.host-error :
         paused ? Words.paused : load == 1 ? Words.cpu-limit : load == 2 ? Words.net-limit :
         page == "request" ? Words.req-label : video-status > 0 ? Words.sending + " · Wi-Fi" :
@@ -255,9 +256,9 @@ export component Server inherits Window {
 
         if root.page == "expired" || root.page == "stopped": Rectangle {
             private property <bool> stopped: root.page == "stopped";
-            Label { x: 16px; y: parent.stopped ? 118px : 113px; height: 34px; font-size: parent.stopped ? 27px : 25px; font-weight: 700; text: parent.stopped ? Words.stopped : Words.expired; }
-            Note { x: 16px; y: parent.stopped ? 164px : 156px; width: root.span; height: 38px; font-size: 14px; text: root.network ? Words.stop-info : parent.stopped ? Words.stopped-help : Words.expiry-help; }
-            Action { x: 14px; y: (parent.stopped ? 242px : 229px) + root.extra / 3; width: root.span; height: parent.stopped ? 42px : 40px; primary: true; caption: root.network ? Words.start-server : parent.stopped ? Words.launch : Words.renew; activate => { root.act(root.network ? "server" : "renew"); } }
+            Label { x: 16px; y: parent.stopped ? 118px : 113px; height: 34px; font-size: root.waiting-lan ? 20px : parent.stopped ? 27px : 25px; font-weight: 700; text: root.waiting-lan ? Words.waiting-lan : parent.stopped ? Words.stopped : Words.expired; }
+            Note { x: 16px; y: parent.stopped ? 164px : 156px; width: root.span; height: 38px; font-size: 14px; text: root.waiting-lan ? Words.local : root.network ? Words.stop-info : parent.stopped ? Words.stopped-help : Words.expiry-help; }
+            Action { x: 14px; y: (parent.stopped ? 242px : 229px) + root.extra / 3; width: root.span; height: parent.stopped ? 42px : 40px; primary: true; caption: root.network ? root.server-command : parent.stopped ? Words.launch : Words.renew; activate => { root.act(root.network ? "server" : "renew"); } }
         }
 
         if root.page == "tray": Rectangle {
@@ -342,7 +343,7 @@ export component Server inherits Window {
                 Label { x: 16px; y: 7px; height: 28px; font-size: 20px; font-weight: 700; text: parent.diag ? Words.diagnostics : Words.controls; }
                 Action { x: parent.width - 102px; y: 3px; width: 88px; height: 32px; caption: Words.done; activate => { root.act("done"); } }
                 if root.panel == "session": Rectangle {
-                    Setting { x: 14px; y: 50px; width: root.span; title: Words.grant1; value: root.muted ? Words.off : Words.on; command: Words.mute; change => { root.act("mute"); } }
+                    Setting { x: 14px; y: 50px; width: root.span; title: Words.audio-permission; value: root.muted ? Words.off : Words.on; command: Words.change; change => { root.act("mute"); } }
                     Setting { x: 14px; y: 104px; width: root.span; title: Words.blocked-label; value: root.blocked ? Words.on : Words.off; command: Words.change; change => { root.act("input"); } }
                     Setting { x: 14px; y: 158px; width: root.span; title: Words.grant5; value: root.load == 0 ? "Performance · 720p60" : "720p30"; command: Words.change; change => { root.act("advanced"); } }
                     Action { x: 14px; y: 219px; width: root.span; height: 38px; primary: true; caption: root.source-mode == 0 ? Words.share-primary : Words.pattern; activate => { root.act("share"); } }
@@ -363,6 +364,10 @@ export component Server inherits Window {
                     }
                     Action { x: 14px; y: 323px; width: root.span; height: 38px; enabled: root.live; caption: Words.advanced; activate => { root.act("advanced"); } }
                 }
+            }
+            if root.panel == "close" || root.panel == "quit" || root.panel == "end": Rectangle {
+                Label { x: 17px; y: 12px; height: 31px; font-size: 22px; font-weight: 700; text: root.live ? "Android · Wi-Fi" : root.online ? Words.waiting : Words.stopped; }
+                Note { x: 17px; y: 48px; text: root.host-status; }
             }
             if root.panel == "close" || root.panel == "quit" || root.panel == "end": Card {
                 x: 14px; y: 98px + root.extra / 2; width: root.span; height: 198px;
