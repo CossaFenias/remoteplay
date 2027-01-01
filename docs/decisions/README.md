@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q18–23, Q214–216 | [M4.1 system audio and playout](M4.1.md) | Independent permissions and transport, stereo Opus and bounded adaptive buffering. |
 | Q86–109, Q200–203, Q278 | [M3.2 user-session server](M3.2.md) | Default to live operation, keep tray startup opt-in and restrict local commands to the logon session. |
 | Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |
 | Q204–205 | Android-specific lifecycle and preferences stay in Kotlin | Keep shared protocol, session rules and logical input in Rust. |

@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**Áudio M4.1** — As variantes Wi-Fi internas permitem transmitir todo o áudio da saída predefinida do Windows, mesmo com o padrão de vídeo. O Android regula o volume local. A reprodução no PC em simultâneo é opcional. Consulta as [instruções e limitações](docs/COMPILACAO.md) antes do ensaio físico.
+
 [![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
 
 Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.

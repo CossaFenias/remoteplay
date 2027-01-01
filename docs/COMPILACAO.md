@@ -4,6 +4,17 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M4.1 por Wi-Fi
+
+Escolhe os pacotes internos do [relatório da M4.1](testing/0.1.0-dev.md). Descarrega apenas o ZIP Windows e o APK da ABI necessária. O ZIP inclui a licença do Opus. A aplicação não precisa de instalar codecs no PC.
+
+1. Antes de autorizar, fecha aplicações com som privado. A permissão abrange **todo o som da saída predefinida do PC**, incluindo notificações, mesmo com o padrão de vídeo. Confirma o volume e o estado de silêncio iniciais. Segue o emparelhamento abaixo e inicia a transmissão.
+2. No PC abre **Controlos**. Testa a saída Android e depois Android + PC. Na CLI usa `audio android` e `audio both`. Com `audio mute` suspende a transmissão do som e com `audio unmute` retira a restrição temporária. Confirma a permissão do dispositivo. Em `status`, o campo `audio` indica 0 em repouso, 1 com captura aberta ou 2 durante falha de abertura. A captura aberta por si só não comprova que o som chegou.
+3. No Android abre a engrenagem. Toca em Volume para mudar o ganho local em passos de 10%. Confirma que o volume do PC fica igual. Testa altifalante e auscultadores. Com o áudio em segundo plano desactivado, usa Home e bloqueia o ecrã. Repete com a opção activa e confirma a reprodução e a notificação onde o sistema a permita.
+4. Faz uma chamada durante a sessão. Verifica a interrupção de som e imagem e a remoção das permissões remotas. Pausa também no PC antes de desligar a chamada. A reprodução só deve voltar após retoma autorizada. Repete com revogação de áudio e bloqueio do PC.
+5. Troca a saída predefinida do Windows durante a transmissão. Verifica se o som acompanha a mudança, se a saída anterior recupera o estado inicial e se o vídeo continua. Testa a saída inicialmente silenciada e alterações manuais. Num ambiente isolado, termina apenas o processo principal e confirma o restauro pelo auxiliar. Se o controlador também silenciar a captura, testa Android + PC e regista o dispositivo. Se necessário, repõe manualmente o silêncio no Windows.
+6. Para medir sincronização, usa uma fonte de teste autorizada com flash e impulso simultâneos. Regista os dois sinais no Android com um único gravador externo, mede a separação temporal por evento e indica resolução, número de amostras, mediana e p95. Compara em rede estável e com variação de atraso. A indicação A/V nas definições estima a diferença antes da correcção de vídeo. Um valor positivo significa que a imagem está adiantada. Não inclui toda a latência física.
+
 ## Verificar M3.2 no Windows
 
 Escolhe os artefactos internos do [relatório AT-M3.2](testing/0.1.0-dev.md). O servidor com interface continua no ZIP `windows-visual-demo`. A sonda `windows-x64-probe` só verifica a identidade da aplicação. O cliente é `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a` consoante a ABI. Mantém a firewall ativa. Não publiques imagens de QR, credenciais, endereços ou conteúdo do monitor.
@@ -34,7 +45,8 @@ Abre o terminal na pasta do servidor. Em PowerShell, usa o canal de saída para 
 | `approve G`, `deny G` | Usa o número de geração de `status` apenas depois de confirmar a origem do pedido. A aprovação no terminal só vale para a sessão atual. |
 | `pause`, `resume`, `disconnect` | Pausar, retomar ou terminar a sessão. |
 | `source pattern`, `source primary`, `profile 720p60`, `bitrate 8`, `bitrate 12` | Escolher origem, confirmar o perfil disponível ou pedir 8 ou 12 Mb/s. |
-| `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. A M3.2 ainda não envia áudio ou comandos de jogo. |
+| `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. A transmissão do áudio começa na M4.1. Os comandos de jogo ficam para uma etapa posterior. |
+| `audio android`, `audio both` | Desde a M4.1, pedir reprodução apenas no Android ou também no PC durante a sessão actual. |
 | `device N toggle R`, `device N revoke` | Usa o índice atual a partir de 1. Os valores de R são `image`, `audio`, `gamepad`, `desktop`, `source`, `quality` e `auto`. Confirma o resultado com `devices` antes de repetir. |
 
 O código 0 indica aceitação. A mensagem `Queued` significa que o pedido ainda aguarda processamento. O código 1 indica falha no arranque, 2 sintaxe inválida, 3 instância indisponível, 4 estado incompatível e 5 falha da operação. Verifica a máscara em `devices` pelos seis primeiros recursos da tabela, do bit 0 ao 5. O RTT inclui processamento do cliente. A transmissão real exige confirmação no equipamento.

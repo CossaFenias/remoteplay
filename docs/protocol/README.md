@@ -18,6 +18,12 @@ Each H.264 or HEVC mask uses bits 0–4 for 720p30, 720p60, 1080p30, 1080p60 and
 
 One [session owner](../../crates/core/src/session.rs) serialises reservation, approval, negotiation and shutdown. The adapter must cancel on denial or expiry, stop workers and drop sockets and queued inputs. Use fresh session IDs. [Transport](../../crates/transport/src/lib.rs) assigns separate socket owners to control, priority and media. Keep blocking calls off UI threads. A multiplexed writer can stage eight video payloads and one newest input snapshot. Input wins at the next record boundary. Already written TCP bytes cannot be overtaken.
 
+## M4.1 Wi-Fi audio attachment
+
+Use the authenticated media request type 4 with profile byte 35 set to 2 for audio or 1 for AVC. Issue separate ephemeral UDP sockets and keys. The authenticated heartbeat uses byte 34 for video subscription and byte 35 for audio subscription. Removing either subscription cancels only its sender. Check lease, peer, generation and effective permission bit 1 for audio. Pause or host lock drops both attachments. Mobile interruption masks out all resources. Opted-in background use requests only bit 1.
+
+Each audio lane record carries generation 1, a zero key flag, a big-endian u64 timestamp in microseconds and one complete 10 ms Opus packet. Limit Opus payloads to 400 bytes. The current 128 kbit/s encoder emits 160 bytes. Both senders use the same host generation origin including after a surface replacement. JNI copies only a complete unit and packs timestamp and length as for video. Operations -7, -8 and -9 attach, read and detach audio respectively. Use matching internal builds. Earlier profiles have no Opus subscription.
+
 ## Channel plan
 
 ### M3.2 temporary host restrictions
