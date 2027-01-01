@@ -4,13 +4,15 @@
 
 Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
+**Vídeo M3.1** — O [ensaio por Wi-Fi](docs/COMPILACAO.md) começa com um contador animado. No Windows, seleciona **Partilhar monitor principal** para enviar o ecrã. O perfil solicitado é H.264 a 720p60. A [validação física](docs/testing/0.1.0-dev.md) está pendente. A demonstração sem argumentos continua simulada.
+
 **Confiança e dados locais M2.3** — O modo Wi-Fi permite guardar um Android com aprovação explícita, definir seis permissões, escolher a política de retoma e revogar o acesso. Usa as [instruções da M2.3](docs/COMPILACAO.md) e instala as duas pontas desta etapa. Os testes usam dados sintéticos. Consulta o [relatório](docs/testing/0.1.0-dev.md) para os limites da validação.
 
-**Wi-Fi M2.2** — A [variante de teste](docs/COMPILACAO.md) permite descobrir PCs, ler o QR e confirmar o acesso no Windows. O modo Wi-Fi valida a ligação sem transmitir o ecrã. As demonstrações anteriores continuam separadas. Consulta o [estado dos testes](docs/testing/0.1.0-dev.md).
+**Wi-Fi M2.2** — A [variante de teste](docs/COMPILACAO.md) permite descobrir PCs, ler o QR e confirmar o acesso no Windows. Na M2.2, o modo Wi-Fi validava a ligação sem transmitir o ecrã. As demonstrações anteriores continuam separadas. Consulta o [estado dos testes](docs/testing/0.1.0-dev.md).
 
-**Transporte M2.1** — O [núcleo Rust](docs/protocol/README.md) já troca mensagens de controlo, áudio, vídeo e comandos sintéticos em sockets locais. O [teste no Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) usa duas pontas no mesmo runner. As demonstrações Windows e Android continuam independentes. O primeiro vídeo real está previsto para a M3.1.
+**Transporte M2.1** — O [núcleo Rust](docs/protocol/README.md) já troca mensagens de controlo, áudio, vídeo e comandos sintéticos em sockets locais. O [teste no Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) usa duas pontas no mesmo runner. As demonstrações Windows e Android continuam independentes.
 
-**Ponte Android** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação. A transmissão real continua por implementar.
+**Ponte Android** — M0.2 da versão `0.1.0-dev` com [build aprovado](https://github.com/CossaFenias/remoteplay/actions/runs/52784223719) e 2 000 ciclos no Galaxy A03 Core (ARMv7, Android 11). Falta validar em Android 5.0 nas duas ABIs. A [ponte Android](docs/decisions/M0.2.md) liga Kotlin ao núcleo Rust e permite testar a criação e a libertação de buffers. Os APKs de desenvolvimento são separados por ABI e o teste físico usa instrumentação.
 
 **Demonstração Android M1.2** — A variante interna de [RemotePlay-RS Client](https://github.com/CossaFenias/remoteplay/actions/runs/52840294501) tem instalação independente. Escolhe `android-visual-armeabi-v7a` para o Galaxy A03 Core testado ou `android-visual-arm64-v8a` num Android ARM64 compatível. Segue o [guia de instalação](docs/COMPILACAO.md) e consulta as [29 comparações com o Figma](docs/testing/M1.2.md). O tutorial pode ser ignorado. Toca no logótipo para configurar a demonstração. As ligações e a sessão são simuladas.
 

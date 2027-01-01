@@ -4,7 +4,7 @@
 |---|---|---|
 | Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |
 | Q204–205 | Android-specific lifecycle and preferences stay in Kotlin | Keep shared protocol, session rules and logical input in Rust. |
-| Q209–213 | Windows Graphics Capture and DXGI with automatic and manual selection | Validate backend/source compatibility and report unavailable choices. |
+| Q209–213 | [M3.1 capture, encoding and playback](M3.1.md) | Validate backend/source compatibility and report unavailable choices. |
 | Q69–84, Q223–227 | [M2.3 trust and local data](M2.3.md) | Keep credential material outside portable settings and export. |
 | Q50–54, Q62–67 | [M2.2 offline Wi-Fi pairing](M2.2.md) | QR-pinned server, explicit approval and volatile session only. |
 | Q217–222 | [M2.1](M2.1.md) TCP control, UDP media on Wi-Fi, TCP-compatible USB path | Preserve input priority and measure differences between transports. |

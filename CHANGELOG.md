@@ -4,6 +4,8 @@
 
 ### Added
 
+- M3.1 internal Wi-Fi AVC at a 720p60 target, an animated signal, explicit primary monitor sharing via WGC or DXGI, D3D11 scaling, Media Foundation options, encrypted UDP fragments and Android MediaCodec playback.
+
 - M2.3 explicit trust, per-device resource controls, Windows Credential Manager and Android Keystore adapters, emergency shortcut, TOML/JSON interchange and local SQLite migration tests.
 
 - M2.2 offline discovery, QR-only admission, Windows approval, single-client recovery probes and separate Wi-Fi Android test packages.

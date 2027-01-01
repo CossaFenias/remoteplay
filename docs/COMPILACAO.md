@@ -4,6 +4,15 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M3.1 por Wi-Fi
+
+1. Usa apenas o build conjunto indicado no [relatório AT-M3.1](testing/0.1.0-dev.md). Escolhe `windows-visual-demo` e `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a`. Verifica o SHA e a assinatura. Preserva os dados existentes em caso de conflito de assinatura.
+2. Numa rede privada, segue o arranque `--wifi` e o emparelhamento QR da M2.2. A transmissão usa portas UDP dinâmicas além das portas de admissão e descoberta. Confirma o pedido e a permissão de imagem. Mantém o monitor privado até escolheres partilhá-lo.
+3. Toca em **Iniciar transmissão**. Confirma o primeiro quadro, a barra em movimento e o contador crescente. Verifica a orientação, as barras laterais e a opção de continuar após Voltar. Não uses o valor do perfil como medição.
+4. Prepara um ambiente de trabalho sem dados pessoais. Clica em **Partilhar monitor principal**. Move uma janela de teste e confirma que apenas o monitor autorizado aparece no Android. Volta ao padrão antes de sair do ambiente de teste.
+5. Em **Vídeo avançado**, testa Auto, WGC e DXGI com o monitor ativo. Testa o codificador Auto, GPU e CPU. Verifica o aviso de software e a indicação de incompatibilidade. Altera uma opção de cada vez e repõe as predefinições. Confirma a imagem após cada mudança.
+6. Testa perda de rede, bloqueios, revogação, destruição da superfície e remoção da origem. Verifica que o cliente limpa a imagem e que nenhum outro monitor é transmitido. Termina a sessão em ambas as pontas em ensaios separados. Repete o arranque e confirma a libertação dos recursos. Regista sistema, ABI, controlador, tempos e resultado no relatório sem imagens pessoais, QR ou chaves.
+
 ## Verificar M2.3 por Wi-Fi
 
 1. Usa o [build conjunto](https://github.com/CossaFenias/remoteplay/actions/runs/53027043210) e confere o resultado dos dois jobs. Escolhe apenas `windows-visual-demo` e `android-wifi-*` da ABI correta. O protocolo de resposta mudou. Atualiza os dois lados e repete a leitura do QR. Mantém os dados existentes se uma assinatura diferente impedir a atualização.

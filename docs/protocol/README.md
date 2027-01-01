@@ -20,6 +20,12 @@ One [session owner](../../crates/core/src/session.rs) serialises reservation, ap
 
 ## Channel plan
 
+### M3.1 internal Wi-Fi attachment
+
+An approved client with image access opens a separate pinned Noise connection. Its encrypted 65-byte request carries opcode 4, the 32-byte owner, a big-endian UDP port, profile 1 (AVC 1280 × 720 at 60 Hz) and 29 reserved zero bytes. The 34-byte encrypted response plaintext contains the server UDP port and a new random 32-byte media key. The server takes the address from the authenticated TCP peer. A denied request closes the connection. The ordinary heartbeat uses byte 34 for active viewing. A cleared flag retires the attachment.
+
+Each fresh pair of connected sockets uses the M2.1 Video lane with fixed session and generation fields of 1 scoped to its single-use key. Every fragment carries a big-endian u64 monotonic presentation time in microseconds and u32 total unit length, followed by up to 1147 Annex B bytes. Only the first fragment of an IDR sets the key flag. Authenticated consecutive records within a frame supply fragment ordering. Discard stale or incomplete data. Cap assembly at 512 KiB and 90 ms. A reference gap requests a fresh attachment and IDR over TCP. This internal profile does not negotiate audio, HEVC, input or USB.
+
 | Channel | Wi-Fi | USB through authorised ADB |
 |---|---|---|
 | Session control | Reliable TCP | Reliable TCP tunnel |
