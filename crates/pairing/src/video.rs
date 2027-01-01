@@ -26,8 +26,7 @@ impl Sender {
     pub fn active(&self, host: &Host) -> bool {
         let mut g = host.gate.lock().unwrap();
         if g.effective() & 1 == 0
-            || g
-                .lease
+            || g.lease
                 .as_ref()
                 .is_none_or(|l| l.last.elapsed() >= Duration::from_secs(3))
         {
@@ -77,10 +76,9 @@ pub(super) fn offer(
         let mut g = gate.lock().unwrap();
         g.tick(Instant::now());
         if g.effective() & 1 == 0
-            || g
-                .lease
+            || g.lease
                 .as_ref()
-                .is_some_and(|l| l.owner == r[1..33] && l.peer == ip)
+                .is_none_or(|l| l.owner != r[1..33] || l.peer != ip)
         {
             return Err("access".into());
         }

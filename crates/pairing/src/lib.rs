@@ -391,6 +391,8 @@ mod tests {
         assert_eq!(c.poll(false).unwrap(), 1);
         assert!(host.approve(host.view().0, false));
         assert_eq!(c.poll(false).unwrap(), 2);
+        assert!(b.video().is_err());
+        assert!(host.take_video().is_none());
         let mut receiver = c.video().unwrap();
         let mut sender = host.take_video().unwrap();
         assert!(sender.active(&host));
