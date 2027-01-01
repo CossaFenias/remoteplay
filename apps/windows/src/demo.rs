@@ -216,10 +216,35 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
     let h = host.clone();
     let seen = Rc::new(std::cell::Cell::new(u64::MAX));
     let generation = seen.clone();
+    let controls = media.clone();
+    let feedback = media.clone();
     ui.on_act(move |action| {
         if let Some(ui) = weak.upgrade() {
             match action.as_str() {
                 "trust" => ui.set_trust(!ui.get_trust()),
+                "back" if ui.get_advanced() => ui.set_advanced(false),
+                "share" | "engine" | "backend" | "video-reset" | "v1" | "v2" | "v4" | "v8"
+                | "v16" | "v32" if ui.get_live() => {
+                    let mut c = controls.config.lock().unwrap();
+                    if c.0 != generation.get() {
+                        return;
+                    }
+                    match action.as_str() {
+                        "share" if c.1 == 0 => {
+                            c.4 = video::primary();
+                            c.1 = 1;
+                        }
+                        "share" => c.1 = 0,
+                        "backend" if c.1 != 0 => c.1 = c.1 % 3 + 1,
+                        "backend" => (),
+                        "engine" => c.2 = (c.2 + 1) % 3,
+                        "video-reset" => *c = (c.0, 0, 0, 0, 0),
+                        _ => c.3 ^= action.as_str()[1..].parse::<u32>().unwrap(),
+                    }
+                    ui.set_source_mode(c.1 as i32);
+                    ui.set_engine(c.2 as i32);
+                    ui.set_options(c.3 as i32);
+                }
                 "manage" | "preferences" => ui.set_manage(!ui.get_manage()),
                 "next-device" => ui.set_selection((ui.get_selection() + 1) % ui.get_total().max(1)),
                 "back" if ui.get_manage() => ui.set_manage(false),
@@ -263,7 +288,13 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(ui) = weak.upgrade() {
             let (id, left, peer, active) = host.view();
             let changed = seen.replace(id) != id;
+            ui.set_video_status(*feedback.status.lock().unwrap());
             if changed {
+                *feedback.config.lock().unwrap() = (id, 0, 0, 0, 0);
+                ui.set_advanced(false);
+                ui.set_engine(0);
+                ui.set_source_mode(0);
+                ui.set_options(0);
                 ui.set_trust(false);
                 ui.set_manage(false);
             }

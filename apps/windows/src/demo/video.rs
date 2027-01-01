@@ -11,7 +11,8 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn rp_open(source: u32, mode: u32, options: u32, actual: *mut u32) -> *mut c_void;
+    fn rp_primary() -> usize;
+    fn rp_open(source: u32, mode: u32, options: u32, selected: usize, actual: *mut u32) -> *mut c_void;
     fn rp_next(handle: *mut c_void, frame: u32, dst: *mut u8, sync: *mut u32) -> i32;
     fn rp_close(handle: *mut c_void);
 }
@@ -19,11 +20,11 @@ unsafe extern "C" {
 const CAP: usize = 512 * 1024;
 struct Pipeline(NonNull<c_void>, u32);
 impl Pipeline {
-    fn open(source: u32, mode: u32, options: u32) -> Option<Self> {
+    fn open(source: u32, mode: u32, options: u32, selected: usize) -> Option<Self> {
         let mut actual = 0;
         // SAFETY: the SDK only writes actual synchronously. Non-null transfers
         // exclusive ownership to this non-Send wrapper on the current thread.
-        let raw = unsafe { rp_open(source, mode, options, &mut actual) };
+        let raw = unsafe { rp_open(source, mode, options, selected, &mut actual) };
         Some(Self(NonNull::new(raw)?, actual))
     }
     fn next(&mut self, frame: u32, bytes: &mut [u8]) -> Result<(usize, bool), ()> {
@@ -45,9 +46,14 @@ impl Drop for Pipeline {
     }
 }
 
+pub(super) fn primary() -> usize {
+    // SAFETY: query an opaque identifier only. It is never dereferenced.
+    unsafe { rp_primary() }
+}
+
 #[derive(Default)]
 pub(super) struct State {
-    pub config: Mutex<(u64, u32, u32, u32)>,
+    pub config: Mutex<(u64, u32, u32, u32, usize)>,
     pub status: Mutex<i32>,
     pub stop: AtomicBool,
 }
@@ -71,7 +77,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
         let mut frame = 0;
         while !state.stop.load(Ordering::Acquire) && sender.active(&host) {
             let config = *state.config.lock().unwrap();
-            let (id, source, mode, options) = config;
+            let (id, source, mode, options, selected) = config;
             if previous != Some(config) {
                 pipeline = None;
                 failed = false;
@@ -84,7 +90,8 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             }
             if pipeline.is_none() {
                 let source = if id == generation { source } else { 0 };
-                pipeline = Pipeline::open(source, if software { 2 } else { 1 }, options);
+                let engine = if software { 2 } else { 1 };
+                pipeline = Pipeline::open(source, engine, options, selected);
                 frame = 0;
                 last = Instant::now();
                 next = last;
@@ -119,7 +126,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 }
                 _ => {
                     pipeline = None;
-                    if mode == 0 && !software && source == 0 {
+                    if mode == 0 && !software {
                         software = true
                     } else {
                         failed = true;
@@ -135,7 +142,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
 #[test]
 fn animated_avc() {
     for _ in 0..2 {
-        let mut p = Pipeline::open(0, 2, 0).expect("Media Foundation software AVC");
+        let mut p = Pipeline::open(0, 2, 0, 0).expect("Media Foundation software AVC");
         let mut bytes = vec![0; CAP];
         let mut first = Vec::new();
         let mut changed = false;

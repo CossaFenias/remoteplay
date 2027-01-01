@@ -8,6 +8,7 @@
 #include <mfidl.h>
 #include <mferror.h>
 #include <mftransform.h>
+#include <strmif.h>
 #include <codecapi.h>
 #include <winrt/base.h>
 #include <winrt/Windows.Foundation.h>
@@ -35,12 +36,17 @@ struct Pipeline {
     }
 };
 
-extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, unsigned* actual) noexcept {
+extern "C" uintptr_t rp_primary() noexcept {
+    return reinterpret_cast<uintptr_t>(MonitorFromPoint(POINT{0,0}, MONITOR_DEFAULTTOPRIMARY));
+}
+
+extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, uintptr_t selected, unsigned* actual) noexcept {
     try { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
     catch (...) { return nullptr; }
     if (SUCCEEDED(MFStartup(MF_VERSION))) {
         try {
             auto p = std::make_unique<Pipeline>(source, mode, knobs);
+            if (source && reinterpret_cast<uintptr_t>(p->monitor.selected) != selected) throw E_FAIL;
             *actual = p->monitor.kind | (p->encoder.hardware ? 4 : 0);
             return p.release();
         } catch (...) {}

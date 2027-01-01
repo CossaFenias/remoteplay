@@ -1,6 +1,13 @@
 // Ordered locales: English, European Portuguese, Brazilian Portuguese.
 export global Words {
     in-out property <int> locale;
+    out property <string> pattern: locale == 0 ? "Test pattern" : locale == 1 ? "Padrão de teste" : "Padrão de teste";
+    out property <string> share-primary: locale == 0 ? "Share primary monitor" : locale == 1 ? "Partilhar monitor principal" : "Compartilhar monitor principal";
+    out property <string> advanced: locale == 0 ? "Advanced video" : "Vídeo avançado";
+    out property <string> encoder: locale == 0 ? "Encoder" : "Codificador";
+    out property <string> latency-mode: locale == 0 ? "Low latency" : "Baixa latência";
+    out property <string> speed-mode: locale == 0 ? "Quality" : "Qualidade";
+    out property <string> incompatible: locale == 0 ? "Video unavailable. Check source and encoder." : "Vídeo indisponível. Verifique a fonte e o codificador.";
     out property <string> devices: locale == 0 ? "Devices & data" : "Dispositivos e dados";
     out property <string> none-saved: locale == 0 ? "No trusted devices" : "Sem dispositivos";
     out property <string> last-seen: locale == 0 ? "Last used" : locale == 1 ? "Última ligação" : "Última conexão";
