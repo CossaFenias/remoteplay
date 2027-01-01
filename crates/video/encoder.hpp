@@ -70,7 +70,7 @@ struct Encoder {
             check_hresult(transform->ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER,reinterpret_cast<ULONG_PTR>(manager.get())));
         }
         auto out=format(MFVideoFormat_H264);
-        check_hresult(out->SetUINT32(MF_MT_AVG_BITRATE,(opts&1)?12000000:8000000));
+        check_hresult(out->SetUINT32(MF_MT_AVG_BITRATE,(opts&64)?4000000:(opts&1)?12000000:8000000));
         check_hresult(out->SetUINT32(MF_MT_MPEG2_PROFILE,(opts&2)?eAVEncH264VProfile_Main:eAVEncH264VProfile_Base));
         option(CODECAPI_AVLowLatencyMode,!(opts&4),opts&4,true);
         option(CODECAPI_AVEncMPVDefaultBPictureCount,0,false);

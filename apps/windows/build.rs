@@ -7,6 +7,7 @@ fn main() {
             "capture/monitor.hpp",
             "video/encoder.hpp",
             "platform-windows/video.cpp",
+            "platform-windows/shell.cpp",
         ] {
             println!("cargo:rerun-if-changed={root}/{file}");
         }
@@ -16,6 +17,7 @@ fn main() {
             .flag("/EHsc")
             .flag("/bigobj")
             .file(format!("{root}/platform-windows/video.cpp"))
+            .file(format!("{root}/platform-windows/shell.cpp"))
             .compile("rp_video");
         for lib in [
             "windowsapp",
@@ -28,6 +30,10 @@ fn main() {
             "strmiids",
             "uuid",
             "user32",
+            "advapi32",
+            "shell32",
+            "iphlpapi",
+            "ws2_32",
         ] {
             println!("cargo:rustc-link-lib={lib}");
         }

@@ -34,6 +34,24 @@ pub struct Settings {
     /// Request notification suppression if supported.
     #[serde(default)]
     pub quiet: bool,
+    /// Window rectangle in physical desktop coordinates, including display offset.
+    #[serde(default)]
+    pub rect: Option<[i32;4]>,
+    /// 0 ask, 1 tray, 2 exit.
+    #[serde(default)]
+    pub close_action: u8,
+    /// 0 stay open, 1 minimise immediately, 2 after five seconds.
+    #[serde(default)]
+    pub on_connect: u8,
+    /// Keep the server above other windows.
+    #[serde(default)]
+    pub pinned: bool,
+    /// Keep the monitor awake during active video.
+    #[serde(default)]
+    pub wake: bool,
+    /// Disabled notification categories (connection, performance, failure).
+    #[serde(default)]
+    pub silent: u8,
     /// Floating touch sticks.
     #[serde(default)]
     pub floating: bool,
@@ -49,6 +67,12 @@ impl Default for Settings {
             light: false,
             emergency: 9,
             quiet: false,
+            rect: None,
+            close_action: 0,
+            on_connect: 0,
+            pinned: false,
+            wake: false,
+            silent: 0,
             floating: false,
             layout: vec![],
         }
@@ -58,6 +82,8 @@ impl Settings {
     fn validate(&self) -> Result<()> {
         if self.version != 2
             || self.locale > 2
+            || self.close_action > 2 || self.on_connect > 2 || self.silent > 7
+            || self.rect.is_some_and(|[x,y,w,h]| x.unsigned_abs()>100000 || y.unsigned_abs()>100000 || !(360..=16384).contains(&w) || !(520..=16384).contains(&h))
             || !(1..=11).contains(&self.emergency)
             || self.layout.len() > 64
         {

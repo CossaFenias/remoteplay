@@ -5,16 +5,21 @@
 #[cfg(feature = "visual-demo")]
 mod demo;
 
+#[cfg(not(feature="visual-demo"))]
 use remoteplay_core::{PRODUCT, VERSION};
 
 fn main() {
     #[cfg(feature = "visual-demo")]
-    if std::env::args().nth(1).as_deref() != Some("--version") {
+    {
+        if let Some(code)=demo::command(&std::env::args().skip(1).collect::<Vec<_>>()){
+            std::process::exit(code.into());
+        }
         if let Err(error) = demo::run() {
             eprintln!("{error}");
             std::process::exit(1);
         }
         return;
     }
+    #[cfg(not(feature="visual-demo"))]
     println!("{PRODUCT} Server {VERSION}");
 }
