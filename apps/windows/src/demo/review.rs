@@ -165,6 +165,7 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     ui.set_network(true);
+    ui.set_usb(false);
     ui.set_address("192.0.2.1".into());
     ui.set_peer("192.0.2.2".into());
     for locale in 0..3 {
@@ -200,6 +201,19 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_manage(true);
             capture(&format!("wifi-{locale}-{light}-devices"));
             ui.set_manage(false);
+            ui.set_usb(true);
+            capture(&format!("wifi-{locale}-{light}-usb-session"));
+            ui.set_live(false);
+            ui.set_usb(false);
+            ui.set_page("waiting".into());
+            ui.set_adb_state(3);
+            ui.set_usb_pin("••• •••".into());
+            capture(&format!("wifi-{locale}-{light}-usb-pin"));
+            ui.set_adb_state(0);
+            ui.set_usb_pin("".into());
+            ui.set_panel("adb".into());
+            capture(&format!("wifi-{locale}-{light}-adb"));
+            ui.set_panel("".into());
         }
     }
     // Exercise the actual network title bar and the CLI policy without binding a LAN.

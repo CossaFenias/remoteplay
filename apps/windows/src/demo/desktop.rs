@@ -182,7 +182,11 @@ impl Desktop {
         ui.set_usb_count(total as i32);
         ui.set_usb_index((devices.index.load(Ordering::Relaxed) % total.max(1) + 1) as i32);
         let pin = if status == 3 { host.pin() } else { None };
-        ui.set_usb_pin(pin.map(|p| format!("{} {}", &p[..3], &p[3..])).unwrap_or_default().into());
+        ui.set_usb_pin(
+            pin.map(|p| format!("{} {}", &p[..3], &p[3..]))
+                .unwrap_or_default()
+                .into(),
+        );
         ui.set_locked(locked);
         ui.set_paused(limits.paused);
         ui.set_muted(limits.muted);

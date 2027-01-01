@@ -86,8 +86,8 @@ def compare():
                 print(f"::error::{key} {name} expected {expected} observed {actual}")
         html.append('</details>')
     wifi = sorted(INPUT.glob("wifi-*.ppm"))
-    if len(wifi) != 72:
-        raise ValueError("Missing Wi-Fi variants")
+    if len(wifi) != 90:
+        raise ValueError("Missing Wi-Fi or USB variants")
     for file in wifi:
         shot = Image.open(file)
         if shot.size != (360, 520) or not ImageStat.Stat(shot).var[0]:
