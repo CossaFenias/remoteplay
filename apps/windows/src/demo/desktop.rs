@@ -98,6 +98,11 @@ pub(super) fn action(
             "server start"
         }),
         "toggle-pause" => apply(if ui.get_paused() { "resume" } else { "pause" }),
+        "route" => apply(if ui.get_simultaneous() {
+            "audio android"
+        } else {
+            "audio both"
+        }),
         "mute" => apply(if ui.get_muted() {
             "audio unmute"
         } else {
@@ -168,6 +173,8 @@ impl Desktop {
         ui.set_locked(locked);
         ui.set_paused(limits.paused);
         ui.set_muted(limits.muted);
+        ui.set_simultaneous(video.simultaneous.load(Ordering::Relaxed));
+        ui.set_sound_error(video.audio.load(Ordering::Relaxed) == 2);
         ui.set_blocked(limits.input_locked);
         ui.set_latency(
             rtt.map_or_else(|| "—".to_string(), |ms| format!("{ms} ms"))

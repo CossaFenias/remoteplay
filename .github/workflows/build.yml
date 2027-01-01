@@ -112,6 +112,8 @@ jobs:
           key: windows-2022-x64-rust-1.90-slint-${{ hashFiles('Cargo.lock') }}
       - name: Verify and stage Inter 4.1
         run: ./scripts/prepare_inter.ps1
+      - name: Verify and build the pinned Opus encoder
+        run: ./scripts/prepare_opus.ps1
       - name: Prepare visual dependencies
         if: inputs.windows_lock
         run: cargo build --locked -p remoteplay --features visual-demo
@@ -152,7 +154,7 @@ jobs:
         if: ${{ !inputs.windows_lock }}
         run: |
           New-Item -ItemType Directory -Path target/demo -Force
-          Copy-Item target/debug/remoteplay.exe,target/inter/Inter-OFL.txt -Destination target/demo
+          Copy-Item target/debug/remoteplay.exe,target/inter/Inter-OFL.txt,target/opus/Opus-COPYING.txt -Destination target/demo
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ !inputs.windows_lock }}
         with:

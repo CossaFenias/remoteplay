@@ -1,7 +1,8 @@
 // Ordered locales: English, European Portuguese, Brazilian Portuguese.
 export global Words {
     in-out property <int> locale;
-    out property <string> audio-permission: locale == 0 ? "Audio permission" : "Permissão de áudio";
+    out property <string> system-mix: locale == 0 ? "Share all PC audio" : "Partilhar todo o áudio do PC";
+    out property <string> sound-error: locale == 0 ? "Audio unavailable" : "Áudio indisponível";
     out property <string> waiting-lan: locale == 0 ? "Waiting for a private network" : locale == 1 ? "A aguardar uma rede privada" : "Aguardando uma rede privada";
     out property <string> theme: locale == 0 ? "Theme" : "Tema";
     out property <string> boot: locale == 0 ? "Start with Windows" : "Iniciar com Windows";

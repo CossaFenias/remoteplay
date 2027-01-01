@@ -1,4 +1,4 @@
-//! Build the SDK-only video adapter for the internal Wi-Fi application.
+//! Build the native media adapters for the internal Wi-Fi application.
 fn main() {
     #[cfg(feature = "visual-demo")]
     {
@@ -8,6 +8,7 @@ fn main() {
             "video/encoder.hpp",
             "platform-windows/video.cpp",
             "platform-windows/shell.cpp",
+            "audio/loopback.cpp",
         ] {
             println!("cargo:rerun-if-changed={root}/{file}");
         }
@@ -16,9 +17,14 @@ fn main() {
             .flag("/std:c++20")
             .flag("/EHsc")
             .flag("/bigobj")
+            .include("../../target/opus/opus-1.5.2/include")
+            .file(format!("{root}/audio/loopback.cpp"))
             .file(format!("{root}/platform-windows/video.cpp"))
             .file(format!("{root}/platform-windows/shell.cpp"))
             .compile("rp_video");
+        let opus = std::path::Path::new("../../target/opus/build/Release");
+        println!("cargo:rustc-link-search=native={}", opus.canonicalize().unwrap().display());
+        println!("cargo:rustc-link-lib=static=opus");
         for lib in [
             "windowsapp",
             "d3d11",

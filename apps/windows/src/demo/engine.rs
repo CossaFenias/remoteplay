@@ -6,7 +6,7 @@ use std::sync::mpsc::SyncSender;
 pub(super) const HELP:&str="remoteplay.exe [--wifi PRIVATE_IPV4] [--portable] [--tray]
 remoteplay.exe --demo | --version | --help
 remoteplay.exe status | diagnostics | show | server start | server stop | exit
-remoteplay.exe pause | resume | disconnect | audio mute | audio unmute | input lock | input unlock
+remoteplay.exe pause | resume | disconnect | audio mute | audio unmute | audio both | audio android | input lock | input unlock
 remoteplay.exe source pattern | source primary | profile 720p60 | bitrate 8 | bitrate 12
 remoteplay.exe devices | device N revoke | device N toggle image|audio|gamepad|desktop|source|quality|auto
 remoteplay.exe approve GENERATION | deny GENERATION
@@ -53,12 +53,14 @@ pub(super) fn execute(
         ["status"] | ["diagnostics"] => {
             let status = *media.status.lock().unwrap();
             let (_, source, engine, options, _) = *media.config.lock().unwrap();
+            let audio = media.audio.load(std::sync::atomic::Ordering::Relaxed);
+            let both = media.simultaneous.load(std::sync::atomic::Ordering::Relaxed);
             let load = media.load.load(std::sync::atomic::Ordering::Relaxed);
             let pending = peer.is_some() && !active;
             return (
                 0,
                 format!(
-                    "online={online} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load}",
+                    "online={online} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load} audio={audio} both={both}",
                     limits.paused, limits.muted, limits.input_locked
                 ),
             );
@@ -133,6 +135,10 @@ pub(super) fn execute(
         }
         "disconnect" => {
             host.decide(id, false);
+            ok()
+        }
+        "audio both" | "audio android" if active => {
+            media.simultaneous.store(cmd == "audio both", std::sync::atomic::Ordering::Release);
             ok()
         }
         "profile 720p60" => ok(),

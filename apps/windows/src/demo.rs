@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 
+#[allow(unsafe_code)]
+mod audio;
 mod desktop;
 mod engine;
 mod local;
@@ -13,6 +15,9 @@ mod local;
 mod shell;
 
 pub(super) fn command(args: &[String]) -> Option<u8> {
+    if args == ["--audio-guard"] {
+        return Some(audio::guard());
+    }
     desktop::console(args)
 }
 #[allow(unsafe_code)]
@@ -285,6 +290,11 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
         std::thread::spawn(move || local::run(host, dir, history, view, rx))
     };
     let media = Arc::new(video::State::default());
+    let sound = {
+        let host = host.clone();
+        let media = media.clone();
+        std::thread::spawn(move || audio::run(host, media))
+    };
     let encoder = {
         let host = host.clone();
         let media = media.clone();
@@ -388,6 +398,9 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             ui.set_auto_login(auto);
             ui.set_age((utc().saturating_sub(last) / 60).min(i32::MAX as u64) as i32);
             let connected = active && (!ui.get_live() || changed);
+            if changed {
+                feedback.simultaneous.store(false, std::sync::atomic::Ordering::Release);
+            }
             if let Ok(mut v) = view.try_lock() {
                 if ui.window().is_visible() && !ui.window().is_minimized() {
                     let p = ui.window().position();
@@ -463,6 +476,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     let result = slint::run_event_loop_until_quit();
     drop(shutdown);
     let _ = encoder.join();
+    let _ = sound.join();
     drop(timer);
     ui.on_act(|_| {});
     let _ = worker.join();

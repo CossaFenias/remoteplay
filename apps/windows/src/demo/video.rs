@@ -63,6 +63,8 @@ pub(super) struct State {
     pub status: Mutex<i32>,
     pub stop: AtomicBool,
     pub wake: AtomicBool,
+    pub simultaneous: AtomicBool,
+    pub audio: AtomicU8,
     pub power_error: AtomicBool,
     pub load: AtomicU8,
 }
@@ -151,7 +153,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     }
                     let send_start = Instant::now();
                     if sender
-                        .send(origin.elapsed().as_micros() as u64, key, &buffer[..n])
+                        .send(sender.timestamp(), key, &buffer[..n])
                         .is_err()
                     {
                         break;

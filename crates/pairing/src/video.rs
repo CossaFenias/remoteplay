@@ -119,7 +119,12 @@ pub(super) fn offer(
         };
         *slot = Some(Offer {
             id,
-            sender: Some(Sender { id, media, lane, epoch }),
+            sender: Some(Sender {
+                id,
+                media,
+                lane,
+                epoch,
+            }),
         });
     }
     s.write_all(&packet)?;
