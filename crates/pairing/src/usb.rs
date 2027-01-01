@@ -100,7 +100,8 @@ impl Gate {
                 }
             }
             1 | 2 if self.cable.active == usb => self.handle(now, ip, r),
-            0 | 3 if !usb && !self.cable.active => self.handle(now, ip, r),
+            0 | 3 if !usb && self.cable.active => 3,
+            0 | 3 if !usb => self.handle(now, ip, r),
             _ => 5,
         }
     }
@@ -110,6 +111,22 @@ impl Gate {
 pub struct Bridge {
     port: u16,
     live: Arc<()>,
+    gate: std::sync::Weak<Mutex<Gate>>,
+}
+impl Drop for Bridge {
+    fn drop(&mut self) {
+        if let Some(gate) = self.gate.upgrade()
+            && let Ok(mut g) = gate.lock()
+            && g.bridge == Some(self.port)
+        {
+            g.bridge = None;
+            if g.cable.active {
+                g.mobile = 0;
+                g.video = None;
+                g.audio = None;
+            }
+        }
+    }
 }
 impl Bridge {
     /// Destination for adb reverse. Never forward the Wi-Fi listener.
@@ -137,7 +154,9 @@ impl Host {
         let bridge = Bridge {
             port: listener.local_addr()?.port(),
             live: Arc::new(()),
+            gate: Arc::downgrade(&self.gate),
         };
+        self.gate.lock().unwrap().bridge = Some(bridge.port);
         let running = Arc::downgrade(&bridge.live);
         let gate = Arc::downgrade(&self.gate);
         let private = self.bridge_key.clone();
@@ -272,6 +291,25 @@ mod tests {
             ),
             5
         );
+    }
+
+    #[test]
+    fn recovery_deadline() {
+        let now = Instant::now();
+        let mut g = Gate::new(now);
+        let mut r = [0; 65];
+        r[0] = 5;
+        r[36..42].copy_from_slice(&g.cable.pin);
+        let ip = Ipv4Addr::LOCALHOST;
+        assert_eq!(g.dispatch(now, ip, &r, true), 2);
+        let id = g.generation;
+        g.tick(now + Duration::from_secs(29));
+        assert_eq!(id, g.generation);
+        g.tick(now + Duration::from_secs(30));
+        assert!(g.lease.is_none());
+        assert!(!g.cable.active);
+        r[0] = 6;
+        assert_eq!(g.dispatch(now + Duration::from_secs(31), ip, &r, true), 5);
     }
 
     #[test]

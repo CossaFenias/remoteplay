@@ -93,9 +93,12 @@ internal fun WifiEffects(session: DemoSession) {
                     session.update(current.copy(page = Page.RETRY, permissions = 0, paired = false,
                         firstFrame = false, switchRequested = false, cablePrompt = false))
                 }
-                if (session.ui.switchRequested && !locked) {
+                if (session.ui.switchRequested && !locked && !session.ui.hostPaused) {
                     suspendMedia()
-                    if (step(-12, 1) in 1..2) session.update(session.ui.copy(usb = true))
+                    if (step(-12, 1) in 1..2) {
+                        session.update(session.ui.copy(usb = true))
+                        offered = false
+                    }
                 }
                 var packet = step(0, flags)
                 if (packet < 0 && session.ui.usb && session.ui.fallback && !locked) {

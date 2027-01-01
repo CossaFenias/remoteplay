@@ -445,6 +445,9 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
                 desktop.minimise = None
             }
             if (changed || ui.get_live()) && peer.is_some() && !active {
+                ui.set_panel("".into());
+                ui.set_manage(false);
+                ui.set_advanced(false);
                 desktop::open(&ui)
             }
             if changed && peer.is_none() && host.status().0 {

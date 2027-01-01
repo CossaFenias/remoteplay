@@ -153,7 +153,7 @@ export component Server inherits Window {
 
         if root.page == "waiting": Rectangle {
             Label { x: 16px; y: 99px; height: 30px; font-size: 23px; font-weight: 700; text: Words.waiting; }
-            Note { x: 16px; y: 131px; font-size: 13px; text: Words.start; }
+            Note { x: 16px; y: 131px; font-size: 13px; text: root.network && root.adb-state == 3 ? Words.mix-notice : Words.start; }
             Card {
                 x: Ref.qrcard-x; y: Ref.qrcard-y + root.extra / 4; width: root.span; height: Ref.qrcard-h;
                 if !root.waiting-lan: Image { x: Ref.qr-x - Ref.qrcard-x; y: Ref.qr-y - Ref.qrcard-y; width: Ref.qr-w; height: Ref.qr-h; source: root.network ? root.code : @image-url("demo-code.svg"); image-rendering: pixelated; }

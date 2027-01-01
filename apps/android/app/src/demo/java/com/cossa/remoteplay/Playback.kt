@@ -149,7 +149,8 @@ internal fun VideoSurface(session: DemoSession) {
                                 )
                             }
                             if (failures >= 3) break
-                            delay(250)
+                            // Give the heartbeat time to retire a disconnected USB tunnel.
+                            delay(if (session.ui.usb) 900 else 250)
                         }
                     }
                 } finally {

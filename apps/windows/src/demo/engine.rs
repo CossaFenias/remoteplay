@@ -52,6 +52,7 @@ pub(super) fn execute(
     match words.as_slice() {
         ["status"] | ["diagnostics"] => {
             let status = *media.status.lock().unwrap();
+            let usb = host.using_usb();
             let (_, source, engine, options, _) = *media.config.lock().unwrap();
             let audio = media.audio.load(std::sync::atomic::Ordering::Relaxed);
             let both = media
@@ -62,7 +63,7 @@ pub(super) fn execute(
             return (
                 0,
                 format!(
-                    "online={online} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load} audio={audio} both={both}",
+                    "online={online} usb={usb} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load} audio={audio} both={both}",
                     limits.paused, limits.muted, limits.input_locked
                 ),
             );

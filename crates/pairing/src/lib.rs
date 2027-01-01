@@ -179,6 +179,7 @@ pub struct Restrictions {
 }
 
 struct Gate {
+    bridge: Option<u16>,
     cable: usb::Cable,
     limits: Restrictions,
     online: bool,
@@ -198,6 +199,7 @@ impl Gate {
     fn new(now: Instant) -> Self {
         Self {
             cable: usb::Cable::default(),
+            bridge: None,
             limits: Restrictions::default(),
             online: true,
             waiting: false,
@@ -516,6 +518,9 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     }
     let response = {
         let mut g = gate.lock().unwrap();
+        if usb && g.bridge != Some(s.local_addr()?.port()) {
+            return Err("retired bridge".into());
+        }
         let status = g.dispatch(Instant::now(), ip, &request, usb);
         if status == 2 {
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
@@ -673,6 +678,19 @@ mod tests {
         assert!(host.approve(id, true));
         assert_eq!(phone.poll(false).unwrap(), 2);
         let ticket = phone.ticket().unwrap();
+        let link = host.bridge().unwrap();
+        phone.usb_port = link.port();
+        assert_eq!(phone.switch(true).unwrap(), 2);
+        assert_eq!(phone.poll(false).unwrap(), 2);
+        assert!(host.allows(id, access::Resource::Gamepad));
+        drop(link);
+        assert!(!host.allows(id, access::Resource::Gamepad));
+        assert_eq!(phone.switch(false).unwrap(), 1);
+        assert_eq!(phone.poll(false).unwrap(), 1);
+        assert!(!host.allows(id, access::Resource::Image));
+        assert!(host.approve(id, false));
+        assert_eq!(phone.poll(false).unwrap(), 2);
+        assert_eq!(host.view().0, id);
         // Rehydrate the protected record without reusing the original registry.
         let stored = VAULT.lock().unwrap().clone();
         let restored = Registry::load(&stored, |_| true).unwrap();

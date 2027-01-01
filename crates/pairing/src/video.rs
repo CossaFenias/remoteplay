@@ -109,7 +109,8 @@ pub(super) fn offer(
     {
         let mut g = gate.lock().unwrap();
         g.tick(Instant::now());
-        if g.cable.active != usb
+        if (usb && g.bridge != Some(s.local_addr()?.port()))
+            || g.cable.active != usb
             || g.effective() & r[35] == 0
             || g.lease
                 .as_ref()

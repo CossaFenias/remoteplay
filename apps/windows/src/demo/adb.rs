@@ -162,10 +162,14 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
     let devices = &state.devices;
     let mut path = find();
     let mut mapping: Option<Mapping> = None;
+    let mut picker: Option<thread::JoinHandle<Option<PathBuf>>> = None;
     while !state.stop.load(Relaxed) {
-        if devices.choose.swap(false, Relaxed)
+        if devices.choose.swap(false, Relaxed) && !host.using_usb() && picker.is_none() {
+            picker = Some(thread::spawn(choose));
+        }
+        if picker.as_ref().is_some_and(thread::JoinHandle::is_finished)
+            && let Some(selected) = picker.take().unwrap().join().ok().flatten()
             && !host.using_usb()
-            && let Some(selected) = choose()
         {
             path = Some(selected);
         }
