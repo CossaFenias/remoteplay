@@ -22,13 +22,13 @@ internal fun Board.stream() {
         text(108, 343, t("shade"), 10, 1, sub)
         return
     }
-    layer { it.landscape(0, 0, w, h) }
+    if (!s.network) layer { it.landscape(0, 0, w, h) }
     if (s.page == Page.CONFIRM) {
         box(0, 0, w, h, 0xaa050911.toInt(), 0, 0)
-        badge(24, 22)
+        if (!s.network) badge(24, 22)
         box(214, 94, 412, 215, panel, line, 16)
         text(238, 119, t("stop"), 23, 3, ink, 366)
-        text(238, 165, t("stopinfo"), 14, 0, sub, 366)
+        text(238, 165, t(if (s.network) "stopLive" else "stopinfo"), 14, 0, sub, 366)
         button(238, 245, 168, t("keep"), RESUME, size = 12)
         button(421, 245, 181, t("disconnect"), HOME, Tokens.danger, size = 12)
         return
@@ -40,9 +40,14 @@ internal fun Board.stream() {
         hit(Area(x, 16, 40, 40), label, action)
     }
     control(14, "back", t("settings"), SETTINGS)
-    control(w - 108, "screen", t("shade"), SHADE)
+    if (!s.network) control(w - 108, "screen", t("shade"), SHADE)
     control(w - 56, "gear", t("settings"), SETTINGS)
     box(65, 21, 123, 30, glass, line, 5)
+    if (s.network) {
+        text(75, 29, "•  Wi-Fi · 720p60", 11, 1, good)
+        if (!s.firstFrame) text(0, h/2, t("firstFrame"), 16, 2, ink, w, true)
+        return
+    }
     text(75, 29, "•  DEMO · " + s.transport.uppercase(), 11, 1, good)
     hit(Area(65, 16, 123, 40), t("mode"), MODE)
     if (s.hud) {

@@ -144,6 +144,7 @@ internal fun Board.pairing() {
                     }
                     text(309, 125, t(title), 20, 3, ink, 480)
                     if (s.paired && p == Page.CONNECT) {
+                        if (s.permissions and 1 != 0) button(309, 265, 210, t("playLive"), START, primary)
                         val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }
                             .joinToString(" · ") { t("right$it") }
                         text(309, 184, rights.ifEmpty { t("suspended") }, 13, 1, sub, 480)

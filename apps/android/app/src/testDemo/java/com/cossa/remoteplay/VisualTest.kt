@@ -21,6 +21,27 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun liveVideo() {
+        val s = DemoSession(Ui(network = true, page = Page.CONNECT, paired = true))
+        s.act(START)
+        assertFalse(s.ui.streaming)
+        s.update(s.ui.copy(permissions = 1))
+        s.act(START)
+        assertTrue(s.ui.streaming)
+        s.act(BACK)
+        assertEquals(Page.CONFIRM, s.ui.page)
+        s.act(RESUME)
+        assertEquals(Page.VIDEO, s.ui.page)
+        s.act(HOME)
+        assertFalse(s.ui.streaming)
+        assertFalse(s.ui.paired)
+        val frame = byteArrayOf(0,0,0,1,103,66,0,0,1,104,12,0,0,1,101)
+        val (sps, pps) = parameters(frame, frame.size)
+        assertEquals(6, sps.remaining())
+        assertEquals(6, pps.remaining())
+        assertTrue(runCatching { parameters(frame, 7) }.isFailure)
+    }
+
     @Test fun privateAccess() {
         val session = DemoSession(Ui(network = true, remembered = true, guarded = true))
         session.act(PREFS)
@@ -272,7 +293,7 @@ class VisualTest {
         assertEquals(Page.HOME, session.ui.page)
         for (language in 0..2) for (light in listOf(false, true)) {
             for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
-                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA)) {
+                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA, Page.VIDEO, Page.CONFIRM)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
                     remembered = page == Page.DATA, guarded = true,
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))

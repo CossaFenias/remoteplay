@@ -92,7 +92,8 @@ class DemoActivity : ComponentActivity() {
 
     override fun onStop() {
         val s = session.ui
-        if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) {
+        if (s.network && s.streaming) session.act(Action.HOME)
+        else if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) {
             val screen = getSystemService(POWER_SERVICE) as android.os.PowerManager
             if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)
             else session.update(s.copy(authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
@@ -125,7 +126,8 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
     val density = LocalDensity.current
     val video = state.page == Page.VIDEO
     Box(Modifier.fillMaxSize().background(Color(if (state.light) 0xffedf3fb else 0xff10131a))) {
-        if (video) Canvas(Modifier.fillMaxSize()) {
+        if (state.network && state.streaming && state.paired && state.permissions and 1 != 0) VideoSurface(session)
+        if (video && !state.network) Canvas(Modifier.fillMaxSize()) {
             drawContext.canvas.nativeCanvas.landscape(0, 0, size.width.toInt(), size.height.toInt())
         }
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),

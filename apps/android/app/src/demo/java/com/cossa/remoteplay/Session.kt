@@ -59,11 +59,12 @@ internal data class Ui(
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
+    val firstFrame: Boolean = false,
     val paired: Boolean = false,
     val authorisedPreview: android.graphics.Bitmap? = null,
     val seconds: Int = 30
 ) {
-    val streaming get() = !network && page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
+    val streaming get() = if (network) page == Page.VIDEO || page == Page.CONFIRM else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
     val resolution get() = if (reduced) "720p30" else listOf("720p60", "1080p60", "1440p60")[profile]
@@ -82,7 +83,14 @@ internal class DemoSession(initial: Ui) {
         if (s.network) {
             if (s.operation != null) return
             ui = when (action) {
-                Action.RESUME -> s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
+                Action.START -> if (s.paired && s.permissions and 1 != 0 && s.page == Page.CONNECT)
+                    s.copy(page = Page.VIDEO, firstFrame = false) else s
+                Action.BACK, Action.SETTINGS -> when (s.page) {
+                    Page.VIDEO -> s.copy(page = Page.CONFIRM)
+                    Page.CONFIRM -> s.copy(page = Page.VIDEO)
+                    else -> s.copy(page = Page.HOME, paired = false, permissions = 0, authorisedPreview = null)
+                }
+                Action.RESUME -> if (s.page == Page.CONFIRM) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
                 Action.FORGET, Action.MODE -> s.copy(operation = action)
                 Action.BACKGROUND -> s.copy(background = !s.background)
                 Action.CAMERA -> s.copy(page = Page.CAMERA)

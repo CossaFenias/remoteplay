@@ -44,7 +44,7 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     fun t(key: String) = Words.get(key, s.language)
     fun layer(draw: (Canvas) -> Unit) { layers.add(draw) }
     fun paint(canvas: Canvas) {
-        canvas.drawColor(bg)
+        if (!s.network || !s.streaming || !s.firstFrame) canvas.drawColor(bg)
         layers.forEach { it(canvas) }
     }
 

@@ -67,7 +67,7 @@ internal fun WifiEffects(session: DemoSession) {
             session.update(session.ui.copy(machines = result))
         }
     }
-    val polling = s.page == Page.CONNECT || s.page == Page.RETRY
+    val polling = s.streaming || s.page == Page.CONNECT || s.page == Page.RETRY
     LaunchedEffect(polling) {
         if (!polling) return@LaunchedEffect
         var stored = false
@@ -96,7 +96,8 @@ internal fun WifiEffects(session: DemoSession) {
                 if (result >= 0 && now - lost < 30_000L) lost = 0
                 val seconds = if (lost == 0L) 30 else 30 - ((now - lost) / 1000).toInt()
                 val page = if (seconds <= 0) Page.ERROR else when (result) {
-                    1, 2 -> Page.CONNECT
+                    2 -> if (session.ui.streaming && mask and 1 != 0 && !locked) session.ui.page else Page.CONNECT
+                    1 -> Page.CONNECT
                     3 -> Page.BUSY
                     4 -> Page.EXPIRED
                     else -> if (result < 0 && seconds > 0) Page.RETRY else Page.ERROR
@@ -104,7 +105,7 @@ internal fun WifiEffects(session: DemoSession) {
                 val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
                     remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
-                if (page != Page.CONNECT && page != Page.RETRY) break
+                if (!session.ui.streaming && page != Page.CONNECT && page != Page.RETRY) break
                 delay(900)
             }
         } finally {
