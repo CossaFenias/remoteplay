@@ -2,6 +2,7 @@
 #define NOMINMAX
 #include <winsock2.h>
 #include <windows.h>
+#include <commdlg.h>
 #include <iphlpapi.h>
 #include <sddl.h>
 #include <shellapi.h>
@@ -10,6 +11,16 @@
 #include <vector>
 #include <array>
 #include <cstdint>
+
+extern "C" int rp_choose_adb(wchar_t* path) noexcept {
+    OPENFILENAMEW dialog{};
+    dialog.lStructSize = sizeof(dialog);
+    dialog.lpstrFile = path;
+    dialog.nMaxFile = 4096;
+    dialog.lpstrFilter = L"Android Debug Bridge (adb.exe)\0adb.exe\0\0";
+    dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    return GetOpenFileNameW(&dialog) != FALSE;
+}
 
 extern "C" unsigned rp_lan() noexcept {
     // Prefer an active private IPv4 interface with a gateway, then a LAN-only link.

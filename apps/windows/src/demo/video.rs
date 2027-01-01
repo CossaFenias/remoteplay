@@ -59,6 +59,7 @@ pub(super) fn primary() -> usize {
 
 #[derive(Default)]
 pub(super) struct State {
+    pub devices: super::adb::Devices,
     pub config: Mutex<(u64, u32, u32, u32, usize)>,
     pub status: Mutex<i32>,
     pub stop: AtomicBool,

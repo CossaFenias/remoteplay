@@ -61,7 +61,11 @@ pub(super) fn action(
         ui.set_action_error(code != 0);
     };
     match action {
-        "preferences" | "diagnostics" | "quit" | "end" | "session" => panel(action),
+        "preferences" | "diagnostics" | "quit" | "end" | "session" | "adb" => panel(action),
+        "choose-adb" => media.devices.choose.store(true, Ordering::Relaxed),
+        "next-usb" => {
+            media.devices.index.fetch_add(1, Ordering::Relaxed);
+        }
         "back" if !ui.get_panel().is_empty() => panel(""),
         "back" if ui.get_zoom() => ui.set_zoom(false),
         "done" => panel(""),
@@ -92,7 +96,7 @@ pub(super) fn action(
             ui.set_action_error(!ok);
             ui.set_startup(shell::startup(None));
         }
-        "server" => apply(if ui.get_online() || ui.get_waiting_lan() {
+        "server" => apply(if ui.get_online() || ui.get_waiting_lan() || ui.get_usb() {
             "server stop"
         } else {
             "server start"
@@ -169,7 +173,16 @@ impl Desktop {
     ) {
         let (online, locked, limits, rtt) = host.status();
         ui.set_online(online);
-        ui.set_waiting_lan(host.waiting());
+        ui.set_usb(host.using_usb());
+        ui.set_waiting_lan(host.waiting() && !ui.get_usb());
+        let devices = &video.devices;
+        let status = devices.status.load(Ordering::Relaxed);
+        let total = devices.total.load(Ordering::Relaxed);
+        ui.set_adb_state(status as i32);
+        ui.set_usb_count(total as i32);
+        ui.set_usb_index((devices.index.load(Ordering::Relaxed) % total.max(1) + 1) as i32);
+        let pin = if status == 3 { host.pin() } else { None };
+        ui.set_usb_pin(pin.map(|p| format!("{} {}", &p[..3], &p[3..])).unwrap_or_default().into());
         ui.set_locked(locked);
         ui.set_paused(limits.paused);
         ui.set_muted(limits.muted);
@@ -190,7 +203,7 @@ impl Desktop {
             || ui.get_problem()
             || ui.get_action_error()
             || video.power_error.load(Ordering::Relaxed);
-        let level = indicator(online, ui.get_live(), error, ui.get_load());
+        let level = indicator(online || ui.get_usb(), ui.get_live(), error, ui.get_load());
         ui.set_health(level as i32);
         let mut enabled = 0b111000011;
         if ui.get_live() && !locked {

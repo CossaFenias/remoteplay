@@ -1,7 +1,7 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
-pub mod video;
 pub mod usb;
+pub mod video;
 use access::Registry;
 use snow::Builder;
 use std::io::{Read, Write};
@@ -85,7 +85,19 @@ impl Client {
 
     /// Start, refresh, resume or cancel a reservation on a worker thread.
     pub fn poll(&mut self, cancel: bool) -> Result<u8> {
-        self.exchange(if cancel { 2 } else if self.claimed { 1 } else if self.trusted { 3 } else { 0 }, self.usb, &[])
+        self.exchange(
+            if cancel {
+                2
+            } else if self.claimed {
+                1
+            } else if self.trusted {
+                3
+            } else {
+                0
+            },
+            self.usb,
+            &[],
+        )
     }
 
     fn exchange(&mut self, op: u8, usb: bool, pin: &[u8]) -> Result<u8> {
@@ -103,7 +115,9 @@ impl Client {
             request[33] = self.mobile;
             request[34] = u8::from(self.viewing);
             request[35] = u8::from(self.listening);
-            if op == 5 { request[36..42].copy_from_slice(pin); }
+            if op == 5 {
+                request[36..42].copy_from_slice(pin);
+            }
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
@@ -213,10 +227,12 @@ impl Gate {
     fn tick(&mut self, now: Instant) {
         let expired = if let Some(start) = self.cable.pending {
             now.saturating_duration_since(start) >= Duration::from_secs(30)
-        } else { match &self.lease {
-            Some(l) if l.approved => now.duration_since(l.last).as_secs() >= 30,
-            _ => now.duration_since(self.born).as_secs() >= 120,
-        }};
+        } else {
+            match &self.lease {
+                Some(l) if l.approved => now.duration_since(l.last).as_secs() >= 30,
+                _ => now.duration_since(self.born).as_secs() >= 120,
+            }
+        };
         if expired {
             self.renew(now);
         }
@@ -248,7 +264,9 @@ impl Gate {
             if self.mobile & 1 == 0 || r[34] != 1 || l.peer != ip {
                 self.video = None;
             }
-            if self.cable.pending.is_none() { l.last = now; }
+            if self.cable.pending.is_none() {
+                l.last = now;
+            }
             l.peer = ip;
             return if l.approved { 2 } else { 1 };
         }
@@ -381,7 +399,9 @@ impl Host {
         *addr = target;
         g.waiting = false;
         g.online = true;
-        if !g.cable.active { g.renew(Instant::now()); }
+        if !g.cable.active {
+            g.renew(Instant::now());
+        }
         Ok(())
     }
 
@@ -391,7 +411,9 @@ impl Host {
         if self.address().is_unspecified() {
             let mut g = self.gate.lock().unwrap();
             g.waiting = enabled;
-            if !enabled { g.renew(Instant::now()); }
+            if !enabled {
+                g.renew(Instant::now());
+            }
             return Ok(());
         }
         if binding.is_some() == enabled {

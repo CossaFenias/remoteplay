@@ -39,6 +39,7 @@ fn main() {
             "strmiids",
             "uuid",
             "user32",
+            "comdlg32",
             "advapi32",
             "shell32",
             "iphlpapi",

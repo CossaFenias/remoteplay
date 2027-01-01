@@ -262,7 +262,6 @@ impl Media {
     }
 
     /// A partial TCP write invalidates this attachment.
-
     pub fn send(&mut self, lane: Lane, generation: u32, key: bool, data: &[u8]) -> Result<()> {
         if !matches!(lane, Lane::Video | Lane::Audio)
             || data.is_empty()

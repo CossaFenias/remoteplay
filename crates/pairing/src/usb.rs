@@ -24,7 +24,13 @@ impl Default for Cable {
                 }
             }
         }
-        Self { active: false, pending: None, pin, failures: 0, wifi: false }
+        Self {
+            active: false,
+            pending: None,
+            pin,
+            failures: 0,
+            wifi: false,
+        }
     }
 }
 
@@ -36,8 +42,12 @@ impl Gate {
         }
         match r[0] {
             5 if usb && !self.locked => {
-                if self.lease.is_some() { return 3; }
-                if self.cable.failures >= 5 { return 4; }
+                if self.lease.is_some() {
+                    return 3;
+                }
+                if self.cable.failures >= 5 {
+                    return 4;
+                }
                 if self.cable.pin != r[36..42] {
                     self.cable.failures += 1;
                     return if self.cable.failures == 5 { 4 } else { 5 };
@@ -47,7 +57,12 @@ impl Gate {
                 self.cable.pin.fill(0);
                 self.cable.active = true;
                 self.mobile = r[33] & 63;
-                self.lease = Some(Lease {owner:r[1..33].try_into().unwrap(),peer:ip,approved:true,last:now});
+                self.lease = Some(Lease {
+                    owner: r[1..33].try_into().unwrap(),
+                    peer: ip,
+                    approved: true,
+                    last: now,
+                });
                 self.cable.wifi = self.current().is_some();
                 2
             }
@@ -59,8 +74,13 @@ impl Gate {
                 if self.cable.active == usb {
                     return if l.approved { 2 } else { 1 };
                 }
-                if !l.approved { return 5; }
-                let manual = !usb && self.current().is_some_and(|i| !self.registry.entries[i].auto);
+                if !l.approved {
+                    return 5;
+                }
+                let manual = !usb
+                    && self
+                        .current()
+                        .is_some_and(|i| !self.registry.entries[i].auto);
                 // Invalidate previous producers and suppress all resources until
                 // a heartbeat on the new path reapplies the current mobile policy.
                 self.mobile = 0;
@@ -72,10 +92,15 @@ impl Gate {
                 self.cable.pending = manual.then_some(l.last);
                 l.peer = ip;
                 l.approved = !manual;
-                if manual { 1 } else { l.last = now; 2 }
+                if manual {
+                    1
+                } else {
+                    l.last = now;
+                    2
+                }
             }
-            1 | 2 if self.cable.active == usb => self.handle(now,ip,r),
-            0 | 3 if !usb && !self.cable.active => self.handle(now,ip,r),
+            1 | 2 if self.cable.active == usb => self.handle(now, ip, r),
+            0 | 3 if !usb && !self.cable.active => self.handle(now, ip, r),
             _ => 5,
         }
     }
@@ -88,7 +113,9 @@ pub struct Bridge {
 }
 impl Bridge {
     /// Destination for adb reverse. Never forward the Wi-Fi listener.
-    pub fn port(&self) -> u16 { self.port }
+    pub fn port(&self) -> u16 {
+        self.port
+    }
 }
 impl Host {
     /// Return display digits only while the current invitation is usable.
@@ -99,13 +126,18 @@ impl Host {
             .then(|| String::from_utf8(g.cable.pin.to_vec()).unwrap())
     }
     /// Active lease transport for the desktop.
-    pub fn using_usb(&self) -> bool { self.gate.lock().unwrap().cable.active }
+    pub fn using_usb(&self) -> bool {
+        self.gate.lock().unwrap().cable.active
+    }
 
     /// Bind a dedicated listener for one physical ADB device.
     pub fn bridge(&self) -> Result<Bridge> {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST,0))?;
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         listener.set_nonblocking(true)?;
-        let bridge = Bridge {port:listener.local_addr()?.port(),live: Arc::new(())};
+        let bridge = Bridge {
+            port: listener.local_addr()?.port(),
+            live: Arc::new(()),
+        };
         let running = Arc::downgrade(&bridge.live);
         let gate = Arc::downgrade(&self.gate);
         let private = self.bridge_key.clone();
@@ -113,11 +145,11 @@ impl Host {
         std::thread::spawn(move || {
             while running.strong_count() != 0 {
                 let Some(gate) = gate.upgrade() else { break };
-                if let Ok((mut s,_)) = listener.accept() {
+                if let Ok((mut s, _)) = listener.accept() {
                     let _ = s.set_nonblocking(false);
                     let _ = s.set_write_timeout(Some(Duration::from_secs(1)));
                     if s.write_all(&public).is_ok() {
-                        let _ = serve(&mut s,&private,&gate,Ipv4Addr::LOCALHOST,true);
+                        let _ = serve(&mut s, &private, &gate, Ipv4Addr::LOCALHOST, true);
                     }
                 } else {
                     std::thread::sleep(Duration::from_millis(8));
@@ -128,57 +160,86 @@ impl Host {
     }
 }
 
-fn endpoint(port:u16) -> SocketAddrV4 { SocketAddrV4::new(Ipv4Addr::LOCALHOST,port) }
+fn endpoint(port: u16) -> SocketAddrV4 {
+    SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)
+}
 
-fn identify(port:u16) -> Result<(TcpStream,[u8;32])> {
+fn identify(port: u16) -> Result<(TcpStream, [u8; 32])> {
     let timeout = Duration::from_millis(400);
-    let mut s = TcpStream::connect_timeout(&endpoint(port).into(),timeout)?;
+    let mut s = TcpStream::connect_timeout(&endpoint(port).into(), timeout)?;
     s.set_read_timeout(Some(timeout))?;
-    let mut public = [0;32];
+    let mut public = [0; 32];
     s.read_exact(&mut public)?;
-    Ok((s,public))
+    Ok((s, public))
 }
 
 impl Client {
-    pub(super) fn connect(&self,usb:bool) -> Result<TcpStream> {
+    pub(super) fn connect(&self, usb: bool) -> Result<TcpStream> {
         if usb {
-            let (stream,key) = identify(self.usb_port)?;
-            if self.public != key { return Err("different host".into()); }
+            let (stream, key) = identify(self.usb_port)?;
+            if self.public != key {
+                return Err("different host".into());
+            }
             return Ok(stream);
         }
-        Ok(TcpStream::connect_timeout(&self.addr.into(),Duration::from_secs(1))?)
+        Ok(TcpStream::connect_timeout(
+            &self.addr.into(),
+            Duration::from_secs(1),
+        )?)
     }
     /// Consume a one-use PIN. A locally unlocked ticket can supply a known
     /// Wi-Fi route only when the USB identity matches the stored server.
-    pub fn pair_usb(pin:&[u8], previous:Option<Self>) -> Result<(Self,u8)> {
-        Self::pair_at(PORT,pin,previous)
+    pub fn pair_usb(pin: &[u8], previous: Option<Self>) -> Result<(Self, u8)> {
+        Self::pair_at(PORT, pin, previous)
     }
-    fn pair_at(port:u16,pin:&[u8],previous:Option<Self>) -> Result<(Self,u8)> {
-        if pin.len()!=6 || !pin.iter().all(u8::is_ascii_digit) { return Err("pin length".into()); }
-        let (_,public) = identify(port)?;
-        let mut client = previous.filter(|c| c.trusted && c.public==public && !c.claimed).unwrap_or_else(||Self{
-            addr:endpoint(port),usb:true,usb_port:port,public,invite:[0;32],owner:random(),
-            claimed:false,viewing:false,listening:false,trusted:false,mobile:63,mask:0
-        });
-        client.usb_port=port;
-        let status = client.exchange(5,true,pin)?;
-        Ok((client,status))
+    fn pair_at(port: u16, pin: &[u8], previous: Option<Self>) -> Result<(Self, u8)> {
+        if pin.len() != 6 || !pin.iter().all(u8::is_ascii_digit) {
+            return Err("pin length".into());
+        }
+        let (_, public) = identify(port)?;
+        let mut client = previous
+            .filter(|c| c.trusted && c.public == public && !c.claimed)
+            .unwrap_or_else(|| Self {
+                addr: endpoint(port),
+                usb: true,
+                usb_port: port,
+                public,
+                invite: [0; 32],
+                owner: random(),
+                claimed: false,
+                viewing: false,
+                listening: false,
+                trusted: false,
+                mobile: 63,
+                mask: 0,
+            });
+        client.usb_port = port;
+        let status = client.exchange(5, true, pin)?;
+        Ok((client, status))
     }
     /// A probe never sends the session credential or changes transport.
     pub fn cable_present(&self) -> bool {
-        !self.usb && self.claimed && identify(self.usb_port).is_ok_and(|(_,key)| key==self.public)
+        !self.usb
+            && self.claimed
+            && identify(self.usb_port).is_ok_and(|(_, key)| key == self.public)
     }
     /// Current transport and availability of a previously authorised LAN route.
-    pub fn using_usb(&self) -> bool { self.usb }
+    pub fn using_usb(&self) -> bool {
+        self.usb
+    }
     /// Only return to an address obtained through a QR or verified ticket.
-    pub fn can_return(&self) -> bool { self.usb && self.addr.port()==47984 }
+    pub fn can_return(&self) -> bool {
+        self.usb && self.addr.port() == 47984
+    }
     /// Call after affirmative consent for USB, or configured recovery for Wi-Fi.
-    pub fn switch(&mut self, usb:bool) -> Result<u8> {
-        if !self.claimed || (!usb && !self.can_return()) { return Err("no authorised route".into()); }
-        let code = self.exchange(6,usb,&[])?;
-        if matches!(code,1|2) {
-            self.viewing=false;
-            self.listening=false;
+    pub fn switch(&mut self, usb: bool) -> Result<u8> {
+        if !self.claimed || (!usb && !self.can_return()) {
+            return Err("no authorised route".into());
+        }
+        let code = self.exchange(6, usb, &[])?;
+        if matches!(code, 1 | 2) {
+            self.viewing = false;
+            self.listening = false;
         }
         Ok(code)
     }
@@ -190,42 +251,57 @@ mod tests {
 
     #[test]
     fn pin_limits() {
-        let now=Instant::now();
-        let mut g=Gate::new(now);
-        let mut r=[0;65];
-        r[0]=5;
-        for _ in 0..4 {assert_eq!(g.dispatch(now,Ipv4Addr::LOCALHOST,&r,true),5);}
-        assert_eq!(g.dispatch(now,Ipv4Addr::LOCALHOST,&r,true),4);
+        let now = Instant::now();
+        let mut g = Gate::new(now);
+        let mut r = [0; 65];
+        r[0] = 5;
+        for _ in 0..4 {
+            assert_eq!(g.dispatch(now, Ipv4Addr::LOCALHOST, &r, true), 5);
+        }
+        assert_eq!(g.dispatch(now, Ipv4Addr::LOCALHOST, &r, true), 4);
         r[36..42].copy_from_slice(&g.cable.pin);
-        assert_eq!(g.dispatch(now,Ipv4Addr::LOCALHOST,&r,true),4);
-        g.tick(now+Duration::from_secs(120));
-        assert_eq!(g.cable.failures,0);
-        assert_eq!(g.dispatch(now+Duration::from_secs(120),Ipv4Addr::LOCALHOST,&r,false),5);
+        assert_eq!(g.dispatch(now, Ipv4Addr::LOCALHOST, &r, true), 4);
+        g.tick(now + Duration::from_secs(120));
+        assert_eq!(g.cable.failures, 0);
+        assert_eq!(
+            g.dispatch(
+                now + Duration::from_secs(120),
+                Ipv4Addr::LOCALHOST,
+                &r,
+                false
+            ),
+            5
+        );
     }
 
     #[test]
     fn offline_bridge() {
-        let host=Host::protected(Ipv4Addr::UNSPECIFIED,&[], |_|true).unwrap();
-        let bridge=host.bridge().unwrap();
-        let pin=host.pin().unwrap();
-        let (mut c,status)=Client::pair_at(bridge.port(),pin.as_bytes(),None).unwrap();
-        assert_eq!(status,2);
+        let host = Host::protected(Ipv4Addr::UNSPECIFIED, &[], |_| true).unwrap();
+        let bridge = host.bridge().unwrap();
+        let pin = host.pin().unwrap();
+        let (mut c, status) = Client::pair_at(bridge.port(), pin.as_bytes(), None).unwrap();
+        assert_eq!(status, 2);
         assert!(host.pin().is_none());
         assert!(!c.can_return());
         assert!(c.switch(false).is_err());
-        assert_eq!(Client::pair_at(bridge.port(),pin.as_bytes(),None).unwrap().1,3);
-        let mut picture=c.video().unwrap();
-        let mut sound=c.audio().unwrap();
-        let mut v=host.take_video().unwrap();
-        let mut a=host.take_audio().unwrap();
-        v.send(77,true,&[5;4000]).unwrap();
-        a.opus(77,&[9;160]).unwrap();
-        assert_eq!(sound.read().unwrap().unwrap().1,&[9;160]);
-        assert_eq!(picture.read().unwrap().unwrap().1,&[5;4000]);
-        assert_eq!(c.poll(false).unwrap(),2);
+        assert_eq!(
+            Client::pair_at(bridge.port(), pin.as_bytes(), None)
+                .unwrap()
+                .1,
+            3
+        );
+        let mut picture = c.video().unwrap();
+        let mut sound = c.audio().unwrap();
+        let mut v = host.take_video().unwrap();
+        let mut a = host.take_audio().unwrap();
+        v.send(77, true, &[5; 4000]).unwrap();
+        a.opus(77, &[9; 160]).unwrap();
+        assert_eq!(sound.read().unwrap().unwrap().1, &[9; 160]);
+        assert_eq!(picture.read().unwrap().unwrap().1, &[5; 4000]);
+        assert_eq!(c.poll(false).unwrap(), 2);
         host.listen(false).unwrap();
         assert!(!v.active(&host));
         assert!(!a.active(&host));
-        assert_eq!(c.poll(false).unwrap(),5);
+        assert_eq!(c.poll(false).unwrap(), 5);
     }
 }

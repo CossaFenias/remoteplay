@@ -7,6 +7,8 @@ use std::time::Duration;
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 
 #[allow(unsafe_code)]
+mod adb;
+#[allow(unsafe_code)]
 mod audio;
 mod desktop;
 mod engine;
@@ -290,6 +292,11 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
         std::thread::spawn(move || local::run(host, dir, history, view, rx))
     };
     let media = Arc::new(video::State::default());
+    let cable = {
+        let host = host.clone();
+        let media = media.clone();
+        std::thread::spawn(move || adb::run(host, media))
+    };
     let sound = {
         let host = host.clone();
         let media = media.clone();
@@ -437,7 +444,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             } else if !active {
                 desktop.minimise = None
             }
-            if changed && peer.is_some() && !active {
+            if (changed || ui.get_live()) && peer.is_some() && !active {
                 desktop::open(&ui)
             }
             if changed && peer.is_none() && host.status().0 {
@@ -461,7 +468,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             ui.set_live(active);
             ui.set_peer(peer.map(|p| p.to_string()).unwrap_or_default().into());
             ui.set_page(
-                if !host.status().0 {
+                if !host.status().0 && !host.waiting() {
                     "stopped"
                 } else if active {
                     "paired"
@@ -477,6 +484,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     });
     let result = slint::run_event_loop_until_quit();
     drop(shutdown);
+    let _ = cable.join();
     let _ = encoder.join();
     let _ = sound.join();
     drop(timer);
