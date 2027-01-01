@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M5.1 em validação parcial. O ADB local respondeu sem um Android ligado. O túnel, o emparelhamento e as mudanças de transporte precisam de confirmação em equipamento físico.
+
 M4.1 em validação parcial. O áudio Wi-Fi dispõe de captura WASAPI, Opus, reprodução Android e estimativa do desvio audiovisual. A confirmação física do som, das chamadas e do restauro do PC permanece pendente.
 
 M3.2 em validação parcial. A variante interna Windows abre o servidor real por defeito. A simulação continua disponível com `--demo`. A validação física da bandeja, energia e Android permanece pendente.
@@ -65,3 +67,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M3.1 | Validação parcial | [Primeiro vídeo por Wi-Fi](docs/decisions/M3.1.md) | [AT-M3.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53138481423) em `021bab1` e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53139134900) em `2f80624` aprovados | Falta confirmar WGC, DXGI, GPU, imagem no Android físico, desempenho e fidelidade integral. |
 | M3.2 | Validação parcial | [Servidor e CLI](docs/decisions/M3.2.md) | [AT-M3.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53169233255) e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53169218814) aprovados em `6670c49` | Faltam testes físicos de bandeja, energia, arranque, rede e Android e a confirmação visual integral. |
 | M4.1 | Validação parcial | [Áudio sincronizado](docs/decisions/M4.1.md) | [AT-M4.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53171885091) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53171871389) em `69c08f7` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53172758200) em `dfbab3f` aprovados | Faltam medição A/V física, chamadas, rotas, volume, restauro, segundo plano e validação visual integral. |
+| M5.1 | Validação parcial | [USB e continuidade](docs/decisions/M5.1.md) | [AT-M5.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53175521043) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53175507975) em `23bcf38` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53176152802) em `9b809b0` aprovados | Faltam ensaio físico do túnel, remoção do cabo, recuperação, desempenho e validação visual integral. |

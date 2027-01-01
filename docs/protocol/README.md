@@ -24,6 +24,14 @@ Use the authenticated media request type 4 with profile byte 35 set to 2 for aud
 
 Each audio lane record carries generation 1, a zero key flag, a big-endian u64 timestamp in microseconds and one complete 10 ms Opus packet. Limit Opus payloads to 400 bytes. The current 128 kbit/s encoder emits 160 bytes. Both senders use the same host generation origin including after a surface replacement. JNI copies only a complete unit and packs timestamp and length as for video. Operations -7, -8 and -9 attach, read and detach audio respectively. Use matching internal builds. Earlier profiles have no Opus subscription.
 
+## M5.1 ADB transport
+
+The reverse mapping exposes device TCP 47985. The host sends its 32-byte public identity first. Probes close without sending a credential. On attachment, verify that key against the selected identity and use the existing Noise NK channel. Initial discovery relies on trusted local ADB. Never send a PIN on the LAN. The [decision record](../decisions/M5.1.md) describes the trust boundary and device selection.
+
+In the encrypted 65-byte admission request, opcode 5 supplies the six ASCII PIN digits in bytes 36–41. Opcode 6 requests migration on the destination path using the current 32-byte owner. Request 1 refreshes only the selected path. Status 1 waits for confirmation, 2 accepts, 3 reports busy, 4 reports expiry or exhausted attempts and 5 rejects. Renewing the invitation invalidates outstanding attempts. A migration preserves the lease generation and invalidates old attachments. Dispatch is suspended until the next accepted heartbeat. Device trust, host pause and lock restrictions still apply.
+
+Opcode 4 with zero media port selects a TCP attachment on the USB listener. Use the same fresh media key and profile fields as Wi-Fi. Reuse the accepted connection after the encrypted reply. Prefix each sealed media record with a big-endian u16 byte count capped at 1200. A partial frame failure requires a fresh attachment. JNI operations -10, -11 and -12 handle PIN admission, probe and migration respectively. A USB-only guest cannot supply an arbitrary fallback IP.
+
 ## Channel plan
 
 ### M3.2 temporary host restrictions

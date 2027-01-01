@@ -4,6 +4,8 @@
 
 ### Added
 
+- M5.1 Windows ADB discovery and offline selection, expiring USB PIN, encrypted framed media through reverse TCP forwarding, consent before moving a live session to USB and configurable recovery to authorised Wi-Fi.
+
 - M4.1 default Windows render endpoint loopback, guarded temporary local mute, independent Opus delivery, Android MediaCodec and AudioTrack playback, local gain, opt-in background service, focus and call interruption handling and an estimated A/V difference.
 
 - M3.2 live desktop entry point, local command channel, notification area, persisted window behaviour, pause and temporary resource controls, Android host-pause message, execution state management and initial overload handling.

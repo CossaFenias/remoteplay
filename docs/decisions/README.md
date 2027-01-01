@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q55–61 | [M5.1 authorised ADB tunnel](M5.1.md) | Use an expiring USB PIN, obtain handoff consent and retain a single approved lease across transport changes. |
 | Q18–23, Q214–216 | [M4.1 system audio and playout](M4.1.md) | Independent permissions and transport, stereo Opus and bounded adaptive buffering. |
 | Q86–109, Q200–203, Q278 | [M3.2 user-session server](M3.2.md) | Default to live operation, keep tray startup opt-in and restrict local commands to the logon session. |
 | Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |

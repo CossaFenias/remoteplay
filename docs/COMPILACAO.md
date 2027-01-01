@@ -4,6 +4,19 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M5.1 por USB
+
+Usa o ZIP `windows-visual-demo` e apenas o APK `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a` adequado à ABI, indicados no [relatório AT-M5.1](testing/0.1.0-dev.md). Os pacotes internos mantêm os nomes anteriores e incluem os dois transportes. Não é necessário compilar no PC.
+
+1. Abre `remoteplay.exe` e escolhe **USB / ADB**. Se o Windows não encontrar o ADB, selecciona o `adb.exe` de uma pasta local de Platform Tools de confiança. Mantém os ficheiros dessa distribuição juntos. A selecção manual vale para esta execução.
+2. Activa a depuração USB no Android, liga um cabo de dados e confirma a identidade do PC no aviso do sistema. Recusa primeiro para testar a ausência de acesso. Depois autoriza apenas o PC de teste. Se houver vários Android identificados, escolhe o pretendido no painel. Se o ADB não os distinguir, mantém só esse aparelho ligado.
+3. Sem Wi-Fi, confirma a apresentação do PIN no PC. No Android abre **PIN por USB**. Testa menos de seis dígitos, limpar, cancelar, uma tentativa errada, cinco falhas e expiração aos 120 segundos. Usa o botão de expiração para renovar. Não publiques PINs, códigos QR, números de série nem conteúdo transmitido.
+4. Introduz o PIN actual. Não há nova confirmação da aplicação Windows. Confirma o aviso sobre o áudio de todo o PC. Inicia a transmissão e verifica vídeo, som e indicador USB nos dois lados. Confirma a origem e o campo `usb` com `.\remoteplay.exe status | Out-Host`.
+5. Numa sessão Wi-Fi autorizada, liga o cabo enquanto vês o vídeo. Recusa a mudança e confirma que o Wi-Fi continua activo. Retira o cabo, aguarda a detecção da ausência e volta a ligá-lo. Aceita a mudança. Verifica que a geração, a origem, o perfil, o volume e as preferências se mantêm.
+6. Nas definições da sessão, testa **Voltar ao Wi-Fi** activa e desactivada. Retira o cabo. Por defeito, uma sessão com rota Wi-Fi autorizada tenta recuperá-la. Se o PC pedir confirmação, testa aceitar e recusar. Sem autorização anterior, volta a emparelhar por QR. Para uma credencial protegida, desbloqueia primeiro a ligação Wi-Fi.
+7. Repete a interrupção e volta a ligar antes de 30 segundos. Depois repete deixando expirar o prazo. Confirma que tentativas sucessivas não reiniciam o contador. Testa também Cancelar, bloqueio do PC, pausa e revogação. Verifica que o servidor elimina a sua própria associação ao sair normalmente e preserva outras associações ADB. A remoção abrupta pode exigir verificação manual com `adb reverse --list`.
+8. Depois do ensaio desactiva a depuração USB se já não a utilizares. Em caso de conflito com a porta 47985, confirma primeiro quem usa essa associação. A aplicação não substitui túneis existentes.
+
 ## Verificar M4.1 por Wi-Fi
 
 Escolhe os pacotes internos do [relatório da M4.1](testing/0.1.0-dev.md). Descarrega apenas o ZIP Windows e o APK da ABI necessária. O ZIP inclui a licença do Opus. A aplicação não precisa de instalar codecs no PC.
