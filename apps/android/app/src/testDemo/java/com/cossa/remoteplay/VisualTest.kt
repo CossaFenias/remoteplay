@@ -342,6 +342,12 @@ class VisualTest {
                     profile = 0,
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
+                if (page == Page.SETTINGS) {
+                    val notice = Words.get("notice", language)
+                    assertTrue(board.descriptions.none { notice in it })
+                    val enabled = scene(state.copy(background = true), false, false, fonts)
+                    assertTrue(enabled.descriptions.any { notice in it })
+                }
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
                 if (page == Page.CONFIRM || page == Page.CONNECT) assertTrue(board.descriptions.none { "ATLAS" in it })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)

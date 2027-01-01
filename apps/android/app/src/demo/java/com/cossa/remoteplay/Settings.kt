@@ -17,7 +17,8 @@ internal fun Board.settings() {
     text(78, 48, info, 11, 1, sub, 550)
     if (s.network) {
         box(643, 25, 173, 30, panel, line, 5)
-        text(653, 33, t(if (s.hostPaused) "hostPause" else "pcMix"), 11, 1, good, 153)
+        val enabled = !s.hostPaused && !s.interrupted && !s.soundError && s.permissions and 2 != 0
+        text(653, 33, t(if (enabled) "pcMix" else "noSound"), 11, 1, if (enabled) good else sub, 153)
     } else badge(643, 25)
     rule(24, 71, 792)
     when (s.page) {
@@ -57,7 +58,7 @@ private fun Board.options() {
         row(5, "Volume", "${s.volume}%", VOLUME)
         val skew = s.skewUs
         row(6, "A/V", if (skew == null) "—" else "${skew / 1000} ms", null)
-        row(7, t("background"), t(if (s.background) "on" else "off") + " · " + t("notice"), BACKGROUND, true)
+        row(7, t("background"), if (s.background) t("on") + " · " + t("notice") else t("off"), BACKGROUND, true)
         button(627, 326, 189, t("return"), RESUME, size = 12)
         button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
         return
