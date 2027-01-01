@@ -4,6 +4,8 @@
 
 ### Added
 
+- M3.2 live desktop entry point, local command channel, notification area, persisted window behaviour, pause and temporary resource controls, Android host-pause message, execution state management and initial overload handling.
+
 - M3.1 internal Wi-Fi AVC at a 720p60 target, an animated signal, explicit primary monitor sharing via WGC or DXGI, D3D11 scaling, Media Foundation options, encrypted UDP fragments and Android MediaCodec playback.
 
 - M2.3 explicit trust, per-device resource controls, Windows Credential Manager and Android Keystore adapters, emergency shortcut, TOML/JSON interchange and local SQLite migration tests.

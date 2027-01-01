@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M3.2 em validação parcial. A variante interna Windows abre o servidor real por defeito. A simulação continua disponível com `--demo`. A validação física da bandeja, energia e Android permanece pendente.
+
 M3.1 em validação parcial nas variantes Wi-Fi. O primeiro ensaio usa um padrão animado. A partilha do monitor principal exige seleção no Windows. O Galaxy continua indisponível para confirmar a reprodução física.
 
 M2.3 implementada nas variantes internas, com validação parcial. O [relatório](docs/testing/0.1.0-dev.md) distingue os ensaios automatizados das verificações físicas por realizar. O Galaxy continua indisponível.
@@ -59,3 +61,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M2.2 | Validação parcial | [Wi-Fi e autorização](docs/decisions/M2.2.md) | [AT-M2.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53022190729) · [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53022578516) · [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53022857883) aprovados | O ADB deixou de detetar o Galaxy. Faltam a câmara real, as redes e hotspots físicos, a matriz de dispositivos e a confirmação visual por quadro. |
 | M2.3 | Validação parcial | [Confiança e dados locais](docs/decisions/M2.3.md) | [AT-M2.3](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53026946828) e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53027043210) aprovados no commit `3d4dcfb` | Faltam validação física, atalhos globais em sessão interativa, paridade visual integral e integração de Não Incomodar. |
 | M3.1 | Validação parcial | [Primeiro vídeo por Wi-Fi](docs/decisions/M3.1.md) | [AT-M3.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53138481423) em `021bab1` e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53139134900) em `2f80624` aprovados | Falta confirmar WGC, DXGI, GPU, imagem no Android físico, desempenho e fidelidade integral. |
+| M3.2 | Validação parcial | [Servidor e CLI](docs/decisions/M3.2.md) | [AT-M3.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53169233255) e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53169218814) aprovados em `6670c49` | Faltam testes físicos de bandeja, energia, arranque, rede e Android e a confirmação visual integral. |

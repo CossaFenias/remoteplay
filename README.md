@@ -4,7 +4,9 @@
 
 Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
-**Vídeo M3.1** — O [ensaio por Wi-Fi](docs/COMPILACAO.md) começa com um contador animado. No Windows, seleciona **Partilhar monitor principal** para enviar o ecrã. O perfil solicitado é H.264 a 720p60. A [validação física](docs/testing/0.1.0-dev.md) está pendente. A demonstração sem argumentos continua simulada.
+**Servidor M3.2** — O pacote interno Windows abre o servidor real por defeito. O arranque automático é opcional e começa desativado. Usa F1 para configurar a janela e a bandeja. Consulta o [guia da CLI e dos ensaios](docs/COMPILACAO.md) e o [relatório AT-M3.2](docs/testing/0.1.0-dev.md). Para a demonstração simulada usa `remoteplay.exe --demo`.
+
+**Vídeo M3.1** — O [ensaio por Wi-Fi](docs/COMPILACAO.md) começa com um contador animado. No Windows, seleciona **Partilhar monitor principal** para enviar o ecrã. O perfil solicitado é H.264 a 720p60. A [validação física](docs/testing/0.1.0-dev.md) está pendente.
 
 **Confiança e dados locais M2.3** — O modo Wi-Fi permite guardar um Android com aprovação explícita, definir seis permissões, escolher a política de retoma e revogar o acesso. Usa as [instruções da M2.3](docs/COMPILACAO.md) e instala as duas pontas desta etapa. Os testes usam dados sintéticos. Consulta o [relatório](docs/testing/0.1.0-dev.md) para os limites da validação.
 

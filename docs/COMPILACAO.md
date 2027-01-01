@@ -4,6 +4,41 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M3.2 no Windows
+
+Escolhe os artefactos internos do [relatório AT-M3.2](testing/0.1.0-dev.md). O servidor com interface continua no ZIP `windows-visual-demo`. A sonda `windows-x64-probe` só verifica a identidade da aplicação. O cliente é `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a` consoante a ABI. Mantém a firewall ativa. Não publiques imagens de QR, credenciais, endereços ou conteúdo do monitor.
+
+1. Extrai o ZIP e abre `remoteplay.exe`. Sem argumentos, inicia o servidor real numa interface IPv4 privada. Confere o endereço antes de partilhar. Para escolher uma interface, usa `.\remoteplay.exe --wifi 192.168.1.10` com o endereço privado do PC. Acrescenta `--portable` para guardar preferências junto do executável. A demonstração simulada requer `--demo`.
+2. Abre as preferências pelo símbolo do monitor ou F1. Confirma o arranque automático e Sempre visível desativados. Move a janela, redimensiona, minimiza e verifica a barra de tarefas. No primeiro × confirma a pergunta, testa Cancelar e escolhe a bandeja ou a saída. Reabre e altera a escolha nas preferências. Retira um monitor e verifica a recuperação da posição.
+3. Testa o menu da bandeja em espera, ligado, pausado e parado. Compara os estados e as ações da janela com a CLI abaixo. Parar encerra a sessão e liberta as portas. Sair termina o processo. O arranque com o Windows é opcional e regista o caminho atual na conta do utilizador. Para o testar, ativa a opção, termina a sessão do Windows, volta a entrar, confirma a bandeja e desativa a opção antes de mover a pasta.
+4. Emparelha por QR, inicia o padrão e segue o ensaio M3.1. A partilha do monitor está em **Controlos → Partilhar monitor principal**. Testa o comportamento ao ligar, inclusive a minimização após cinco segundos. Em **Pausar**, confirma que o vídeo desaparece e o Android mostra a mensagem traduzida. Bloqueia o PC, tenta retomar e confirma que nenhum recurso volta a funcionar antes do desbloqueio. Experimenta também a revogação.
+5. Compara `powercfg /requests` antes, durante e depois do vídeo, com a opção de manter o monitor ligado ativa e inativa. Testa sobrecarga local e rede lenta separadamente. Verifica o aviso, o perfil pedido e a recuperação com nova ligação. Não interpretes os valores configurados como medições.
+6. Testa o encerramento normal, a saída com sessão e o reinício após uma terminação abrupta num ambiente isolado. Confirma a ausência de processo residual, o fim dos pedidos de energia e a necessidade de nova autorização quando aplicável. A falha de interface dos testes automatizados é simulada.
+
+Se arrancar sem uma rede privada, o servidor fica à espera e tenta novamente a cada três segundos. Escolhe **Parar** antes de ligar o cabo ou o Wi-Fi e confirma que continua parado. Escolhe **Iniciar** para voltar a procurar a rede. A CLI mostra `online=false` tanto em espera por rede como quando está parado. A janela distingue os dois estados.
+
+### CLI local da M3.2
+
+Abre o terminal na pasta do servidor. Em PowerShell, usa o canal de saída para aguardar a conclusão de cada chamada do executável gráfico.
+
+```powershell
+.\remoteplay.exe --help | Out-Host
+.\remoteplay.exe status | Out-Host
+.\remoteplay.exe diagnostics | Out-Host
+.\remoteplay.exe devices | Out-Host
+```
+
+| Comandos após o executável | Efeito |
+|---|---|
+| `show`, `server start`, `server stop`, `exit` | Abrir janela, iniciar ou parar a escuta, terminar o processo. A CLI atua na instância já aberta. |
+| `approve G`, `deny G` | Usa o número de geração de `status` apenas depois de confirmar a origem do pedido. A aprovação no terminal só vale para a sessão atual. |
+| `pause`, `resume`, `disconnect` | Pausar, retomar ou terminar a sessão. |
+| `source pattern`, `source primary`, `profile 720p60`, `bitrate 8`, `bitrate 12` | Escolher origem, confirmar o perfil disponível ou pedir 8 ou 12 Mb/s. |
+| `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. A M3.2 ainda não envia áudio ou comandos de jogo. |
+| `device N toggle R`, `device N revoke` | Usa o índice atual a partir de 1. Os valores de R são `image`, `audio`, `gamepad`, `desktop`, `source`, `quality` e `auto`. Confirma o resultado com `devices` antes de repetir. |
+
+O código 0 indica aceitação. A mensagem `Queued` significa que o pedido ainda aguarda processamento. O código 1 indica falha no arranque, 2 sintaxe inválida, 3 instância indisponível, 4 estado incompatível e 5 falha da operação. Verifica a máscara em `devices` pelos seis primeiros recursos da tabela, do bit 0 ao 5. O RTT inclui processamento do cliente. A transmissão real exige confirmação no equipamento.
+
 ## Verificar M3.1 por Wi-Fi
 
 1. Usa apenas o build conjunto indicado no [relatório AT-M3.1](testing/0.1.0-dev.md). Escolhe `windows-visual-demo` e `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a`. Verifica o SHA e a assinatura. Preserva os dados existentes em caso de conflito de assinatura.
@@ -25,7 +60,7 @@ O repositório é público por decisão do proprietário. Trata os ficheiros, re
 ## Verificar M2.2 por Wi-Fi
 
 1. Usa os artefactos internos do [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53022578516) e do [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53022857883). O build manual normal produz `windows-visual-demo` e os dois `android-wifi-*`. Para atualizar só os APKs seleciona `android_only`. Não precisas de instalar Rust, Android Studio ou Gradle.
-2. Extrai o ZIP Windows. Na pasta do executável, abre o PowerShell e executa `.\remoteplay.exe --wifi 192.168.1.10`, substituindo o exemplo pelo IPv4 privado da interface ligada à rede de teste. Usa a interface do hotspot quando o PC fornece a rede. Sem argumento, abre a demonstração simulada. Não partilhes o QR nem o fotografes para o relatório.
+2. Extrai o ZIP Windows. Na pasta do executável, abre o PowerShell e executa `.\remoteplay.exe --wifi 192.168.1.10`, substituindo o exemplo pelo IPv4 privado da interface ligada à rede de teste. Usa a interface do hotspot quando o PC fornece a rede. Nos pacotes anteriores à M3.2, sem argumentos abre a demonstração simulada. Não partilhes o QR nem o fotografes para o relatório.
 3. Usa `android-wifi-armeabi-v7a` para o Galaxy A03 Core ARMv7 ou `android-wifi-arm64-v8a` para ARM64. Instala o APK verificado correspondente. O pacote `com.cossa.remoteplay.wifi` preserva as demonstrações anteriores. Uma assinatura diferente exige autorização antes de qualquer remoção.
 4. Abre RemotePlay Wi-Fi. Confere o cartão, desativa a pesquisa automática, volta a abrir e usa a procura manual. A descoberta depende da passagem de difusão UDP na rede local. Se não surgir o cartão, usa o leitor QR. Não há introdução manual de IP no Android.
 5. Abre o leitor e autoriza a câmara. No Windows, escolhe **Ampliar QR** e aponta a câmara para o código. Confirma a origem do pedido no Windows antes de autorizar. Experimenta também recusar e ler um QR novo. O contador renova o código automaticamente aos 120 segundos. O ensaio termina na confirmação da ligação, sem vídeo.
@@ -48,7 +83,7 @@ No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/bu
 
 1. No [build manual](https://github.com/CossaFenias/remoteplay/actions/workflows/build.yml) mantém `cold` ativo para uma validação completa. Ativa `windows_only` se precisares de repetir apenas o teste visual e as verificações do workspace Windows. Deixa `core_only`, `windows_lock` e `refresh_locks` desativados. Esses modos destinam-se à revisão das dependências.
 2. Confirma o SHA da execução e o resultado dos testes. Escolhe apenas o artefacto que pretendes testar. Compara o SHA-256 do ZIP com o valor do Actions antes de extrair. Os ficheiros são temporários. Se expirarem, repete a execução manual no ramo pretendido.
-3. Para explorar a interface extrai `windows-visual-demo` com a licença da fonte e abre `remoteplay.exe`. O executável padrão do teste de identidade continua sem interface. O protótipo simula a sessão, o QR e a área de notificação. Não transmite dados nem guarda permissões.
+3. Para explorar a interface extrai `windows-visual-demo` com a licença da fonte e abre `remoteplay.exe --demo` no pacote atual. O executável padrão do teste de identidade continua sem interface. O protótipo simula a sessão, o QR e a área de notificação. Não transmite dados nem guarda permissões.
 4. Clica no símbolo do monitor ou usa F1 para abrir as preferências. F2 alterna o tema, F3 muda o idioma, F4 altera o contraste e F5 simula a expiração. Na espera usa F6 para testar um pedido Wi-Fi. Esc regressa e F10 fecha a demonstração. Consulta a [navegação](design/NAVIGATION.md).
 5. Para comparar os quadros extrai `windows-visual-review` e abre `index.html` offline. O relatório inclui diferenças e medições em `geometry.csv`. O pacote opcional `windows-brand-proposals` contém os ícones provisórios. O [AT-M1.1](testing/M1.1.md) identifica as limitações e conserva as comparações.
 

@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q86–109, Q200–203, Q278 | [M3.2 user-session server](M3.2.md) | Default to live operation, keep tray startup opt-in and restrict local commands to the logon session. |
 | Q49.1, Q206–208 | Two ARM APKs, Compose pinned for API 21, x86_64 emulator deferred | Validate each native library per ABI before relying on UI tests. |
 | Q204–205 | Android-specific lifecycle and preferences stay in Kotlin | Keep shared protocol, session rules and logical input in Rust. |
 | Q209–213 | [M3.1 capture, encoding and playback](M3.1.md) | Validate backend/source compatibility and report unavailable choices. |

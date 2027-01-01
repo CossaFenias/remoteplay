@@ -20,6 +20,10 @@ One [session owner](../../crates/core/src/session.rs) serialises reservation, ap
 
 ## Channel plan
 
+### M3.2 temporary host restrictions
+
+The three-byte encrypted admission reply keeps status and trust unchanged. In the second byte, bits 0–5 remain the effective resource mask. Bit 6 announces host pause on an approved session. Mask that bit out before testing permissions. A paused host retires the current video attachment and returns zero resources. The client removes the Surface and retains playback intent while paused. It may reattach only after the host clears pause and image access is still granted. Lock and revocation take priority. Mute removes bit 1 and input lock removes bits 2 and 3. Neither modifies saved trust.
+
 ### M3.1 internal Wi-Fi attachment
 
 An approved client with image access opens a separate pinned Noise connection. Its encrypted 65-byte request carries opcode 4, the 32-byte owner, a big-endian UDP port, profile 1 (AVC 1280 × 720 at 60 Hz) and 29 reserved zero bytes. The 34-byte encrypted response plaintext contains the server UDP port and a new random 32-byte media key. The server takes the address from the authenticated TCP peer. A denied request closes the connection. The ordinary heartbeat uses byte 34 for active viewing. A cleared flag retires the attachment.
