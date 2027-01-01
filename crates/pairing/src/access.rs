@@ -106,11 +106,13 @@ impl Gate {
         self.registry.entries.iter().position(|d| d.owner == owner)
     }
     pub(super) fn effective(&self) -> u8 {
-        if self.locked || !self.lease.as_ref().is_some_and(|l| l.approved) {
+        if self.limits.paused || self.locked || !self.lease.as_ref().is_some_and(|l| l.approved) {
             return 0;
         }
         let mask = self.current().map_or(7, |i| self.registry.entries[i].mask);
-        mask & self.mobile
+        let audio = if self.limits.muted { 2 } else { 0 };
+        let input = if self.limits.input_locked { 12 } else { 0 };
+        mask & self.mobile & !(audio | input)
     }
     pub(super) fn resume(&mut self, owner: [u8; 32], peer: Ipv4Addr, now: Instant) -> u8 {
         let Some(index) = self.registry.entries.iter().position(|d| d.owner == owner) else {

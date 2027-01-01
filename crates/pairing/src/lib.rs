@@ -147,7 +147,21 @@ struct Lease {
     approved: bool,
     last: Instant,
 }
+/// Temporary host restrictions, scoped to a single approved lease.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Restrictions {
+    /// Stop every resource while keeping the approval alive.
+    pub paused: bool,
+    /// Block audio output.
+    pub muted: bool,
+    /// Block gamepad and desktop input.
+    pub input_locked: bool,
+}
+
 struct Gate {
+    limits: Restrictions,
+    online: bool,
+    rtt_ms: Option<u32>,
     registry: Registry,
     locked: bool,
     mobile: u8,
@@ -160,6 +174,9 @@ struct Gate {
 impl Gate {
     fn new(now: Instant) -> Self {
         Self {
+            limits: Restrictions::default(),
+            online: true,
+            rtt_ms: None,
             invite: random(),
             born: now,
             lease: None,
@@ -174,6 +191,8 @@ impl Gate {
         self.invite = random();
         self.born = now;
         self.generation += 1;
+        self.limits = Restrictions::default();
+        self.rtt_ms = None;
         self.lease = None;
         self.video = None;
     }
@@ -188,6 +207,9 @@ impl Gate {
     }
     fn handle(&mut self, now: Instant, ip: Ipv4Addr, r: &[u8; 65]) -> u8 {
         self.tick(now);
+        if !self.online {
+            return 5;
+        }
         if self.lease.is_none() && r[0] == 3 {
             self.mobile = r[33] & 63;
             return self.resume(r[1..33].try_into().unwrap(), ip, now);
@@ -230,11 +252,20 @@ impl Gate {
     }
 }
 
+fn listen(addr: SocketAddrV4) -> Result<(TcpListener, UdpSocket)> {
+    let tcp = TcpListener::bind(addr)?;
+    tcp.set_nonblocking(true)?;
+    let udp = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 47998))?;
+    udp.set_nonblocking(true)?;
+    Ok((tcp, udp))
+}
+
 /// Windows approval handle. Network workers exit on drop.
 pub struct Host {
     gate: Arc<Mutex<Gate>>,
     addr: SocketAddrV4,
     key: Vec<u8>,
+    sockets: Arc<Mutex<Option<(TcpListener, UdpSocket)>>>,
 }
 impl Host {
     /// Bind only on the selected LAN address. UDP accepts discovery broadcasts.
@@ -247,15 +278,20 @@ impl Host {
             return Err("LAN address required".into());
         }
         let addr = SocketAddrV4::new(ip, 47984);
-        let tcp = TcpListener::bind(addr)?;
-        tcp.set_nonblocking(true)?;
-        let udp = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 47998))?;
-        udp.set_nonblocking(true)?;
+        let sockets = Arc::new(Mutex::new(Some(listen(addr)?)));
+        let network = sockets.clone();
         let gate = Arc::new(Mutex::new(Gate::new(Instant::now())));
         let weak = Arc::downgrade(&gate);
         gate.lock().unwrap().registry = registry;
         std::thread::spawn(move || {
             while let Some(shared) = weak.upgrade() {
+                let binding = network.lock().unwrap();
+                let Some((tcp, udp)) = binding.as_ref() else {
+                    drop(binding);
+                    drop(shared);
+                    std::thread::sleep(Duration::from_millis(50));
+                    continue;
+                };
                 let mut probe = [0; 32];
                 if let Ok((n, peer)) = udp.recv_from(&mut probe)
                     && &probe[..n] == b"RP1?"
@@ -266,7 +302,9 @@ impl Host {
                     let reply = format!("RP1/{ip}/{}/RemotePlay-PC", u8::from(busy));
                     let _ = udp.send_to(reply.as_bytes(), peer);
                 }
-                if let Ok((mut stream, peer)) = tcp.accept()
+                let incoming = tcp.accept();
+                drop(binding);
+                if let Ok((mut stream, peer)) = incoming
                     && let std::net::IpAddr::V4(source) = peer.ip()
                     && local(source)
                 {
@@ -280,7 +318,42 @@ impl Host {
             gate,
             addr,
             key: public,
+            sockets,
         })
+    }
+
+    /// Stop admission and release both ports, or bind them before advertising.
+    pub fn listen(&self, enabled: bool) -> Result<()> {
+        let mut binding = self.sockets.lock().unwrap();
+        if binding.is_some() == enabled {
+            return Ok(());
+        }
+        let next = if enabled { Some(listen(self.addr)?) } else { None };
+        let mut g = self.gate.lock().unwrap();
+        g.online = enabled;
+        g.renew(Instant::now());
+        *binding = next;
+        Ok(())
+    }
+
+    /// Listener, desktop lock, temporary restrictions and control round trip.
+    pub fn status(&self) -> (bool, bool, Restrictions, Option<u32>) {
+        let g = self.gate.lock().unwrap();
+        (g.online, g.locked, g.limits, g.rtt_ms)
+    }
+
+    /// Restrict an approved session. A desktop lock always takes precedence.
+    pub fn restrict(&self, id: u64, limits: Restrictions) -> bool {
+        let mut g = self.gate.lock().unwrap();
+        g.tick(Instant::now());
+        if g.generation != id || !g.lease.as_ref().is_some_and(|l| l.approved) {
+            return false;
+        }
+        if limits.paused {
+            g.video = None;
+        }
+        g.limits = limits;
+        true
     }
 
     /// Generation, remaining seconds, peer and approval state.
@@ -335,6 +408,7 @@ impl Host {
 fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Result<()> {
     let hs = builder().local_private_key(key)?.build_responder()?;
     let mut channel = handshake_io(s, hs, false)?;
+    let sent = Instant::now();
     let mut packet = [0; 81];
     s.read_exact(&mut packet)?;
     let mut request = [0; 65];
@@ -346,7 +420,9 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Res
         let mut g = gate.lock().unwrap();
         let status = g.handle(Instant::now(), ip, &request);
         if status == 2 {
-            [2, g.effective(), u8::from(g.current().is_some())]
+            g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
+            let mask = g.effective() | (u8::from(g.limits.paused) << 6);
+            [2, mask, u8::from(g.current().is_some())]
         } else {
             [status, 0, 0]
         }
@@ -402,6 +478,22 @@ mod tests {
         let unit = vec![42; 2456];
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
+        let id = host.view().0;
+        let pause = Restrictions { paused: true, ..Default::default() };
+        assert!(!host.restrict(id - 1, pause));
+        assert!(host.restrict(id, pause));
+        assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 127, 64);
+        assert!(!sender.active(&host));
+        assert!(c.video().is_err());
+        host.lock(true);
+        assert!(host.restrict(id, Restrictions::default()));
+        assert!(!host.allows(id, access::Resource::Image));
+        host.lock(false);
+        assert!(host.restrict(id, Restrictions { paused: false, muted: true, input_locked: true }));
+        assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 63, 1);
+        assert!(host.restrict(id, Restrictions::default()));
+        let _first = c.video().unwrap();
+        let sender = host.take_video().unwrap();
         c.detach_video();
         assert_eq!(c.poll(false).unwrap(), 2);
         assert!(!sender.active(&host));
@@ -454,6 +546,11 @@ mod tests {
         assert_eq!(Client::restore(ticket).unwrap().poll(false).unwrap(), 5);
         assert!(!host.edit(0, 0));
         assert!(!host.allows(id, Image));
+        host.listen(false).unwrap();
+        assert!(!host.status().0);
+        assert!(TcpStream::connect(host.addr).is_err());
+        host.listen(true).unwrap();
+        assert_eq!(discover(), "RP1/127.0.0.1/0/RemotePlay-PC");
     }
     #[test]
     fn deadlines() {
