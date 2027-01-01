@@ -3,6 +3,10 @@ package com.cossa.remoteplay
 /** Offline demo strings in English, European Portuguese and Brazilian Portuguese. */
 internal object Words {
     private val labels = mapOf(
+        "systemRoute" to listOf("Android · System output", "Android · Saída do sistema", "Android · Saída do sistema"),
+        "pcMix" to listOf("All PC audio", "Todo o áudio do PC", "Todo o áudio do PC"),
+        "noSound" to listOf("Audio unavailable", "Áudio indisponível", "Áudio indisponível"),
+        "interruption" to listOf("Playback interrupted", "Reprodução interrompida", "Reprodução interrompida"),
         "privacyLocal" to listOf("Privacy & data", "Privacidade e dados", "Privacidade e dados"),
         "lastPc" to listOf("Connect to trusted PC", "Ligar ao PC autorizado", "Conectar ao PC autorizado"),
         "guard" to listOf("Device unlock", "Desbloqueio local", "Desbloqueio local"),

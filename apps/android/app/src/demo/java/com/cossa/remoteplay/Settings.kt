@@ -7,7 +7,7 @@ internal fun Board.settings() {
         Page.EDIT -> "editor" to t("editinfo")
         Page.TRANSFER -> "transfer" to t("transferinfo")
         Page.HELP -> "privacy" to t("helpinfo")
-        else -> "settings" to (s.transport + " · 192.168.1.42 · " + s.resolution)
+        else -> "settings" to if (s.network) "Wi-Fi · 720p60" else (s.transport + " · 192.168.1.42 · " + s.resolution)
     }
     box(0, 0, w, h, plain, 0, 0)
     box(24, 19, 40, 40, field)
@@ -15,7 +15,10 @@ internal fun Board.settings() {
     hit(Area(20, 15, 48, 48), t("back"), BACK)
     text(77, 19, t(title), 22, 3)
     text(78, 48, info, 11, 1, sub, 550)
-    badge(643, 25)
+    if (s.network) {
+        box(643, 25, 173, 30, panel, line, 5)
+        text(653, 33, t(if (s.hostPaused) "hostPause" else "pcMix"), 11, 1, good, 153)
+    } else badge(643, 25)
     rule(24, 71, 792)
     when (s.page) {
         Page.EDIT -> editor()
@@ -33,16 +36,31 @@ internal fun Board.badge(x: Int, y: Int) {
 private fun Board.options() {
     text(24, 90, t("video"), 10, 2, link)
     text(428, 90, t("sound"), 10, 2, link)
-    fun row(i: Int, label: String, value: String, action: Action, arrow: Boolean = false) {
+    fun row(i: Int, label: String, value: String, action: Action?, arrow: Boolean = false) {
         val x = if (i < 4) 24 else 428
         val y = 112 + i % 4 * 49
         val a = Area(x, y, 388, 44)
         box(a, panel, line, 7)
         text(x + 11, y + 7, label, 10, 1, sub)
         text(x + 11, y + 21, value, 12, 1, ink, 290)
+        if (action == null) return
         if (arrow) symbol("more", x + 365, y + 22, link, .7f)
         else text(x + 354, y + 16, t("change"), 10, 1, link, 58, true)
         hit(a, "$label · $value", action)
+    }
+    if (s.network) {
+        row(0, t("quality"), "Performance · 720p60", null)
+        row(1, t("rate"), "—", null)
+        row(2, "Monitor", "—", null)
+        row(3, t("visibility"), t("visible"), null)
+        row(4, t("route"), t(if (s.soundError || s.permissions and 2 == 0) "noSound" else "systemRoute"), null)
+        row(5, "Volume", "${s.volume}%", VOLUME)
+        val skew = s.skewUs
+        row(6, "A/V", if (skew == null) "—" else "${skew / 1000} ms", null)
+        row(7, t("background"), t(if (s.background) "on" else "off") + " · " + t("notice"), BACKGROUND, true)
+        button(627, 326, 189, t("return"), RESUME, size = 12)
+        button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
+        return
     }
     row(0, t("quality"), if (s.reduced) t("reduced") + " · 720p30" else s.quality, PROFILE)
     row(1, t("rate"), if (s.manual) "Manual · 12 Mb/s" else t("automatic") + " · 16 Mb/s", RATE)

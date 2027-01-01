@@ -36,13 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Entry point of the isolated, offline demonstration. */
 class DemoActivity : ComponentActivity() {
     internal lateinit var session: DemoSession
+    private val audioScope = MainScope()
     private val preferences by lazy { getSharedPreferences("visual", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +60,7 @@ class DemoActivity : ComponentActivity() {
             network = true, page = Page.HOME, autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
             guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)))
+        if (session.ui.network) audioScope.launch { monitorAudio() }
         val fonts = Fonts(assets)
         setContent {
             val state = session.ui
@@ -90,9 +92,20 @@ class DemoActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        audioScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (session.ui.network) session.update(session.ui.copy(hidden = false))
+    }
+
     override fun onStop() {
         val s = session.ui
-        if (s.network && s.streaming) session.act(Action.HOME)
+        if (s.network && s.streaming) session.update(s.copy(hidden = true, firstFrame = false,
+            authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
         else if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) {
             val screen = getSystemService(POWER_SERVICE) as android.os.PowerManager
             if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)

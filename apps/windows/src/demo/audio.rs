@@ -28,11 +28,13 @@ pub(super) fn guard() -> u8 {
 struct Restore(Child);
 impl Restore {
     fn start(id: &[u16; 512]) -> std::io::Result<Self> {
-        let mut child = Self(Command::new(std::env::current_exe()?)
-            .arg("--audio-guard")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()?);
+        let mut child = Self(
+            Command::new(std::env::current_exe()?)
+                .arg("--audio-guard")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()?,
+        );
         let bytes: Vec<_> = id.iter().flat_map(|v| v.to_le_bytes()).collect();
         child.0.stdin.as_mut().unwrap().write_all(&bytes)?;
         child.0.stdout.as_mut().unwrap().read_exact(&mut [0])?;

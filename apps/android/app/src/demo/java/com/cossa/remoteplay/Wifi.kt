@@ -79,8 +79,8 @@ internal fun WifiEffects(session: DemoSession) {
                     session.update(session.ui.copy(page = Page.ERROR, paired = false, authorisedPreview = null))
                     break
                 }
-                val locked = keyguard.isKeyguardLocked || !power.isInteractive
-                val flags = if (!locked) 0 else if (session.ui.background) 3 else 1
+                val locked = keyguard.isKeyguardLocked || !power.isInteractive || session.ui.hidden || session.ui.interrupted
+                val flags = if (!locked) 0 else if (session.ui.background && !session.ui.interrupted) 3 else 1
                 val packet = withContext(Dispatchers.IO) { WifiNative.step(0, flags, empty).toInt() }
                 val result = if (packet < 0) packet else packet and 255
                 val paused = result == 2 && packet and 16384 != 0
@@ -97,7 +97,7 @@ internal fun WifiEffects(session: DemoSession) {
                 if (result >= 0 && now - lost < 30_000L) lost = 0
                 val seconds = if (lost == 0L) 30 else 30 - ((now - lost) / 1000).toInt()
                 val page = if (seconds <= 0) Page.ERROR else when (result) {
-                    2 -> if (session.ui.streaming && (paused || mask and 1 != 0) && !locked) session.ui.page else Page.CONNECT
+                    2 -> if (session.ui.streaming && (paused || locked || mask and 1 != 0)) session.ui.page else Page.CONNECT
                     1 -> Page.CONNECT
                     3 -> Page.BUSY
                     4 -> Page.EXPIRED
@@ -106,6 +106,7 @@ internal fun WifiEffects(session: DemoSession) {
                 val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 session.update(session.ui.copy(page = page, paired = result == 2, seconds = seconds,
                     hostPaused = paused, firstFrame = session.ui.firstFrame && !paused && mask and 1 != 0,
+                    skewUs = if (!paused && !locked && mask and 3 == 3) session.clock.skewUs else null,
                     remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
                 if (!session.ui.streaming && page != Page.CONNECT && page != Page.RETRY) break
                 delay(900)

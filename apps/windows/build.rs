@@ -23,7 +23,10 @@ fn main() {
             .file(format!("{root}/platform-windows/shell.cpp"))
             .compile("rp_video");
         let opus = std::path::Path::new("../../target/opus/build/Release");
-        println!("cargo:rustc-link-search=native={}", opus.canonicalize().unwrap().display());
+        println!(
+            "cargo:rustc-link-search=native={}",
+            opus.canonicalize().unwrap().display()
+        );
         println!("cargo:rustc-link-lib=static=opus");
         for lib in [
             "windowsapp",

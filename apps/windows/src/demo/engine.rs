@@ -54,7 +54,9 @@ pub(super) fn execute(
             let status = *media.status.lock().unwrap();
             let (_, source, engine, options, _) = *media.config.lock().unwrap();
             let audio = media.audio.load(std::sync::atomic::Ordering::Relaxed);
-            let both = media.simultaneous.load(std::sync::atomic::Ordering::Relaxed);
+            let both = media
+                .simultaneous
+                .load(std::sync::atomic::Ordering::Relaxed);
             let load = media.load.load(std::sync::atomic::Ordering::Relaxed);
             let pending = peer.is_some() && !active;
             return (
@@ -138,7 +140,9 @@ pub(super) fn execute(
             ok()
         }
         "audio both" | "audio android" if active => {
-            media.simultaneous.store(cmd == "audio both", std::sync::atomic::Ordering::Release);
+            media
+                .simultaneous
+                .store(cmd == "audio both", std::sync::atomic::Ordering::Release);
             ok()
         }
         "profile 720p60" => ok(),

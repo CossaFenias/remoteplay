@@ -59,6 +59,11 @@ internal data class Ui(
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
+    val volume: Int = 70,
+    val interrupted: Boolean = false,
+    val hidden: Boolean = false,
+    val soundError: Boolean = false,
+    val skewUs: Long? = null,
     val hostPaused: Boolean = false,
     val videoError: Boolean = false,
     val firstFrame: Boolean = false,
@@ -66,8 +71,10 @@ internal data class Ui(
     val authorisedPreview: android.graphics.Bitmap? = null,
     val seconds: Int = 30
 ) {
-    val canRender get() = streaming && paired && !hostPaused && permissions and 1 != 0
-    val streaming get() = if (network) page == Page.VIDEO || page == Page.CONFIRM else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
+    val canListen get() = streaming && paired && !hostPaused && !interrupted &&
+        (!hidden || background) && permissions and 2 != 0
+    val canRender get() = streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
+    val streaming get() = if (network) page == Page.VIDEO || page == Page.CONFIRM || page == Page.SETTINGS else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
     val resolution get() = if (reduced) "720p30" else listOf("720p60", "1080p60", "1440p60")[profile]
@@ -76,6 +83,7 @@ internal data class Ui(
 
 /** Local navigation only. No camera, network, real pairing data or native session. */
 internal class DemoSession(initial: Ui) {
+    val clock = SessionClock()
     var ui by mutableStateOf(initial)
         private set
 
@@ -87,13 +95,16 @@ internal class DemoSession(initial: Ui) {
             if (s.operation != null) return
             ui = when (action) {
                 Action.START -> if (s.paired && s.permissions and 1 != 0 && s.page == Page.CONNECT)
-                    s.copy(page = Page.VIDEO, firstFrame = false) else s
-                Action.BACK, Action.SETTINGS -> when (s.page) {
+                    s.copy(page = Page.VIDEO, firstFrame = false, interrupted = true, soundError = false) else s
+                Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS) else s
+                Action.VOLUME -> s.copy(volume = (s.volume + 10) % 110)
+                Action.CONFIRM -> s.copy(page = Page.CONFIRM)
+                Action.BACK -> when (s.page) {
                     Page.VIDEO -> s.copy(page = Page.CONFIRM)
-                    Page.CONFIRM -> s.copy(page = Page.VIDEO)
+                    Page.CONFIRM, Page.SETTINGS -> s.copy(page = Page.VIDEO)
                     else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null)
                 }
-                Action.RESUME -> if (s.page == Page.CONFIRM) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
+                Action.RESUME -> if (s.streaming) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
                 Action.FORGET, Action.MODE -> s.copy(operation = action)
                 Action.BACKGROUND -> s.copy(background = !s.background)
                 Action.CAMERA -> s.copy(page = Page.CAMERA, videoError = false)

@@ -152,10 +152,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                         continue;
                     }
                     let send_start = Instant::now();
-                    if sender
-                        .send(sender.timestamp(), key, &buffer[..n])
-                        .is_err()
-                    {
+                    if sender.send(sender.timestamp(), key, &buffer[..n]).is_err() {
                         break;
                     }
                     let awake = power.set(true, state.wake.load(Ordering::Relaxed));

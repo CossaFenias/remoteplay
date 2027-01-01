@@ -399,7 +399,9 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             ui.set_age((utc().saturating_sub(last) / 60).min(i32::MAX as u64) as i32);
             let connected = active && (!ui.get_live() || changed);
             if changed {
-                feedback.simultaneous.store(false, std::sync::atomic::Ordering::Release);
+                feedback
+                    .simultaneous
+                    .store(false, std::sync::atomic::Ordering::Release);
             }
             if let Ok(mut v) = view.try_lock() {
                 if ui.window().is_visible() && !ui.window().is_minimized() {

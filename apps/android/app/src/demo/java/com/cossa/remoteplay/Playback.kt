@@ -47,7 +47,7 @@ internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer, ByteBuffer
     return Pair(checkNotNull(sps), checkNotNull(pps))
 }
 
-private suspend fun decode(surface: Surface, bytes: ByteArray, presented: suspend () -> Unit) {
+private suspend fun decode(clock: SessionClock, surface: Surface, bytes: ByteArray, presented: suspend () -> Unit) {
     val decoder = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { info ->
         !info.isEncoder && info.supportedTypes.contains(AVC) && runCatching {
             info.getCapabilitiesForType(AVC).videoCapabilities.areSizeAndRateSupported(1280, 720, 60.0)
@@ -85,7 +85,9 @@ private suspend fun decode(surface: Surface, bytes: ByteArray, presented: suspen
                 while (true) {
                     val output = codec.dequeueOutputBuffer(info, 0)
                     if (output < 0) break
-                    codec.releaseOutputBuffer(output, true)
+                    val wait = clock.video(info.presentationTimeUs, System.nanoTime() / 1000)
+                    if (wait == 0L) codec.releaseOutputBuffer(output, true)
+                    else codec.releaseOutputBuffer(output, System.nanoTime() + wait * 1000)
                     deadline = SystemClock.elapsedRealtime() + 1200
                     presented()
                 }
@@ -123,7 +125,7 @@ internal fun VideoSurface(session: DemoSession) {
                 try {
                     while (isActive && target.isValid) {
                         try {
-                            decode(target, bytes) {
+                            decode(session.clock, target, bytes) {
                                 failures = 0
                                 if (!visible) {
                                     visible = true

@@ -27,6 +27,8 @@ class VisualTest {
         assertFalse(s.ui.streaming)
         s.update(s.ui.copy(permissions = 1))
         s.act(START)
+        assertFalse(s.ui.canRender)
+        s.update(s.ui.copy(interrupted = false))
         assertTrue(s.ui.canRender)
         s.update(s.ui.copy(hostPaused = true, permissions = 0))
         assertTrue(s.ui.streaming)
@@ -45,6 +47,38 @@ class VisualTest {
         assertEquals(6, sps.remaining())
         assertEquals(6, pps.remaining())
         assertTrue(runCatching { parameters(frame, 7) }.isFailure)
+    }
+
+    @Test fun soundPolicyAndClock() {
+        val s = DemoSession(Ui(network = true, page = Page.VIDEO, paired = true, permissions = 3))
+        assertTrue(s.ui.canListen)
+        assertFalse(s.ui.copy(hidden = true).canListen)
+        s.act(SETTINGS)
+        assertEquals(Page.SETTINGS, s.ui.page)
+        s.act(VOLUME)
+        assertEquals(80, s.ui.volume)
+        assertEquals(3, s.ui.permissions)
+        s.act(BACKGROUND)
+        val background = s.ui.copy(hidden = true, permissions = 2)
+        assertTrue(background.canListen)
+        assertFalse(background.canRender)
+        assertFalse(background.copy(interrupted = true).canListen)
+        assertFalse(background.copy(hostPaused = true).canListen)
+        assertFalse(s.ui.copy(permissions = 1).canListen)
+        assertFalse(s.ui.copy(paired = false).canListen)
+        s.act(RESUME)
+        assertEquals(Page.VIDEO, s.ui.page)
+        val jitter = Playout()
+        jitter.observe(0, 1000)
+        jitter.observe(10000, 71000)
+        assertTrue(jitter.target in 20001L..70000L)
+        repeat(100) { jitter.observe(it * 10000L, it * 10000L + 61000) }
+        assertEquals(20000L, jitter.target)
+        s.clock.sound(100000, 200000, 960)
+        assertEquals(15000L, s.clock.video(100000, 205000))
+        assertEquals(35000L, s.clock.video(200000, 205000))
+        assertEquals(0L, s.clock.video(200000, 310000))
+        assertNull(s.clock.skewUs)
     }
 
     @Test fun privateAccess() {
@@ -298,9 +332,9 @@ class VisualTest {
         assertEquals(Page.HOME, session.ui.page)
         for (language in 0..2) for (light in listOf(false, true)) {
             for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
-                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA, Page.VIDEO, Page.CONFIRM)) {
+                    Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA, Page.VIDEO, Page.SETTINGS, Page.CONFIRM)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
-                    remembered = page == Page.DATA, guarded = true,
+                    remembered = page == Page.DATA, guarded = true, permissions = if (page == Page.SETTINGS) 3 else 0,
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
