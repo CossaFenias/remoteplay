@@ -161,6 +161,9 @@ impl Gate {
             return false;
         }
         self.registry.entries = list;
+        if self.effective() & 1 == 0 {
+            self.video = None;
+        }
         true
     }
 }
@@ -266,6 +269,7 @@ impl Client {
             invite: [0; 32],
             trusted: true,
             claimed: false,
+            viewing: false,
             mask: 0,
             mobile: 63,
         })

@@ -63,7 +63,7 @@ private suspend fun decode(surface: Surface, bytes: ByteArray, presented: suspen
             val packet = WifiNative.step(-5, 0, bytes)
             check(packet >= 0 && SystemClock.elapsedRealtime() < deadline)
             if (packet > 0) {
-                val count = packet.toInt()
+                val count = (packet and 0xfffffL).toInt()
                 if (!started) {
                     val (sps, pps) = parameters(bytes, count)
                     val format = MediaFormat.createVideoFormat(AVC, 1280, 720)
@@ -79,7 +79,7 @@ private suspend fun decode(surface: Surface, bytes: ByteArray, presented: suspen
                 val input = checkNotNull(codec.getInputBuffer(index))
                 input.clear()
                 input.put(bytes, 0, count)
-                codec.queueInputBuffer(index, 0, count, packet ushr 32, 0)
+                codec.queueInputBuffer(index, 0, count, packet ushr 20, 0)
             }
             if (started) {
                 while (true) {

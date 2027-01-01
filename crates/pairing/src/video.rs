@@ -92,8 +92,13 @@ pub(super) fn offer(
 }
 
 impl Client {
+    /// Stop the producer on the next authenticated heartbeat.
+    pub fn detach_video(&mut self) {
+        self.viewing = false;
+    }
+
     /// Call only after confirming an AVC 720p60 Surface decoder.
-    pub fn video(&self) -> Result<Receiver> {
+    pub fn video(&mut self) -> Result<Receiver> {
         let mut stream = TcpStream::connect_timeout(&self.addr.into(), Duration::from_secs(1))?;
         let hs = builder()
             .remote_public_key(&self.public)?
@@ -113,6 +118,7 @@ impl Client {
         let mut reply = [0; 34];
         channel.read_message(&response, &mut reply)?;
         socket.connect((*self.addr.ip(), u16::from_be_bytes([reply[0], reply[1]])))?;
+        self.viewing = true;
         Ok(Receiver {
             media: Media::video(socket, reply[2..].try_into()?, Role::Client)?,
             decoder: Decoder::new(1),

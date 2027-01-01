@@ -28,6 +28,7 @@ pub struct Client {
     invite: [u8; 32],
     owner: [u8; 32],
     claimed: bool,
+    viewing: bool,
     trusted: bool,
     mobile: u8,
     mask: u8,
@@ -56,6 +57,7 @@ impl Client {
             invite: bytes[32..].try_into().ok()?,
             owner: random(),
             claimed: false,
+            viewing: false,
             trusted: false,
             mobile: 63,
             mask: 0,
@@ -96,6 +98,7 @@ impl Client {
             request[33..].copy_from_slice(&self.invite);
         } else {
             request[33] = self.mobile;
+            request[34] = u8::from(self.viewing);
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
@@ -201,7 +204,7 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
-            if self.mobile & 1 == 0 {
+            if self.mobile & 1 == 0 || r[34] != 1 || l.peer != ip {
                 self.video = None;
             }
             l.last = now;
@@ -399,6 +402,11 @@ mod tests {
         let unit = vec![42; 2456];
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
+        c.detach_video();
+        assert_eq!(c.poll(false).unwrap(), 2);
+        assert!(!sender.active(&host));
+        let _receiver = c.video().unwrap();
+        let sender = host.take_video().unwrap();
         host.lock(true);
         assert!(!sender.active(&host));
         assert!(c.video().is_err());

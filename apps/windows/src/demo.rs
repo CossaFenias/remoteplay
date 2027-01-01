@@ -224,7 +224,9 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
                 "trust" => ui.set_trust(!ui.get_trust()),
                 "back" if ui.get_advanced() => ui.set_advanced(false),
                 "share" | "engine" | "backend" | "video-reset" | "v1" | "v2" | "v4" | "v8"
-                | "v16" | "v32" if ui.get_live() => {
+                | "v16" | "v32"
+                    if ui.get_live() =>
+                {
                     let mut c = controls.config.lock().unwrap();
                     if c.0 != generation.get() {
                         return;

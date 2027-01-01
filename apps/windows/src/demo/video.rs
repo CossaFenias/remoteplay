@@ -12,7 +12,13 @@ use std::{
 
 unsafe extern "C" {
     fn rp_primary() -> usize;
-    fn rp_open(source: u32, mode: u32, options: u32, selected: usize, actual: *mut u32) -> *mut c_void;
+    fn rp_open(
+        source: u32,
+        mode: u32,
+        options: u32,
+        selected: usize,
+        actual: *mut u32,
+    ) -> *mut c_void;
     fn rp_next(handle: *mut c_void, frame: u32, dst: *mut u8, sync: *mut u32) -> i32;
     fn rp_close(handle: *mut c_void);
 }
