@@ -173,7 +173,7 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
         let ip = if std::env::args().nth(1).as_deref() == Some("--wifi") {
             std::env::args().nth(2).ok_or("Missing LAN address")?
         } else {
-            shell::address().unwrap_or_else(||"0.0.0.0".into())
+            shell::address().unwrap_or_else(|| "0.0.0.0".into())
         };
         return wifi(&ui, &ip, native);
     }
@@ -190,21 +190,29 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
 
 // Dropped on success, platform error and UI unwind. Signal cancellation before
 // joining either worker. A panic on the GUI thread must never leave a live lease.
-struct Shutdown(std::sync::Arc<remoteplay_pairing::Host>,std::sync::Arc<video::State>);
-impl Drop for Shutdown{
-    fn drop(&mut self){
-        self.1.stop.store(true,std::sync::atomic::Ordering::Release);
-        let _=self.0.listen(false);
+struct Shutdown(
+    std::sync::Arc<remoteplay_pairing::Host>,
+    std::sync::Arc<video::State>,
+);
+impl Drop for Shutdown {
+    fn drop(&mut self) {
+        self.1
+            .stop
+            .store(true, std::sync::atomic::Ordering::Release);
+        let _ = self.0.listen(false);
     }
 }
 
 #[test]
-fn fatal_ui_cleanup(){
-    let host=std::sync::Arc::new(remoteplay_pairing::Host::protected(std::net::Ipv4Addr::UNSPECIFIED,&[],|_| true).unwrap());
-    let media=std::sync::Arc::new(video::State::default());
-    let guard=Shutdown(host.clone(),media.clone());
-    let failure=std::panic::catch_unwind(move||{
-        let _shutdown=guard;
+fn fatal_ui_cleanup() {
+    let host = std::sync::Arc::new(
+        remoteplay_pairing::Host::protected(std::net::Ipv4Addr::UNSPECIFIED, &[], |_| true)
+            .unwrap(),
+    );
+    let media = std::sync::Arc::new(video::State::default());
+    let guard = Shutdown(host.clone(), media.clone());
+    let failure = std::panic::catch_unwind(move || {
+        let _shutdown = guard;
         panic!("simulated fatal UI error");
     });
     assert!(failure.is_err());
@@ -353,7 +361,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     });
     let weak = ui.as_weak();
     let timer = Timer::default();
-    let shutdown = Shutdown(host.clone(),media.clone());
+    let shutdown = Shutdown(host.clone(), media.clone());
     let mut started = std::time::Instant::now();
     timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {

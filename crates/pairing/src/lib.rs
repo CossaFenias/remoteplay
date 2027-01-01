@@ -281,7 +281,11 @@ impl Host {
     }
     fn bind(ip: Ipv4Addr, private: Vec<u8>, public: Vec<u8>, registry: Registry) -> Result<Self> {
         let addr = SocketAddrV4::new(ip, 47984);
-        let initial = if ip.is_unspecified() { None } else { Some(listen(addr)?) };
+        let initial = if ip.is_unspecified() {
+            None
+        } else {
+            Some(listen(addr)?)
+        };
         let sockets = Arc::new(Mutex::new(initial));
         let network = sockets.clone();
         let gate = Arc::new(Mutex::new(Gate::new(Instant::now())));
@@ -304,7 +308,7 @@ impl Host {
                     && local(source)
                 {
                     let busy = shared.lock().unwrap().lease.is_some();
-                    let ip=tcp.local_addr().expect("bound listener").ip();
+                    let ip = tcp.local_addr().expect("bound listener").ip();
                     let reply = format!("RP1/{ip}/{}/RemotePlay-PC", u8::from(busy));
                     let _ = udp.send_to(reply.as_bytes(), peer);
                 }
@@ -322,7 +326,7 @@ impl Host {
         });
         Ok(Self {
             gate,
-            addr:Mutex::new(addr),
+            addr: Mutex::new(addr),
             key: public,
             sockets,
         })
@@ -335,14 +339,16 @@ impl Host {
 
     /// Retry first startup after the system obtains a private address.
     pub fn attach_lan(&self, ip: Ipv4Addr) -> Result<()> {
-        let mut binding=self.sockets.lock().unwrap();
-        let mut addr=self.addr.lock().unwrap();
-        if !addr.ip().is_unspecified() || binding.is_some() {return Err("already configured".into())}
-        let target=SocketAddrV4::new(ip,47984);
-        *binding=Some(listen(target)?);
-        *addr=target;
-        let mut g=self.gate.lock().unwrap();
-        g.online=true;
+        let mut binding = self.sockets.lock().unwrap();
+        let mut addr = self.addr.lock().unwrap();
+        if !addr.ip().is_unspecified() || binding.is_some() {
+            return Err("already configured".into());
+        }
+        let target = SocketAddrV4::new(ip, 47984);
+        *binding = Some(listen(target)?);
+        *addr = target;
+        let mut g = self.gate.lock().unwrap();
+        g.online = true;
         g.renew(Instant::now());
         Ok(())
     }
@@ -467,11 +473,11 @@ mod tests {
     use super::*;
     #[test]
     fn offline() {
-        let standby=Host::protected(Ipv4Addr::UNSPECIFIED,&[],|_|true).unwrap();
+        let standby = Host::protected(Ipv4Addr::UNSPECIFIED, &[], |_| true).unwrap();
         assert!(!standby.status().0);
         assert!(standby.listen(true).is_err());
         assert!(standby.attach_lan(Ipv4Addr::UNSPECIFIED).is_err());
-        assert!(standby.attach_lan(Ipv4Addr::new(8,8,8,8)).is_err());
+        assert!(standby.attach_lan(Ipv4Addr::new(8, 8, 8, 8)).is_err());
         static VAULT: Mutex<Vec<u8>> = Mutex::new(vec![]);
         let host = Host::protected(Ipv4Addr::LOCALHOST, &[], |data| {
             *VAULT.lock().unwrap() = data.to_vec();
