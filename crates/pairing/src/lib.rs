@@ -29,6 +29,7 @@ pub struct Client {
     owner: [u8; 32],
     claimed: bool,
     viewing: bool,
+    listening: bool,
     trusted: bool,
     mobile: u8,
     mask: u8,
@@ -58,6 +59,7 @@ impl Client {
             owner: random(),
             claimed: false,
             viewing: false,
+            listening: false,
             trusted: false,
             mobile: 63,
             mask: 0,
@@ -99,6 +101,7 @@ impl Client {
         } else {
             request[33] = self.mobile;
             request[34] = u8::from(self.viewing);
+            request[35] = u8::from(self.listening);
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
@@ -171,6 +174,7 @@ struct Gate {
     lease: Option<Lease>,
     generation: u64,
     video: Option<video::Offer>,
+    audio: Option<video::Offer>,
 }
 impl Gate {
     fn new(now: Instant) -> Self {
@@ -184,6 +188,7 @@ impl Gate {
             lease: None,
             generation: 0,
             video: None,
+            audio: None,
             registry: Registry::empty(),
             locked: false,
             mobile: 63,
@@ -196,6 +201,7 @@ impl Gate {
         self.limits = Restrictions::default();
         self.rtt_ms = None;
         self.lease = None;
+        self.audio = None;
         self.video = None;
     }
     fn tick(&mut self, now: Instant) {
@@ -228,6 +234,9 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
+            if self.mobile & 2 == 0 || r[35] != 1 || l.peer != ip {
+                self.audio = None;
+            }
             if self.mobile & 1 == 0 || r[34] != 1 || l.peer != ip {
                 self.video = None;
             }
@@ -403,6 +412,9 @@ impl Host {
         if limits.paused {
             g.video = None;
         }
+        if limits.paused || limits.muted {
+            g.audio = None;
+        }
         g.limits = limits;
         true
     }
@@ -536,6 +548,12 @@ mod tests {
         let mut receiver = c.video().unwrap();
         let mut sender = host.take_video().unwrap();
         assert!(sender.active(&host));
+        assert!(b.audio().is_err());
+        let mut sound = c.audio().unwrap();
+        let mut audio = host.take_audio().unwrap();
+        assert!(audio.active(&host));
+        audio.opus(12, &[42; 160]).unwrap();
+        assert_eq!(sound.read().unwrap().unwrap(), (12, &[42; 160][..]));
         let unit = vec![42; 2456];
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
@@ -546,6 +564,8 @@ mod tests {
         };
         assert!(!host.restrict(id - 1, pause));
         assert!(host.restrict(id, pause));
+        assert!(!audio.active(&host));
+        assert!(c.audio().is_err());
         assert_eq!(c.restricted_poll(false, false).unwrap() >> 8 & 127, 64);
         assert!(!sender.active(&host));
         assert!(c.video().is_err());

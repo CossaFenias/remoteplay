@@ -122,8 +122,10 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
     static CLIENT: Mutex<Option<Client>> = Mutex::new(None);
     static VIDEO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
     status(|| {
-        if w == -5 {
-            let mut video = VIDEO.lock().map_err(|_| Error::Unavailable)?;
+        static AUDIO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
+        if w == -5 || w == -8 {
+            let slot = if w == -5 { &VIDEO } else { &AUDIO };
+            let mut video = slot.lock().map_err(|_| Error::Unavailable)?;
             let frame = video
                 .as_mut()
                 .ok_or(Error::Closed)?
@@ -154,6 +156,24 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             return Ok((((pts & 0x7ff_ffff_ffff) as i64) << 20) | i64::from(len));
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+        if w == -7 {
+            let receiver = client
+                .as_mut()
+                .ok_or(Error::Closed)?
+                .audio()
+                .map_err(|_| Error::Unavailable)?;
+            *AUDIO.lock().map_err(|_| Error::Unavailable)? = Some(receiver);
+            return Ok(1);
+        }
+        if w == -9 || w == -1 {
+            *AUDIO.lock().map_err(|_| Error::Unavailable)? = None;
+            if w == -9 {
+                if let Some(c) = client.as_mut() {
+                    c.detach_audio();
+                }
+                return Ok(0);
+            }
+        }
         if w == -4 {
             let receiver = client
                 .as_mut()

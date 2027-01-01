@@ -12,31 +12,60 @@ pub(super) struct Offer {
 
 /// The encoder worker exclusively owns this socket and its sequence.
 pub struct Sender {
+    lane: Lane,
+    epoch: Instant,
     id: [u8; 32],
     media: Media,
 }
 impl Host {
+    /// Transfer the pending independent Opus attachment once.
+    pub fn take_audio(&self) -> Option<Sender> {
+        self.gate.lock().unwrap().audio.as_mut()?.sender.take()
+    }
+
     /// Transfer the newest approved attachment once.
     pub fn take_video(&self) -> Option<Sender> {
         self.gate.lock().unwrap().video.as_mut()?.sender.take()
     }
 }
 impl Sender {
+    /// Both attachments use the same monotonic generation origin.
+    pub fn timestamp(&self) -> u64 {
+        self.epoch.elapsed().as_micros() as u64
+    }
+
+    /// One stereo Opus frame per independent datagram.
+    pub fn opus(&mut self, pts: u64, data: &[u8]) -> Result<()> {
+        if self.lane != Lane::Audio || data.is_empty() || data.len() > 400 {
+            return Err("audio size".into());
+        }
+        let mut packet = pts.to_be_bytes().to_vec();
+        packet.extend_from_slice(data);
+        self.media.send(Lane::Audio, 1, false, &packet)?;
+        Ok(())
+    }
+
     /// Recheck before capture and before submission, independently of GUI updates.
     pub fn active(&self, host: &Host) -> bool {
         let mut g = host.gate.lock().unwrap();
-        if g.effective() & 1 == 0
+        let audio = self.lane == Lane::Audio;
+        if g.effective() & (if audio { 2 } else { 1 }) == 0
             || g.lease
                 .as_ref()
                 .is_none_or(|l| l.last.elapsed() >= Duration::from_secs(3))
         {
-            g.video = None;
+            if audio {
+                g.audio = None;
+            } else {
+                g.video = None;
+            }
         }
-        g.video.as_ref().is_some_and(|v| v.id == self.id)
+        let offer = if audio { &g.audio } else { &g.video };
+        offer.as_ref().is_some_and(|v| v.id == self.id)
     }
     /// Send one Annex B access unit without a backlog. Only fragment zero can resync.
     pub fn send(&mut self, pts: u64, key: bool, data: &[u8]) -> Result<()> {
-        if data.is_empty() || data.len() > LIMIT {
+        if self.lane != Lane::Video || data.is_empty() || data.len() > LIMIT {
             return Err("unit size".into());
         }
         let mut packet = Vec::with_capacity(1159);
@@ -59,7 +88,7 @@ pub(super) fn offer(
     r: &[u8; 65],
 ) -> Result<()> {
     let port = u16::from_be_bytes([r[33], r[34]]);
-    if port < 1024 || r[35] != 1 {
+    if port < 1024 || !matches!(r[35], 1 | 2) {
         return Err("profile".into());
     }
     let socket = UdpSocket::bind((s.local_addr()?.ip(), 0))?;
@@ -75,16 +104,22 @@ pub(super) fn offer(
     {
         let mut g = gate.lock().unwrap();
         g.tick(Instant::now());
-        if g.effective() & 1 == 0
+        if g.effective() & r[35] == 0
             || g.lease
                 .as_ref()
                 .is_none_or(|l| l.owner != r[1..33] || l.peer != ip)
         {
             return Err("access".into());
         }
-        g.video = Some(Offer {
+        let epoch = g.born;
+        let (lane, slot) = if r[35] == 2 {
+            (Lane::Audio, &mut g.audio)
+        } else {
+            (Lane::Video, &mut g.video)
+        };
+        *slot = Some(Offer {
             id,
-            sender: Some(Sender { id, media }),
+            sender: Some(Sender { id, media, lane, epoch }),
         });
     }
     s.write_all(&packet)?;
@@ -99,6 +134,20 @@ impl Client {
 
     /// Call only after confirming an AVC 720p60 Surface decoder.
     pub fn video(&mut self) -> Result<Receiver> {
+        self.attach(1)
+    }
+
+    /// Start Opus delivery using a distinct socket and fresh key.
+    pub fn audio(&mut self) -> Result<Receiver> {
+        self.attach(2)
+    }
+
+    /// Withdraw the audio subscription on the next heartbeat.
+    pub fn detach_audio(&mut self) {
+        self.listening = false;
+    }
+
+    fn attach(&mut self, profile: u8) -> Result<Receiver> {
         let mut stream = TcpStream::connect_timeout(&self.addr.into(), Duration::from_secs(1))?;
         let hs = builder()
             .remote_public_key(&self.public)?
@@ -109,7 +158,7 @@ impl Client {
         request[0] = 4;
         request[1..33].copy_from_slice(&self.owner);
         request[33..35].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
-        request[35] = 1;
+        request[35] = profile;
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
         stream.write_all(&packet)?;
@@ -118,8 +167,13 @@ impl Client {
         let mut reply = [0; 34];
         channel.read_message(&response, &mut reply)?;
         socket.connect((*self.addr.ip(), u16::from_be_bytes([reply[0], reply[1]])))?;
-        self.viewing = true;
+        if profile == 1 {
+            self.viewing = true;
+        } else {
+            self.listening = true;
+        }
         Ok(Receiver {
+            profile,
             media: Media::video(socket, reply[2..].try_into()?, Role::Client)?,
             decoder: Decoder::new(1),
             data: Vec::new(),
@@ -132,6 +186,7 @@ impl Client {
 
 /// At most one partial frame per surface. Never expose partial data to JNI.
 pub struct Receiver {
+    profile: u8,
     media: Media,
     decoder: Decoder,
     data: Vec<u8>,
@@ -145,7 +200,14 @@ impl Receiver {
         let now = Instant::now();
         while now.elapsed() < Duration::from_millis(40) {
             let packet = match self.media.receive(&mut self.decoder) {
-                Ok(Received::Unit(Lane::Video, p)) if p.len() > 12 => p,
+                Ok(Received::Unit(Lane::Audio, p))
+                    if self.profile == 2 && (9..=408).contains(&p.len()) =>
+                {
+                    self.data = p;
+                    let pts = u64::from_be_bytes(self.data[..8].try_into()?);
+                    return Ok(Some((pts, &self.data[8..])));
+                }
+                Ok(Received::Unit(Lane::Video, p)) if self.profile == 1 && p.len() > 12 => p,
                 Ok(Received::Discard) => continue,
                 Err(e)
                     if matches!(

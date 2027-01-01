@@ -163,6 +163,9 @@ impl Gate {
             return false;
         }
         self.registry.entries = list;
+        if self.effective() & 2 == 0 {
+            self.audio = None;
+        }
         if self.effective() & 1 == 0 {
             self.video = None;
         }
@@ -233,6 +236,7 @@ impl Host {
         g.locked = locked;
         if locked {
             g.video = None;
+            g.audio = None;
         }
     }
     /// Test the current generation before dispatching any resource action.
@@ -272,6 +276,7 @@ impl Client {
             trusted: true,
             claimed: false,
             viewing: false,
+            listening: false,
             mask: 0,
             mobile: 63,
         })
