@@ -1,5 +1,6 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
+pub mod video;
 use access::Registry;
 use snow::Builder;
 use std::io::{Read, Write};
@@ -151,6 +152,7 @@ struct Gate {
     born: Instant,
     lease: Option<Lease>,
     generation: u64,
+    video: Option<video::Offer>,
 }
 impl Gate {
     fn new(now: Instant) -> Self {
@@ -159,6 +161,7 @@ impl Gate {
             born: now,
             lease: None,
             generation: 0,
+            video: None,
             registry: Registry::empty(),
             locked: false,
             mobile: 63,
@@ -169,6 +172,7 @@ impl Gate {
         self.born = now;
         self.generation += 1;
         self.lease = None;
+        self.video = None;
     }
     fn tick(&mut self, now: Instant) {
         let expired = match &self.lease {
@@ -197,6 +201,7 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
+            if self.mobile & 1 == 0 { self.video=None; }
             l.last = now;
             l.peer = ip;
             return if l.approved { 2 } else { 1 };
@@ -329,6 +334,9 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr) -> Res
     s.read_exact(&mut packet)?;
     let mut request = [0; 65];
     channel.read_message(&packet, &mut request)?;
+    if request[0] == 4 {
+        return video::offer(s, &mut channel, gate, ip, &request);
+    }
     let response = {
         let mut g = gate.lock().unwrap();
         let status = g.handle(Instant::now(), ip, &request);
@@ -381,6 +389,16 @@ mod tests {
         assert_eq!(c.poll(false).unwrap(), 1);
         assert!(host.approve(host.view().0, false));
         assert_eq!(c.poll(false).unwrap(), 2);
+        let mut receiver = c.video().unwrap();
+        let mut sender = host.take_video().unwrap();
+        assert!(sender.active(&host));
+        let unit = vec![42; 2456];
+        sender.send(12,true,&unit).unwrap();
+        assert_eq!(receiver.read().unwrap().unwrap(), (12,unit.as_slice()));
+        host.lock(true);
+        assert!(!sender.active(&host));
+        assert!(c.video().is_err());
+        host.lock(false);
         assert_eq!(c.poll(true).unwrap(), 5);
         assert!(host.view().2.is_none());
         assert!(c.ticket().is_none());
