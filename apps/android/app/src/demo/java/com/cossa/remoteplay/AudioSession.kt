@@ -38,7 +38,7 @@ class PlaybackService : Service() {
 internal suspend fun DemoActivity.monitorAudio() = coroutineScope {
     val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     launch {
-        snapshotFlow { session.ui.canListen }.collectLatest { enabled ->
+        snapshotFlow { session.ui.canListen to session.ui.usb }.collectLatest { (enabled, _) ->
             if (enabled) playAudio(session)
         }
     }

@@ -7,7 +7,7 @@ internal fun Board.settings() {
         Page.EDIT -> "editor" to t("editinfo")
         Page.TRANSFER -> "transfer" to t("transferinfo")
         Page.HELP -> "privacy" to t("helpinfo")
-        else -> "settings" to if (s.network) "Wi-Fi · 720p60" else (s.transport + " · 192.168.1.42 · " + s.resolution)
+        else -> "settings" to if (s.network) s.transport + " · 720p60" else (s.transport + " · 192.168.1.42 · " + s.resolution)
     }
     box(0, 0, w, h, plain, 0, 0)
     box(24, 19, 40, 40, field)
@@ -59,6 +59,7 @@ private fun Board.options() {
         val skew = s.skewUs
         row(6, "A/V", if (skew == null) "—" else "${skew / 1000} ms", null)
         row(7, t("background"), if (s.background) t("on") + " · " + t("notice") else t("off"), BACKGROUND, true)
+        button(24, 326, 278, t("fallback") + " · " + t(if (s.fallback) "on" else "off"), AUTO_ROUTE, size = 12)
         button(627, 326, 189, t("return"), RESUME, size = 12)
         button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
         return

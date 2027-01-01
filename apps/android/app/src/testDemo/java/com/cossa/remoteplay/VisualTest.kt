@@ -21,6 +21,39 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun usbContinuity() {
+        val session = DemoSession(Ui(network = true, page = Page.HOME))
+        session.act(PIN)
+        session.act(DIGIT, 0)
+        session.act(PAIR)
+        assertNull(session.ui.operation)
+        repeat(6) { session.act(DIGIT, it) }
+        assertEquals(6, session.ui.pin.length)
+        session.act(CLEAR)
+        assertTrue(session.ui.pin.isEmpty())
+        repeat(6) { session.act(DIGIT, it) }
+        session.act(PAIR)
+        assertEquals(PAIR, session.ui.operation)
+        val live = Ui(network = true, page = Page.VIDEO, permissions = 3, paired = true,
+            cablePrompt = true, volume = 30, profile = 0)
+        session.update(live)
+        session.act(BACK)
+        assertTrue(session.ui.canRender)
+        assertFalse(session.ui.usb || session.ui.switchRequested)
+        session.update(live)
+        session.act(PAIR)
+        assertTrue(session.ui.switchRequested)
+        assertEquals(30, session.ui.volume)
+        assertTrue(session.ui.fallback)
+        session.act(AUTO_ROUTE)
+        assertFalse(session.ui.fallback)
+        val timer = Recovery()
+        timer.start(100)
+        timer.start(25_000)
+        assertEquals(1, timer.remaining(30_099))
+        assertEquals(0, timer.remaining(30_100))
+    }
+
     @Test fun liveVideo() {
         val s = DemoSession(Ui(network = true, page = Page.CONNECT, paired = true))
         s.act(START)
@@ -335,11 +368,11 @@ class VisualTest {
         repeat(30) { session.tick() }
         assertEquals(Page.HOME, session.ui.page)
         for (language in 0..2) for (light in listOf(false, true)) {
-            for (page in listOf(Page.HOME, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
+            for (page in listOf(Page.HOME, Page.PIN, Page.CAMERA, Page.SCAN, Page.HOSTS, Page.CONNECT,
                     Page.RETRY, Page.BUSY, Page.ERROR, Page.EXPIRED, Page.DATA, Page.VIDEO, Page.SETTINGS, Page.CONFIRM)) {
                 val state = Ui(network = true, language = language, light = light, page = page,
                     remembered = page == Page.DATA, guarded = true, permissions = if (page == Page.SETTINGS) 3 else 0,
-                    profile = 0,
+                    profile = 0, usb = page == Page.PIN,
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 if (page == Page.SETTINGS) {
@@ -348,7 +381,25 @@ class VisualTest {
                     val enabled = scene(state.copy(background = true), false, false, fonts)
                     assertTrue(enabled.descriptions.any { notice in it })
                 }
-                assertTrue(board.targets.none { it.action == PIN || it.action == START })
+                assertEquals(page == Page.HOME, board.targets.any { it.action == PIN })
+                assertTrue(board.targets.none { it.action == SAMPLE || it.action == START })
+                if (page == Page.PIN) {
+                    assertEquals(10, board.targets.count { it.action == DIGIT })
+                    assertTrue(board.descriptions.none { "624981" in it })
+                    for ((name, screen) in listOf(
+                        "USB" to state.copy(page = Page.CONNECT),
+                        "BADPIN" to state.copy(page = Page.ERROR),
+                        "OFFER" to state.copy(page = Page.VIDEO, usb = false, cablePrompt = true)
+                    )) {
+                        val variant = scene(screen, false, false, fonts)
+                        val bitmap = Bitmap.createBitmap(variant.w, variant.h, Bitmap.Config.ARGB_8888)
+                        variant.paint(Canvas(bitmap))
+                        File(out, "wifi-$language-$light-$name.png").outputStream().use {
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                        }
+                        bitmap.recycle()
+                    }
+                }
                 if (page == Page.CONFIRM || page == Page.CONNECT) assertTrue(board.descriptions.none { "ATLAS" in it })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                 board.paint(Canvas(image))

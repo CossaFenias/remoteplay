@@ -57,7 +57,7 @@ class DemoActivity : ComponentActivity() {
             desktop = preferences.getBoolean("desktop", false), lastHost = preferences.getBoolean("last", false),
             history = preferences.getBoolean("history", false), profile = preferences.getInt("profile", 1).coerceIn(0, 2)))
         if (packageName.endsWith(".wifi")) session.update(session.ui.copy(
-            network = true, page = Page.HOME, autoSearch = preferences.getBoolean("auto", true),
+            network = true, page = Page.HOME, fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
             guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)))
         if (session.ui.network) audioScope.launch { monitorAudio() }
@@ -104,14 +104,15 @@ class DemoActivity : ComponentActivity() {
 
     override fun onStop() {
         val s = session.ui
-        if (s.network && s.streaming) session.update(s.copy(hidden = true, firstFrame = false,
+        if (s.network && s.page == Page.PIN) session.update(s.copy(page = Page.HOME, pin = "", operation = null, usb = false))
+        else if (s.network && s.streaming) session.update(s.copy(hidden = true, firstFrame = false,
             authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
         else if (s.network && s.page in listOf(Page.SCAN, Page.CONNECT, Page.RETRY)) {
             val screen = getSystemService(POWER_SERVICE) as android.os.PowerManager
             if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)
             else session.update(s.copy(authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
         }
-        preferences.edit().putBoolean("audio", s.background).apply()
+        preferences.edit().putBoolean("audio", s.background).putBoolean("fallback", s.fallback).apply()
         preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
             .putBoolean("gesture", s.gesture).putBoolean("summary", s.summary)
@@ -139,7 +140,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
     val density = LocalDensity.current
     val video = state.page == Page.VIDEO
     Box(Modifier.fillMaxSize().background(Color(if (state.light) 0xffedf3fb else 0xff10131a))) {
-        if (state.network && state.canRender) VideoSurface(session)
+        if (state.network && state.canRender) key(state.usb) { VideoSurface(session) }
         if (video && !state.network) Canvas(Modifier.fillMaxSize()) {
             drawContext.canvas.nativeCanvas.landscape(0, 0, size.width.toInt(), size.height.toInt())
         }

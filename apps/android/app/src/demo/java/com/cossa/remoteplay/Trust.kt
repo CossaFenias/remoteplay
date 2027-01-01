@@ -80,6 +80,28 @@ internal fun TrustEffects(session: DemoSession, tickets: TicketStore) {
     LaunchedEffect(op) {
         fun fail() = session.update(session.ui.copy(page = Page.ERROR, operation = null))
         when (op) {
+            Action.PAIR -> {
+                val pin = session.ui.pin.toByteArray(Charsets.US_ASCII)
+                session.update(session.ui.copy(pin = ""))
+                val result = try {
+                    withContext(Dispatchers.IO) {
+                        val known = !tickets.guarded && tickets.saved && runCatching { tickets.restore() }.isSuccess
+                        WifiNative.step(-10, if (known) 1 else 0, pin).toInt()
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                        WifiNative.step(-1, 0, ByteArray(0))
+                    }
+                    throw e
+                } finally { pin.fill(0) }
+                val page = when (result) {
+                    2 -> Page.CONNECT
+                    3 -> Page.BUSY
+                    4 -> Page.EXPIRED
+                    else -> Page.ERROR
+                }
+                session.update(session.ui.copy(operation = null, page = page, permissions = 0))
+            }
             Action.MODE, Action.RESUME -> {
                 val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
                 val intent = keyguard.createConfirmDeviceCredentialIntent("RemotePlay-RS", null)
@@ -94,7 +116,7 @@ internal fun TrustEffects(session: DemoSession, tickets: TicketStore) {
                     runCatching { if (op == Action.START) tickets.restore() else tickets.forget() }.isSuccess
                 }
                 if (!ok) fail() else session.update(session.ui.copy(operation = null,
-                    remembered = tickets.saved, page = if (op == Action.START) Page.CONNECT else Page.HOME))
+                    remembered = tickets.saved, usb = false, page = if (op == Action.START) Page.CONNECT else Page.HOME))
             }
             else -> Unit
         }

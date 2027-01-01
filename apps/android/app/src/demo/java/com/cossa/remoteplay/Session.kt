@@ -14,7 +14,7 @@ internal enum class Action {
     ERROR, BUSY, EXPIRED, RETRY, RESUME, SETTINGS, EDIT, TRANSFER, IMPORT, SAVE, RESET,
     CONFIRM, SHADE, HELP, GUIDE, PREFS, SUMMARY, DATA, FORGET, HISTORY, TABLET,
     LANGUAGE, CYCLE, CONTRAST, THEME, GESTURE, MODE, SKIN, FIXED, FLOAT, SIZE, OPACITY, MOVE,
-    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT
+    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE
 }
 
 internal data class Pad(
@@ -59,6 +59,9 @@ internal data class Ui(
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
+    val fallback: Boolean = true,
+    val cablePrompt: Boolean = false,
+    val switchRequested: Boolean = false,
     val volume: Int = 70,
     val interrupted: Boolean = false,
     val hidden: Boolean = false,
@@ -100,7 +103,16 @@ internal class DemoSession(initial: Ui) {
         val s = ui
         if (s.network) {
             if (s.operation != null) return
+            if (s.cablePrompt) {
+                ui = s.copy(cablePrompt = false, switchRequested = action == Action.PAIR)
+                return
+            }
             ui = when (action) {
+                Action.PIN -> s.copy(page = Page.PIN, pin = "", usb = true, videoError = false, paired = false)
+                Action.DIGIT -> if (s.page == Page.PIN && value in 0..9) s.copy(pin = (s.pin + value).take(6)) else s
+                Action.CLEAR -> s.copy(pin = "")
+                Action.PAIR -> if (s.page == Page.PIN && s.pin.length == 6) s.copy(operation = Action.PAIR) else s
+                Action.AUTO_ROUTE -> s.copy(fallback = !s.fallback)
                 Action.START -> if (s.paired && s.permissions and 1 != 0 && s.page == Page.CONNECT)
                     s.copy(page = Page.VIDEO, firstFrame = false, interrupted = true, soundError = false) else s
                 Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS) else s
@@ -109,12 +121,12 @@ internal class DemoSession(initial: Ui) {
                 Action.BACK -> when (s.page) {
                     Page.VIDEO -> s.copy(page = Page.CONFIRM)
                     Page.CONFIRM, Page.SETTINGS -> s.copy(page = Page.VIDEO)
-                    else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null)
+                    else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null, pin = "", usb = false, switchRequested = false)
                 }
                 Action.RESUME -> if (s.streaming) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
                 Action.FORGET, Action.MODE -> s.copy(operation = action)
                 Action.BACKGROUND -> s.copy(background = !s.background)
-                Action.CAMERA -> s.copy(page = Page.CAMERA, videoError = false)
+                Action.CAMERA -> s.copy(page = Page.CAMERA, videoError = false, usb = false, pin = "")
                 Action.SCAN -> s.copy(page = Page.SCAN)
                 Action.REPEAT -> s.copy(search = s.search + 1)
                 Action.HOSTS -> s.copy(page = Page.HOSTS, search = s.search + 1)
@@ -123,7 +135,7 @@ internal class DemoSession(initial: Ui) {
                 Action.PREFS -> s.copy(page = Page.DATA)
                 Action.THEME -> s.copy(light = !s.light)
                 Action.TABLET -> s.copy(autoSearch = !s.autoSearch)
-                else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null)
+                else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null, pin = "", usb = false, switchRequested = false)
             }
             return
         }
@@ -195,7 +207,7 @@ internal class DemoSession(initial: Ui) {
             Action.FLOAT -> edit(d.copy(floating = true))
             Action.SIZE -> edit(d.copy(size = value.coerceIn(50, 150)))
             Action.OPACITY -> edit(d.copy(opacity = value.coerceIn(10, 100)))
-            Action.MOVE -> s
+            Action.MOVE, Action.AUTO_ROUTE -> s
             Action.PROFILE -> s.copy(reduced = !s.reduced)
             Action.RATE -> s.copy(manual = !s.manual)
             Action.MONITOR -> s.copy(second = !s.second)

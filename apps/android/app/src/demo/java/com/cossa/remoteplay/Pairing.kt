@@ -11,7 +11,7 @@ internal fun Board.header(home: Boolean) {
     hit(Area(18, 6, 200, 48), t("prefs"), if (home) PREFS else BACK)
     if (home) {
         box(w - 165, 17, 141, 26, panel, line, 5)
-        text(w - 153, 25, if (s.network) "Wi-Fi" else "◦   " + t("demo"), 10, 1, link, 122)
+        text(w - 153, 25, if (s.network) "Wi-Fi · USB" else "◦   " + t("demo"), 10, 1, link, 122)
         hit(Area(w - 166, 8, 142, 44), t("prefs"), PREFS)
     } else button(w - 116, 8, 96, t("back"), BACK, 0, icon = "back")
     rule(24, 59, w - 48)
@@ -51,17 +51,11 @@ internal fun Board.home() {
         val x = a.x + 14
         val y = a.y
         val span = a.w - 28
-        if (s.network && i == 1) {
-            tile(x, y + 14, "monitor", 40)
-            cap(x + 51, y + 24, t("found"), link)
-            val host = s.machines.firstOrNull()
-            text(x, y + 56, host?.substringBefore(" · ") ?: t("none"), 18, 2, ink, span)
-            if (host != null) text(x, y + 82, host.substringAfter(" · "), 11, 1, sub, span)
-            button(x, y + a.h - 58, span, t("find"), HOSTS)
-        } else if (s.network && i == 2) {
+        if (s.network && i == 2) {
             cap(x, y + 15, t("prefs"))
             button(x, y + 38, span, t("privacyLocal"), PREFS)
-            button(x, y + 89, span, t(if (s.autoSearch) "onAuto" else "offAuto"), TABLET)
+            button(x, y + 89, span, t("found"), HOSTS)
+            button(x, y + 134, span, t(if (s.autoSearch) "onAuto" else "offAuto"), TABLET, 0, 30, size = 11)
         } else if (i < 2) {
             val qr = i == 0
             tile(x, y + 14, if (qr) "scan" else "usb", 40)
@@ -92,9 +86,9 @@ internal fun Board.pairing() {
         Page.PIN -> Rail("usb", "USB / ADB", "pinhead", "pininfo")
         Page.HOSTS -> if (s.network) Rail("monitor", "Wi-Fi", "found", "qrd") else Rail("save", t("hosts").uppercase(), "saved", "savedd")
         Page.QUALITY -> Rail("quality", t("profile"), "choose", "choosed")
-        Page.CONNECT -> if (s.network) Rail("monitor", "Wi-Fi", if (s.paired) "paired" else "connectingLive", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
-        Page.ERROR -> if (s.network && s.videoError) Rail("warn", "Wi-Fi", "videoUnavailable", "local")
-            else if (s.network) Rail("warn", "Wi-Fi", "err", "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
+        Page.CONNECT -> if (s.network) Rail("monitor", s.transport, if (s.paired) "paired" else if (s.usb) "usbWait" else "connectingLive", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
+        Page.ERROR -> if (s.network && s.videoError) Rail("warn", s.transport, "videoUnavailable", "local")
+            else if (s.network) Rail("warn", s.transport, "err", if (s.usb) "cableError" else "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
         Page.BUSY -> Rail("warn", t("busytag"), if (s.network) "busy" else "busyhead", "busyd")
         Page.EXPIRED -> Rail("clock", t("latetag"), "late", "lated")
         else -> Rail("wifi", t("retrytag"), "retry", if (s.network) "local" else "retryd")
@@ -113,12 +107,12 @@ internal fun Board.pairing() {
         text(40, 168, t(r.title), 25, 3, ink, 224, leading = 30)
         text(40, 234, t(r.info), 13, 0, sub, 224)
         rule(40, 290, 224)
-        text(40, 303, if (s.network) "WI-FI  /  TCP" else t(if (recovery) "recovery" else "localpair"), 10, 1, sub, 220)
+        text(40, 303, if (s.network) (if (s.usb) "USB  /  ADB" else "WI-FI  /  TCP") else t(if (recovery) "recovery" else "localpair"), 10, 1, sub, 220)
     }
     val main = Area(294, 76, 522, 261)
     section(main, 413) {
         box(main)
-        if (s.network && p != Page.CAMERA) {
+        if (s.network && p != Page.CAMERA && p != Page.PIN) {
             when (p) {
                 Page.HOSTS -> {
                     if (s.machines.isEmpty()) text(320, 120, t("none"), 16, 1)
@@ -137,11 +131,11 @@ internal fun Board.pairing() {
                 }
                 else -> {
                     val title = when (p) {
-                        Page.CONNECT -> if (s.paired) "paired" else "approval"
+                        Page.CONNECT -> if (s.paired) "paired" else if (s.usb) "usbWait" else "approval"
                         Page.BUSY -> "busy"
                         Page.EXPIRED -> "late"
                         Page.RETRY -> "retry"
-                        else -> if (s.videoError) "videoRecovery" else "failedWifi"
+                        else -> if (s.videoError) "videoRecovery" else if (s.usb) "cableError" else "failedWifi"
                     }
                     text(309, 125, t(title), 20, 3, ink, 480)
                     if (s.paired && p == Page.CONNECT) {
@@ -152,7 +146,14 @@ internal fun Board.pairing() {
                         text(309, 184, rights.ifEmpty { t(if (s.hostPaused) "hostPause" else "suspended") }, 13, 1, sub, 480)
                     }
                     if (p == Page.RETRY) text(309, 199, "${s.seconds} s", 18, 2, tint)
-                    if (p !in listOf(Page.CONNECT, Page.RETRY)) button(309, 265, 210, t("scanner"), CAMERA, primary)
+                    if (p !in listOf(Page.CONNECT, Page.RETRY)) {
+                        if (s.usb) {
+                            button(309, 265, 210, t("solve0"), PIN, primary)
+                            button(544, 265, 257, t("alt0"), CAMERA)
+                            return@section
+                        }
+                        button(309, 265, 210, t("scanner"), CAMERA, primary)
+                    }
                     button(544, 265, 257, t(if (s.paired && p == Page.CONNECT) "disconnect" else "cancel"), HOME)
                 }
             }
@@ -247,9 +248,9 @@ private fun Board.pin() {
     box(308, 109, 230, 62, bg, link)
     if (s.pin.isEmpty()) text(431, 129, "– – – – – –", 17, 0, sub)
     else text(320, 125, s.pin, 25, 3)
-    text(308, 186, t("sample") + " 624981", 12, 0, sub)
+    text(308, 186, if (s.network) t(if (s.operation == PAIR) "usbWait" else "pcMix") else t("sample") + " 624981", 12, 0, sub)
     button(308, 216, 230, t(if (s.pin.length == 6) "via" else "connect"), PAIR, primary, icon = "next")
-    val empty = s.pin.isEmpty()
+    val empty = !s.network && s.pin.isEmpty()
     button(308, 267, 230, if (empty) t("usepin") else t("clear") + " PIN", if (empty) SAMPLE else CLEAR, 0)
     for (i in 0..11) {
         val digit = (i + 1) % 11

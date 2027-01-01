@@ -23,6 +23,15 @@ internal fun Board.stream() {
         return
     }
     if (!s.network) layer { it.landscape(0, 0, w, h) }
+    if (s.network && s.cablePrompt) {
+        box(0, 0, w, h, 0xaa050911.toInt(), 0, 0)
+        box(214, 94, 412, 215, panel, line, 16)
+        text(238, 119, t("usbAsk"), 22, 3, ink, 366)
+        text(238, 165, t("usbKeep"), 14, 0, sub, 366)
+        button(238, 245, 168, t("stayWifi"), BACK, size = 12)
+        button(421, 245, 181, t("via"), PAIR, primary, size = 12)
+        return
+    }
     if (s.page == Page.CONFIRM) {
         box(0, 0, w, h, 0xaa050911.toInt(), 0, 0)
         if (!s.network) badge(24, 22)
@@ -44,7 +53,7 @@ internal fun Board.stream() {
     control(w - 56, "gear", t("settings"), SETTINGS)
     box(65, 21, 123, 30, glass, line, 5)
     if (s.network) {
-        text(75, 29, "•  Wi-Fi · 720p60", 11, 1, good)
+        text(75, 29, "•  " + s.transport + " · 720p60", 11, 1, good)
         if (!s.firstFrame || s.hostPaused || s.interrupted) text(w / 2, h / 2 - 8, t(if (s.hostPaused) "hostPause" else if (s.interrupted) "interruption" else "firstFrame"), 16, 2, ink, w, true)
         return
     }
