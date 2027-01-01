@@ -158,9 +158,10 @@ export component Server inherits Window {
             Label { x: 16px; y: 100px; height: 37px; text: "Android"; font-size: 27px; font-weight: 700; }
             Note { x: 16px; y: 136px; text: "Wi-Fi  •  " + root.peer; }
             Card { x: 14px; y: 164px; width: root.span; height: 110px;
-                Label { x: 12px; y: 10px; height: 29px; text: "1280 × 720"; font-size: 21px; font-weight: 700; }
-                Label { x: parent.width - 112px; y: 10px; height: 29px; text: "60 FPS"; font-size: 21px; font-weight: 700; }
-                Note { x: 12px; y: 42px; text: "Performance · H.264  /  " + root.video-source; }
+                Label { x: 12px; y: 10px; height: 29px; width: parent.width - 111px; text: root.video-source; font-size: 18px; font-weight: 700; }
+                Label { x: parent.width - 88px; y: 10px; height: 29px; text: root.time-left; font-size: 18px; font-weight: 700; }
+                Note { x: 12px; y: 42px; text: Words.grant4; }
+                Note { x: parent.width - 88px; y: 42px; text: Words.elapsed; }
                 Note { x: 12px; y: 75px; text: root.video-status < 0 ? Words.incompatible : root.video-status == 0 ? Words.connected : (root.video-status > 4 ? "GPU" : Words.software) + " · " + (Math.mod(root.video-status,4) == 1 ? Words.pattern : Math.mod(root.video-status,4) == 3 ? "WGC" : "DXGI"); }
             }
             Action { x: 14px; y: 294px + root.extra; width: root.span; height: 38px; primary: true; caption: root.source-mode == 0 ? Words.share-primary : Words.pattern; activate => { root.act("share"); } }

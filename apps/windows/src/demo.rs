@@ -286,6 +286,7 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
     });
     let weak = ui.as_weak();
     let timer = Timer::default();
+    let mut started = std::time::Instant::now();
     timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {
             let (id, left, peer, active) = host.view();
@@ -326,7 +327,15 @@ fn wifi(ui: &Server, ip: &str) -> Result<(), Box<dyn std::error::Error>> {
                 }
                 ui.set_code(slint::Image::from_rgb8(rgb));
             }
-            ui.set_time_left(format!("{}:{:02}", left / 60, left % 60).into());
+            if !active || changed {
+                started = std::time::Instant::now();
+            }
+            let seconds = if active {
+                started.elapsed().as_secs()
+            } else {
+                left
+            };
+            ui.set_time_left(format!("{}:{:02}", seconds / 60, seconds % 60).into());
             ui.set_live(active);
             ui.set_peer(peer.map(|p| p.to_string()).unwrap_or_default().into());
             ui.set_page(

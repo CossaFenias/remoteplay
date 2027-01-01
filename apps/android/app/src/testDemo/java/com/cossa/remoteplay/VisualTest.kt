@@ -299,8 +299,23 @@ class VisualTest {
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
+                if (page == Page.CONFIRM) assertTrue(board.descriptions.none { "ATLAS" in it })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                 board.paint(Canvas(image))
+                if (page == Page.VIDEO) {
+                    val bg = image.getPixel(0, 0)
+                    assertTrue((360..480).any { x -> (190..210).any { y -> image.getPixel(x, y) != bg } })
+                }
+                if (page == Page.CONNECT) {
+                    val approved = scene(state.copy(paired = true, permissions = 1), false, false, fonts)
+                    assertTrue(approved.targets.any { it.action == START })
+                    val sample = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
+                    approved.paint(Canvas(sample))
+                    File(out, "wifi-$language-$light-APPROVED.png").outputStream().use {
+                        check(sample.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                    sample.recycle()
+                }
                 File(out, "wifi-$language-$light-$page.png").outputStream().use {
                     check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
                 }
