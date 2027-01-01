@@ -6,13 +6,15 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 
-mod local;
 mod desktop;
 mod engine;
+mod local;
 #[allow(unsafe_code)]
 mod shell;
 
-pub(super) fn command(args:&[String])->Option<u8>{desktop::console(args)}
+pub(super) fn command(args: &[String]) -> Option<u8> {
+    desktop::console(args)
+}
 #[allow(unsafe_code)]
 mod platform;
 mod review;
@@ -160,14 +162,20 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let ui = Server::new()?;
     let state = bind(&ui);
-    if std::env::args().nth(1).as_deref()!=Some("--demo"){
-        let Some(native)=shell::Shell::open() else {
-            return if shell::call("show").0==0{Ok(())}else{Err("Local server unavailable".into())};
+    if std::env::args().nth(1).as_deref() != Some("--demo") {
+        let Some(native) = shell::Shell::open() else {
+            return if shell::call("show").0 == 0 {
+                Ok(())
+            } else {
+                Err("Local server unavailable".into())
+            };
         };
-        let ip=if std::env::args().nth(1).as_deref()==Some("--wifi"){
+        let ip = if std::env::args().nth(1).as_deref() == Some("--wifi") {
             std::env::args().nth(2).ok_or("Missing LAN address")?
-        }else{shell::address().ok_or("No private network")?};
-        return wifi(&ui,&ip,native);
+        } else {
+            shell::address().ok_or("No private network")?
+        };
+        return wifi(&ui, &ip, native);
     }
     let weak = ui.as_weak();
     let timer = Timer::default();
@@ -180,7 +188,7 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::error::Error>> {
+fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::error::Error>> {
     use remoteplay_core::data::{History, Settings, folders};
     use remoteplay_pairing::Host;
     use remoteplay_pairing::access::utc;
@@ -203,22 +211,32 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
         platform::save,
     )?);
     host.lock(true);
-    let mut desktop=desktop::Desktop{shell:native,first:true,minimise:None,exit:None};
+    let mut desktop = desktop::Desktop {
+        shell: native,
+        first: true,
+        minimise: None,
+        exit: None,
+    };
     ui.set_network(true);
     ui.set_startup(shell::startup(None));
     ui.set_close_mode(settings.close_action.into());
     ui.set_pinned(settings.pinned);
-    let rect=settings.rect;
-    let weak=ui.as_weak();
-    ui.window().on_close_requested(move||{
-        if let Some(ui)=weak.upgrade(){ui.invoke_act("close".into())}
+    let rect = settings.rect;
+    let weak = ui.as_weak();
+    ui.window().on_close_requested(move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.invoke_act("close".into())
+        }
         slint::CloseRequestResponse::KeepWindowShown
     });
-    if !std::env::args().any(|a|a=="--tray"){ui.show()?}
-    if let Some(rect)=rect {
-        let [x,y,w,h]=shell::fit(rect);
-        ui.window().set_size(slint::PhysicalSize::new(w as u32,h as u32));
-        ui.window().set_position(slint::PhysicalPosition::new(x,y));
+    if !std::env::args().any(|a| a == "--tray") {
+        ui.show()?
+    }
+    if let Some(rect) = rect {
+        let [x, y, w, h] = shell::fit(rect);
+        ui.window()
+            .set_size(slint::PhysicalSize::new(w as u32, h as u32));
+        ui.window().set_position(slint::PhysicalPosition::new(x, y));
     }
     let view = Arc::new(Mutex::new(local::View {
         settings,
@@ -240,7 +258,7 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
         let media = media.clone();
         std::thread::spawn(move || video::run(host, media))
     };
-    let commands=tx.clone();
+    let commands = tx.clone();
     ui.set_address(ip.into());
     let weak = ui.as_weak();
     let h = host.clone();
@@ -250,12 +268,14 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
     let feedback = media.clone();
     ui.on_act(move |action| {
         if let Some(ui) = weak.upgrade() {
-            if desktop::action(&ui,&h,&controls,&tx,generation.get(),action.as_str()){return}
+            if desktop::action(&ui, &h, &controls, &tx, generation.get(), action.as_str()) {
+                return;
+            }
             match action.as_str() {
                 "trust" => ui.set_trust(!ui.get_trust()),
                 "back" if ui.get_advanced() => ui.set_advanced(false),
-                "engine" | "backend" | "video-reset" | "v1" | "v2" | "v4" | "v8"
-                | "v16" | "v32"
+                "engine" | "backend" | "video-reset" | "v1" | "v2" | "v4" | "v8" | "v16"
+                | "v32"
                     if ui.get_live() =>
                 {
                     let mut c = controls.config.lock().unwrap();
@@ -309,7 +329,7 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
     });
     let weak = ui.as_weak();
     let timer = Timer::default();
-    let shutdown_host=host.clone();
+    let shutdown_host = host.clone();
     let mut started = std::time::Instant::now();
     timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
         if let Some(ui) = weak.upgrade() {
@@ -335,13 +355,13 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
             ui.set_rights(mask.into());
             ui.set_auto_login(auto);
             ui.set_age((utc().saturating_sub(last) / 60).min(i32::MAX as u64) as i32);
-            let connected=active && (!ui.get_live()||changed);
+            let connected = active && (!ui.get_live() || changed);
             if let Ok(mut v) = view.try_lock() {
-                if ui.window().is_visible() && !ui.window().is_minimized(){
-                    let p=ui.window().position();
-                    let s=ui.window().size();
-                    if p.x> -30000 && p.y> -30000 && s.width>=360 && s.height>=520{
-                        v.rect=Some([p.x,p.y,s.width as i32,s.height as i32]);
+                if ui.window().is_visible() && !ui.window().is_minimized() {
+                    let p = ui.window().position();
+                    let s = ui.window().size();
+                    if p.x > -30000 && p.y > -30000 && s.width >= 360 && s.height >= 520 {
+                        v.rect = Some([p.x, p.y, s.width as i32, s.height as i32]);
                     }
                 }
                 ui.set_close_mode(v.settings.close_action.into());
@@ -349,7 +369,9 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
                 ui.set_pinned(v.settings.pinned);
                 ui.set_wake(v.settings.wake);
                 ui.set_silent(v.settings.silent.into());
-                feedback.wake.store(v.settings.wake,std::sync::atomic::Ordering::Relaxed);
+                feedback
+                    .wake
+                    .store(v.settings.wake, std::sync::atomic::Ordering::Relaxed);
                 ui.set_light(v.settings.light);
                 ui.set_locale(v.settings.locale.into());
                 ui.set_emergency(v.settings.emergency.into());
@@ -359,14 +381,18 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
                 ui.set_events(v.counts.1 as i32);
                 ui.set_revision(v.revision as i32);
             }
-            if connected{
-                desktop.minimise=match ui.get_connect_mode(){
-                    1=>Some(std::time::Instant::now()),
-                    2=>Some(std::time::Instant::now()+Duration::from_secs(5)),
-                    _=>None
+            if connected {
+                desktop.minimise = match ui.get_connect_mode() {
+                    1 => Some(std::time::Instant::now()),
+                    2 => Some(std::time::Instant::now() + Duration::from_secs(5)),
+                    _ => None,
                 };
-            }else if !active{desktop.minimise=None}
-            if changed && peer.is_some() && !active {desktop::open(&ui)}
+            } else if !active {
+                desktop.minimise = None
+            }
+            if changed && peer.is_some() && !active {
+                desktop::open(&ui)
+            }
             if changed && peer.is_none() {
                 let (n, y) = host.qr();
                 let mut rgb = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(n as u32, n as u32);
@@ -387,9 +413,9 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
             ui.set_live(active);
             ui.set_peer(peer.map(|p| p.to_string()).unwrap_or_default().into());
             ui.set_page(
-                if !host.status().0{
+                if !host.status().0 {
                     "stopped"
-                }else if active {
+                } else if active {
                     "paired"
                 } else if peer.is_some() {
                     "request"
@@ -398,11 +424,11 @@ fn wifi(ui: &Server, ip: &str,native:shell::Shell) -> Result<(), Box<dyn std::er
                 }
                 .into(),
             );
-            desktop.tick(&ui,&host,&feedback,&commands,id);
+            desktop.tick(&ui, &host, &feedback, &commands, id);
         }
     });
-    let result=slint::run_event_loop_until_quit();
-    let _=shutdown_host.listen(false);
+    let result = slint::run_event_loop_until_quit();
+    let _ = shutdown_host.listen(false);
     media.stop.store(true, std::sync::atomic::Ordering::Release);
     let _ = encoder.join();
     drop(timer);

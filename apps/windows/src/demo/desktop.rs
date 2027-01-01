@@ -1,154 +1,270 @@
 //! Desktop actions shared by the live Slint page and native menu.
-use super::{Server,engine,local,shell,video};
+use super::{Server, engine, local, shell, video};
 use remoteplay_pairing::Host;
 use slint::ComponentHandle;
-use std::{sync::{mpsc::SyncSender,atomic::Ordering},time::Instant};
+use std::{
+    sync::{atomic::Ordering, mpsc::SyncSender},
+    time::Instant,
+};
 
-pub(super) fn console(args:&[String])->Option<u8>{
-    match args.first().map(String::as_str){
-        None|Some("--demo"|"--audit"|"--portable"|"--tray"|"--wifi")=>return None,
-        _=>{}
+pub(super) fn console(args: &[String]) -> Option<u8> {
+    match args.first().map(String::as_str) {
+        None | Some("--demo" | "--audit" | "--portable" | "--tray" | "--wifi") => return None,
+        _ => {}
     }
     shell::console();
-    if matches!(args[0].as_str(),"--help"|"help"|"-h"){println!("{}",engine::HELP);return Some(0)}
-    if args[0]=="--version"{println!("{} Server {}",remoteplay_core::PRODUCT,remoteplay_core::VERSION);return Some(0)}
-    let (code,reply)=shell::call(&args.join(" "));
+    if matches!(args[0].as_str(), "--help" | "help" | "-h") {
+        println!("{}", engine::HELP);
+        return Some(0);
+    }
+    if args[0] == "--version" {
+        println!(
+            "{} Server {}",
+            remoteplay_core::PRODUCT,
+            remoteplay_core::VERSION
+        );
+        return Some(0);
+    }
+    let (code, reply) = shell::call(&args.join(" "));
     println!("{reply}");
     Some(code)
 }
 
-pub(super) fn open(ui:&Server){
-    let _=ui.show();
+pub(super) fn open(ui: &Server) {
+    let _ = ui.show();
     ui.window().set_minimized(false);
 }
-fn hide(ui:&Server){
-    if ui.get_tray_ok(){let _=ui.hide();}else{ui.window().set_minimized(true)}
+fn hide(ui: &Server) {
+    if ui.get_tray_ok() {
+        let _ = ui.hide();
+    } else {
+        ui.window().set_minimized(true)
+    }
 }
 
-pub(super) fn action(ui:&Server,host:&Host,media:&video::State,tx:&SyncSender<local::Command>,id:u64,action:&str)->bool{
-    let panel=|p:&str|{
+pub(super) fn action(
+    ui: &Server,
+    host: &Host,
+    media: &video::State,
+    tx: &SyncSender<local::Command>,
+    id: u64,
+    action: &str,
+) -> bool {
+    let panel = |p: &str| {
         ui.set_manage(false);
         ui.set_advanced(false);
         ui.set_zoom(false);
         ui.set_panel(p.into());
     };
-    let apply=|command:&str|{
-        let (code,_)=engine::execute(host,media,tx,id,command);
-        ui.set_action_error(code!=0);
+    let apply = |command: &str| {
+        let (code, _) = engine::execute(host, media, tx, id, command);
+        ui.set_action_error(code != 0);
     };
     match action {
-        "preferences"|"diagnostics"|"quit"|"end"|"session"=>panel(action),
-        "back" if !ui.get_panel().is_empty()=>panel(""),
-        "back" if ui.get_zoom()=>ui.set_zoom(false),
-        "done"=>panel(""),
-        "minimize"=>ui.window().set_minimized(true),
-        "close"=>match ui.get_close_mode(){
-            1=>hide(ui),
-            2=>{let _=slint::quit_event_loop();}
-            _=>panel("close")
+        "preferences" | "diagnostics" | "quit" | "end" | "session" => panel(action),
+        "back" if !ui.get_panel().is_empty() => panel(""),
+        "back" if ui.get_zoom() => ui.set_zoom(false),
+        "done" => panel(""),
+        "minimize" => ui.window().set_minimized(true),
+        "close" => match ui.get_close_mode() {
+            1 => hide(ui),
+            2 => {
+                let _ = slint::quit_event_loop();
+            }
+            _ => panel("close"),
         },
-        "remember-tray"|"remember-exit"|"close-mode"|"wake"|"pin"|"notify1"|"notify2"|"notify4"|"on-connect"=>{
-            if tx.try_send(local::Command(action.into(),0,id,false)).is_err(){
+        "remember-tray" | "remember-exit" | "close-mode" | "wake" | "pin" | "notify1"
+        | "notify2" | "notify4" | "on-connect" => {
+            if tx
+                .try_send(local::Command(action.into(), 0, id, false))
+                .is_err()
+            {
                 ui.set_action_error(true);
-            }else if action=="remember-tray"{
+            } else if action == "remember-tray" {
                 panel("");
                 hide(ui);
-            }else if action=="remember-exit"{let _=slint::quit_event_loop();}
+            } else if action == "remember-exit" {
+                let _ = slint::quit_event_loop();
+            }
         }
-        "startup"=>{
-            let ok=shell::startup(Some(!ui.get_startup()));
+        "startup" => {
+            let ok = shell::startup(Some(!ui.get_startup()));
             ui.set_action_error(!ok);
             ui.set_startup(shell::startup(None));
         }
-        "server"=>apply(if ui.get_online(){"server stop"}else{"server start"}),
-        "toggle-pause"=>apply(if ui.get_paused(){"resume"}else{"pause"}),
-        "mute"=>apply(if ui.get_muted(){"audio unmute"}else{"audio mute"}),
-        "input"=>apply(if ui.get_blocked(){"input unlock"}else{"input lock"}),
-        "share"=>apply(if ui.get_source_mode()==0{"source primary"}else{"source pattern"}),
-        "exit-demo"|"exit"=>{let _=slint::quit_event_loop();}
-        "disconnect"=>{apply("disconnect");panel("");}
-        "advanced"=>{panel("");ui.set_advanced(true);}
-        "devices"=>{panel("");ui.set_manage(true);}
-        _=>return false
+        "server" => apply(if ui.get_online() {
+            "server stop"
+        } else {
+            "server start"
+        }),
+        "toggle-pause" => apply(if ui.get_paused() { "resume" } else { "pause" }),
+        "mute" => apply(if ui.get_muted() {
+            "audio unmute"
+        } else {
+            "audio mute"
+        }),
+        "input" => apply(if ui.get_blocked() {
+            "input unlock"
+        } else {
+            "input lock"
+        }),
+        "share" => apply(if ui.get_source_mode() == 0 {
+            "source primary"
+        } else {
+            "source pattern"
+        }),
+        "exit-demo" | "exit" => {
+            let _ = slint::quit_event_loop();
+        }
+        "disconnect" => {
+            apply("disconnect");
+            panel("");
+        }
+        "advanced" => {
+            panel("");
+            ui.set_advanced(true);
+        }
+        "devices" => {
+            panel("");
+            ui.set_manage(true);
+        }
+        _ => return false,
     }
     true
 }
 
-fn indicator(online:bool,active:bool,problem:bool,load:i32)->u32{
-    if problem{4}else if !online{0}else if load!=0{3}else if active{2}else{1}
+fn indicator(online: bool, active: bool, problem: bool, load: i32) -> u32 {
+    if problem {
+        4
+    } else if !online {
+        0
+    } else if load != 0 {
+        3
+    } else if active {
+        2
+    } else {
+        1
+    }
 }
 
 pub(super) struct Desktop {
-    pub shell:shell::Shell,
-    pub first:bool,
-    pub minimise:Option<Instant>,
-    pub exit:Option<Instant>,
+    pub shell: shell::Shell,
+    pub first: bool,
+    pub minimise: Option<Instant>,
+    pub exit: Option<Instant>,
 }
 impl Desktop {
-    pub fn tick(&mut self,ui:&Server,host:&Host,video:&video::State,tx:&SyncSender<local::Command>,id:u64){
-        let (online,locked,limits,rtt)=host.status();
+    pub fn tick(
+        &mut self,
+        ui: &Server,
+        host: &Host,
+        video: &video::State,
+        tx: &SyncSender<local::Command>,
+        id: u64,
+    ) {
+        let (online, locked, limits, rtt) = host.status();
         ui.set_online(online);
         ui.set_locked(locked);
         ui.set_paused(limits.paused);
         ui.set_muted(limits.muted);
         ui.set_blocked(limits.input_locked);
-        ui.set_latency(rtt.map_or_else(||"—".to_string(),|ms|format!("{ms} ms")).into());
+        ui.set_latency(
+            rtt.map_or_else(|| "—".to_string(), |ms| format!("{ms} ms"))
+                .into(),
+        );
         ui.set_alias(host.alias() as i32);
-        let (_,source,engine,options,_)=*video.config.lock().unwrap();
+        let (_, source, engine, options, _) = *video.config.lock().unwrap();
         ui.set_source_mode(source as i32);
         ui.set_engine(engine as i32);
         ui.set_options(options as i32);
         ui.set_load(video.load.load(Ordering::Relaxed).into());
-        let error=ui.get_video_status()<0 || ui.get_problem() || ui.get_action_error() || video.power_error.load(Ordering::Relaxed);
-        let level=indicator(online,ui.get_live(),error,ui.get_load());
+        let error = ui.get_video_status() < 0
+            || ui.get_problem()
+            || ui.get_action_error()
+            || video.power_error.load(Ordering::Relaxed);
+        let level = indicator(online, ui.get_live(), error, ui.get_load());
         ui.set_health(level as i32);
-        let mut enabled=0b111000011;
-        if ui.get_live()&&!locked{enabled|=0b11100}
-        if ui.get_page()=="waiting"&&online&&!locked{enabled|=32}
-        let category=match level{3=>2,4=>4,_=>1};
-        let (tray,clicked)=self.shell.tray(level,enabled,ui.get_tray_labels().as_str(),ui.get_silent()&category==0);
-        ui.set_tray_ok(tray);
-        if self.first{
-            self.first=false;
-            if tray && std::env::args().any(|arg|arg=="--tray"){hide(ui)}
+        let mut enabled = 0b111000011;
+        if ui.get_live() && !locked {
+            enabled |= 0b11100
         }
-        if !tray && !ui.window().is_visible(){open(ui)}
-        if clicked!=0 && enabled&(1<<(clicked-1))!=0{
-            if !matches!(clicked,2|3){open(ui)}
-            match clicked{
-                1=>self.minimise=None,
-                2=>ui.invoke_act("server".into()),
-                3=>ui.invoke_act("toggle-pause".into()),
-                4=>ui.invoke_act("end".into()),
-                5=>ui.invoke_act("session".into()),
-                6=>{ui.invoke_act("done".into());ui.set_zoom(true);}
-                7=>ui.invoke_act("preferences".into()),
-                8=>ui.invoke_act("diagnostics".into()),
-                9=>ui.invoke_act("quit".into()),
-                _=>{}
+        if ui.get_page() == "waiting" && online && !locked {
+            enabled |= 32
+        }
+        let category = match level {
+            3 => 2,
+            4 => 4,
+            _ => 1,
+        };
+        let (tray, clicked) = self.shell.tray(
+            level,
+            enabled,
+            ui.get_tray_labels().as_str(),
+            ui.get_silent() & category == 0,
+        );
+        ui.set_tray_ok(tray);
+        if self.first {
+            self.first = false;
+            if tray && std::env::args().any(|arg| arg == "--tray") {
+                hide(ui)
             }
         }
-        if let Some(command)=self.shell.receive(){
-            let (code,text)=match command.as_str(){
-                "show"=>{open(ui);(0,"OK".into())}
-                "exit"=>{self.exit=Some(Instant::now());(0,"Stopping".into())}
-                _=>engine::execute(host,video,tx,id,&command)
-            };
-            self.shell.reply(code,&text);
+        if !tray && !ui.window().is_visible() {
+            open(ui)
         }
-        if self.exit.is_some_and(|at|at.elapsed().as_millis()>300){let _=slint::quit_event_loop();}
-        if let Some(at)=self.minimise && Instant::now()>=at{
-            if ui.get_live(){ui.window().set_minimized(true)}
-            self.minimise=None;
+        if clicked != 0 && enabled & (1 << (clicked - 1)) != 0 {
+            if !matches!(clicked, 2 | 3) {
+                open(ui)
+            }
+            match clicked {
+                1 => self.minimise = None,
+                2 => ui.invoke_act("server".into()),
+                3 => ui.invoke_act("toggle-pause".into()),
+                4 => ui.invoke_act("end".into()),
+                5 => ui.invoke_act("session".into()),
+                6 => {
+                    ui.invoke_act("done".into());
+                    ui.set_zoom(true);
+                }
+                7 => ui.invoke_act("preferences".into()),
+                8 => ui.invoke_act("diagnostics".into()),
+                9 => ui.invoke_act("quit".into()),
+                _ => {}
+            }
+        }
+        if let Some(command) = self.shell.receive() {
+            let (code, text) = match command.as_str() {
+                "show" => {
+                    open(ui);
+                    (0, "OK".into())
+                }
+                "exit" => {
+                    self.exit = Some(Instant::now());
+                    (0, "Stopping".into())
+                }
+                _ => engine::execute(host, video, tx, id, &command),
+            };
+            self.shell.reply(code, &text);
+        }
+        if self.exit.is_some_and(|at| at.elapsed().as_millis() > 300) {
+            let _ = slint::quit_event_loop();
+        }
+        if let Some(at) = self.minimise
+            && Instant::now() >= at
+        {
+            if ui.get_live() {
+                ui.window().set_minimized(true)
+            }
+            self.minimise = None;
         }
     }
 }
 
 #[test]
-fn tray_priority(){
-    assert_eq!(indicator(false,false,false,0),0);
-    assert_eq!(indicator(true,false,false,0),1);
-    assert_eq!(indicator(true,true,false,0),2);
-    assert_eq!(indicator(true,true,false,2),3);
-    assert_eq!(indicator(true,true,true,1),4);
+fn tray_priority() {
+    assert_eq!(indicator(false, false, false, 0), 0);
+    assert_eq!(indicator(true, false, false, 0), 1);
+    assert_eq!(indicator(true, true, false, 0), 2);
+    assert_eq!(indicator(true, true, false, 2), 3);
+    assert_eq!(indicator(true, true, true, 1), 4);
 }

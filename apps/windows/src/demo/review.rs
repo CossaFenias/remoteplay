@@ -179,6 +179,14 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_advanced(true);
             capture(&format!("wifi-{locale}-{light}-video"));
             ui.set_advanced(false);
+            for page in ["preferences", "close", "session", "diagnostics", "end", "quit"] {
+                ui.set_panel(page.into());
+                capture(&format!("wifi-{locale}-{light}-{page}"));
+            }
+            ui.set_panel("".into());
+            ui.set_paused(true);
+            capture(&format!("wifi-{locale}-{light}-paused"));
+            ui.set_paused(false);
             ui.set_total(2);
             ui.set_rights(7);
             ui.set_emergency(9);

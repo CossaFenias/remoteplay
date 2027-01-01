@@ -74,11 +74,11 @@ fn local_storage() -> Result<(), Box<dyn std::error::Error>> {
         folders(&dir, &dir.join("app"), false)
     );
     let mut s = Settings::load(&dir)?;
-    assert!(!s.pinned && !s.wake && s.close_action==0);
-    s.rect=Some([i32::MIN,0,360,520]);
+    assert!(!s.pinned && !s.wake && s.close_action == 0);
+    s.rect = Some([i32::MIN, 0, 360, 520]);
     assert!(s.export().is_err());
-    s.rect=Some([-1080,20,360,520]);
-    s.close_action=1;
+    s.rect = Some([-1080, 20, 360, 520]);
+    s.close_action = 1;
     s.layout.push(Button {
         id: 1,
         bounds: [400, 500, 100],

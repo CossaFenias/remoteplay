@@ -14,7 +14,7 @@ pub(super) struct View {
     pub error: bool,
     pub conflict: bool,
     pub revision: u64,
-    pub rect: Option<[i32;4]>,
+    pub rect: Option<[i32; 4]>,
 }
 pub(super) struct Command(pub String, pub usize, pub u64, pub bool);
 
@@ -72,13 +72,13 @@ pub(super) fn run(
                     "theme" => next.light = !next.light,
                     "pin" => next.pinned = !next.pinned,
                     "wake" => next.wake = !next.wake,
-                    "close-mode" => next.close_action=(next.close_action+1)%3,
-                    "remember-tray" => next.close_action=1,
-                    "remember-exit" => next.close_action=2,
-                    "on-connect" => next.on_connect=(next.on_connect+1)%3,
-                    "notify1" => next.silent^=1,
-                    "notify2" => next.silent^=2,
-                    "notify4" => next.silent^=4,
+                    "close-mode" => next.close_action = (next.close_action + 1) % 3,
+                    "remember-tray" => next.close_action = 1,
+                    "remember-exit" => next.close_action = 2,
+                    "on-connect" => next.on_connect = (next.on_connect + 1) % 3,
+                    "notify1" => next.silent ^= 1,
+                    "notify2" => next.silent ^= 2,
+                    "notify4" => next.silent ^= 4,
                     "quiet" => next.quiet = !next.quiet,
                     "key" => next.emergency = next.emergency % 11 + 1,
                     _ => {
@@ -130,9 +130,9 @@ pub(super) fn run(
             reason = Event::Ended;
         }
         if done {
-            if let Some(rect)=view.lock().unwrap().rect {
-                prefs.rect=Some(rect);
-                let _=prefs.save(&dir);
+            if let Some(rect) = view.lock().unwrap().rect {
+                prefs.rect = Some(rect);
+                let _ = prefs.save(&dir);
             }
             break;
         }

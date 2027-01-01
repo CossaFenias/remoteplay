@@ -1,6 +1,6 @@
 //! Shared host policy. Commands never contain a QR, key or device credential.
-use super::{video,local};
-use remoteplay_pairing::{Host,Restrictions};
+use super::{local, video};
+use remoteplay_pairing::{Host, Restrictions};
 use std::sync::mpsc::SyncSender;
 
 pub(super) const HELP:&str="remoteplay.exe [--wifi PRIVATE_IPV4] [--portable] [--tray]
@@ -12,107 +12,160 @@ remoteplay.exe devices | device N revoke | device N toggle image|audio|gamepad|d
 remoteplay.exe approve GENERATION | deny GENERATION
 Codes: 0 accepted, 2 syntax, 3 unavailable, 4 state, 5 operation failed.";
 
-fn policy(mut r:Restrictions,cmd:&str)->Option<Restrictions>{
-    match cmd{
-        "pause"=>r.paused=true,
-        "resume"=>r.paused=false,
-        "audio mute"=>r.muted=true,
-        "audio unmute"=>r.muted=false,
-        "input lock"=>r.input_locked=true,
-        "input unlock"=>r.input_locked=false,
-        _=>return None
+fn policy(mut r: Restrictions, cmd: &str) -> Option<Restrictions> {
+    match cmd {
+        "pause" => r.paused = true,
+        "resume" => r.paused = false,
+        "audio mute" => r.muted = true,
+        "audio unmute" => r.muted = false,
+        "input lock" => r.input_locked = true,
+        "input unlock" => r.input_locked = false,
+        _ => return None,
     }
     Some(r)
 }
 
-pub(super) fn execute(host:&Host,media:&video::State,tx:&SyncSender<local::Command>,id:u64,cmd:&str)->(u8,String){
-    let (generation,_,peer,active)=host.view();
-    let (online,locked,limits,rtt)=host.status();
-    let deny=|| (4,"Unavailable in the current state".into());
-    let ok=|| (0,"OK".into());
-    let syntax=|| (2,"Invalid command. See --help".into());
-    let failed=|| (5,"Operation failed".into());
-    let queue=|op:&str,index:usize|{
-        if tx.try_send(local::Command(op.into(),index,id,false)).is_ok(){(0,"Queued".into())}else{failed()}
+pub(super) fn execute(
+    host: &Host,
+    media: &video::State,
+    tx: &SyncSender<local::Command>,
+    id: u64,
+    cmd: &str,
+) -> (u8, String) {
+    let (generation, _, peer, active) = host.view();
+    let (online, locked, limits, rtt) = host.status();
+    let deny = || (4, "Unavailable in the current state".into());
+    let ok = || (0, "OK".into());
+    let syntax = || (2, "Invalid command. See --help".into());
+    let failed = || (5, "Operation failed".into());
+    let queue = |op: &str, index: usize| {
+        if tx
+            .try_send(local::Command(op.into(), index, id, false))
+            .is_ok()
+        {
+            (0, "Queued".into())
+        } else {
+            failed()
+        }
     };
-    let words:Vec<_>=cmd.split_ascii_whitespace().collect();
-    match words.as_slice(){
-        ["status"]|["diagnostics"]=>{
-            let status=*media.status.lock().unwrap();
-            let (_,source,engine,options,_)=*media.config.lock().unwrap();
-            let load=media.load.load(std::sync::atomic::Ordering::Relaxed);
-            let pending=peer.is_some()&&!active;
-            return (0,format!("online={online} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load}",limits.paused,limits.muted,limits.input_locked))
+    let words: Vec<_> = cmd.split_ascii_whitespace().collect();
+    match words.as_slice() {
+        ["status"] | ["diagnostics"] => {
+            let status = *media.status.lock().unwrap();
+            let (_, source, engine, options, _) = *media.config.lock().unwrap();
+            let load = media.load.load(std::sync::atomic::Ordering::Relaxed);
+            let pending = peer.is_some() && !active;
+            return (
+                0,
+                format!(
+                    "online={online} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load}",
+                    limits.paused, limits.muted, limits.input_locked
+                ),
+            );
         }
-        ["devices"]=>{
-            let count=host.device(0).0;
-            let mut result=format!("devices={count}");
-            for i in 0..count{
-                let (_,mask,auto,_)=host.device(i);
-                result.push_str(&format!("\nAndroid {} mask={mask} auto={auto}",i+1));
+        ["devices"] => {
+            let count = host.device(0).0;
+            let mut result = format!("devices={count}");
+            for i in 0..count {
+                let (_, mask, auto, _) = host.device(i);
+                result.push_str(&format!("\nAndroid {} mask={mask} auto={auto}", i + 1));
             }
-            return (0,result)
+            return (0, result);
         }
-        ["server","stop"]=>return host.listen(false).map_or_else(|_|failed(),|_|ok()),
-        ["server","start"] if !locked=>return host.listen(true).map_or_else(|_|failed(),|_|ok()),
-        _=>{}
+        ["server", "stop"] => return host.listen(false).map_or_else(|_| failed(), |_| ok()),
+        ["server", "start"] if !locked => {
+            return host.listen(true).map_or_else(|_| failed(), |_| ok());
+        }
+        _ => {}
     }
-    if id!=generation||locked{return deny()}
-    match words.as_slice(){
-        [verb @ ("approve"|"deny"),number]=>{
-            if number.parse::<u64>()!=Ok(id)||peer.is_none()||active{return deny()}
-            if *verb=="approve"{return queue("approve",0)}
-            host.decide(id,false);
-            return ok()
+    if id != generation || locked {
+        return deny();
+    }
+    match words.as_slice() {
+        [verb @ ("approve" | "deny"), number] => {
+            if number.parse::<u64>() != Ok(id) || peer.is_none() || active {
+                return deny();
+            }
+            if *verb == "approve" {
+                return queue("approve", 0);
+            }
+            host.decide(id, false);
+            return ok();
         }
-        ["device",n,rest @ ..]=>{
-            let Ok(index)=n.parse::<usize>() else{return syntax()};
-            if index==0 || index>host.device(0).0{return deny()}
-            let op=match rest{
-                ["revoke"]=>"revoke",
-                ["toggle",resource]=>match *resource{
-                    "image"=>"0","audio"=>"1","gamepad"=>"2","desktop"=>"3",
-                    "source"=>"4","quality"=>"5","auto"=>"6",_=>return syntax()
-                },
-                _=>return syntax()
+        ["device", n, rest @ ..] => {
+            let Ok(index) = n.parse::<usize>() else {
+                return syntax();
             };
-            return queue(op,index-1)
+            if index == 0 || index > host.device(0).0 {
+                return deny();
+            }
+            let op = match rest {
+                ["revoke"] => "revoke",
+                ["toggle", resource] => match *resource {
+                    "image" => "0",
+                    "audio" => "1",
+                    "gamepad" => "2",
+                    "desktop" => "3",
+                    "source" => "4",
+                    "quality" => "5",
+                    "auto" => "6",
+                    _ => return syntax(),
+                },
+                _ => return syntax(),
+            };
+            return queue(op, index - 1);
         }
-        _=>{}
+        _ => {}
     }
-    if let Some(next)=policy(limits,cmd){
-        return if active && host.restrict(id,next){ok()}else{deny()}
+    if let Some(next) = policy(limits, cmd) {
+        return if active && host.restrict(id, next) {
+            ok()
+        } else {
+            deny()
+        };
     }
-    match cmd{
-        "disconnect"|"source pattern"|"source primary"|"profile 720p60"|"bitrate 8"|"bitrate 12" if !active=>deny(),
-        "disconnect"=>{host.decide(id,false);ok()}
-        "profile 720p60"=>ok(),
-        "source pattern"|"source primary"|"bitrate 8"|"bitrate 12"=>{
-            let mut cfg=media.config.lock().unwrap();
-            if cfg.0!=id{return deny()}
-            match cmd{
-                "source primary"=>{
-                    let primary=video::primary();
-                    if primary==0{return failed()}
-                    cfg.4=primary;
-                    cfg.1=1;
+    match cmd {
+        "disconnect" | "source pattern" | "source primary" | "profile 720p60" | "bitrate 8"
+        | "bitrate 12"
+            if !active =>
+        {
+            deny()
+        }
+        "disconnect" => {
+            host.decide(id, false);
+            ok()
+        }
+        "profile 720p60" => ok(),
+        "source pattern" | "source primary" | "bitrate 8" | "bitrate 12" => {
+            let mut cfg = media.config.lock().unwrap();
+            if cfg.0 != id {
+                return deny();
+            }
+            match cmd {
+                "source primary" => {
+                    let primary = video::primary();
+                    if primary == 0 {
+                        return failed();
+                    }
+                    cfg.4 = primary;
+                    cfg.1 = 1;
                 }
-                "source pattern"=>cfg.1=0,
-                "bitrate 8"=>cfg.3&=!1,
-                _=>cfg.3|=1
+                "source pattern" => cfg.1 = 0,
+                "bitrate 8" => cfg.3 &= !1,
+                _ => cfg.3 |= 1,
             }
             ok()
         }
-        _=>syntax()
+        _ => syntax(),
     }
 }
 
 #[test]
-fn session_commands(){
-    let r=Restrictions::default();
-    assert!(policy(r,"pause").unwrap().paused);
-    assert_eq!(policy(policy(r,"pause").unwrap(),"resume"),Some(r));
-    assert!(policy(r,"input lock").unwrap().input_locked);
-    assert!(policy(r,"audio mute").unwrap().muted);
-    assert!(policy(r,"pause now").is_none());
+fn session_commands() {
+    let r = Restrictions::default();
+    assert!(policy(r, "pause").unwrap().paused);
+    assert_eq!(policy(policy(r, "pause").unwrap(), "resume"), Some(r));
+    assert!(policy(r, "input lock").unwrap().input_locked);
+    assert!(policy(r, "audio mute").unwrap().muted);
+    assert!(policy(r, "pause now").is_none());
 }

@@ -67,21 +67,26 @@ pub(super) struct State {
     pub load: AtomicU8,
 }
 
-fn pressure(local:Duration,network:Duration,rtt:Option<u32>)->u8{
-    if network>=Duration::from_millis(8)||rtt.is_some_and(|ms|ms>100){2}
-    else if local>Duration::from_millis(17){1}else{0}
+fn pressure(local: Duration, network: Duration, rtt: Option<u32>) -> u8 {
+    if network >= Duration::from_millis(8) || rtt.is_some_and(|ms| ms > 100) {
+        2
+    } else if local > Duration::from_millis(17) {
+        1
+    } else {
+        0
+    }
 }
 
 pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
-    let mut power=super::shell::Power::default();
+    let mut power = super::shell::Power::default();
     while !state.stop.load(Ordering::Acquire) {
         let Some(mut sender) = host.take_video() else {
             std::thread::sleep(Duration::from_millis(25));
             continue;
         };
         let mut buffer = vec![0; CAP];
-        let mut slow=0;
-        let mut reduced=0;
+        let mut slow = 0;
+        let mut reduced = 0;
         let generation = host.view().0;
         let mut previous = None;
         let mut pipeline = None;
@@ -100,8 +105,8 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 failed = false;
                 software = mode == 2;
                 previous = Some(config);
-                reduced=0;
-                slow=0;
+                reduced = 0;
+                slow = 0;
                 state.load.store(0, Ordering::Relaxed);
             }
             if failed {
@@ -111,24 +116,29 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             if pipeline.is_none() {
                 let source = if id == generation { source } else { 0 };
                 let engine = if software { 2 } else { 1 };
-                pipeline = Pipeline::open(source, engine, if reduced!=0{options|64}else{options}, selected);
+                pipeline = Pipeline::open(
+                    source,
+                    engine,
+                    if reduced != 0 { options | 64 } else { options },
+                    selected,
+                );
                 frame = 0;
                 last = Instant::now();
                 next = last;
             }
             std::thread::sleep(next.saturating_duration_since(Instant::now()));
-            let step=if reduced!=0{2}else{1};
-            next = (next + period*step).max(Instant::now());
+            let step = if reduced != 0 { 2 } else { 1 };
+            next = (next + period * step).max(Instant::now());
             if !sender.active(&host) {
                 break;
             }
-            let before=Instant::now();
+            let before = Instant::now();
             let result = pipeline
                 .as_mut()
                 .ok_or(())
                 .and_then(|p| p.next(frame, &mut buffer));
             frame += step;
-            let local=before.elapsed();
+            let local = before.elapsed();
             match result {
                 Ok((0, _)) if last.elapsed() < Duration::from_secs(2) => continue,
                 Ok((n, key)) if n > 0 => {
@@ -139,29 +149,29 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     if *state.config.lock().unwrap() != config {
                         continue;
                     }
-                    let send_start=Instant::now();
+                    let send_start = Instant::now();
                     if sender
                         .send(origin.elapsed().as_micros() as u64, key, &buffer[..n])
                         .is_err()
                     {
                         break;
                     }
-                    let awake=power.set(true,state.wake.load(Ordering::Relaxed));
-                    state.power_error.store(!awake,Ordering::Relaxed);
-                    let reason=pressure(local,send_start.elapsed(),host.status().3);
-                    if reduced==0 {
-                        slow=if reason!=0{slow+1}else{0};
-                        if slow>=30{
-                            reduced=reason;
-                            pipeline=None;
-                            state.load.store(reason,Ordering::Relaxed);
+                    let awake = power.set(true, state.wake.load(Ordering::Relaxed));
+                    state.power_error.store(!awake, Ordering::Relaxed);
+                    let reason = pressure(local, send_start.elapsed(), host.status().3);
+                    if reduced == 0 {
+                        slow = if reason != 0 { slow + 1 } else { 0 };
+                        if slow >= 30 {
+                            reduced = reason;
+                            pipeline = None;
+                            state.load.store(reason, Ordering::Relaxed);
                             continue;
                         }
                     }
                     *state.status.lock().unwrap() = 1 + pipeline.as_ref().unwrap().1 as i32;
                 }
                 _ => {
-                    power.set(false,false);
+                    power.set(false, false);
                     pipeline = None;
                     if mode == 0 && !software {
                         software = true
@@ -172,20 +182,22 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 }
             }
         }
-        state.load.store(0,Ordering::Relaxed);
-        state.power_error.store(!power.set(false,false),Ordering::Relaxed);
+        state.load.store(0, Ordering::Relaxed);
+        state
+            .power_error
+            .store(!power.set(false, false), Ordering::Relaxed);
         *state.status.lock().unwrap() = 0;
     }
 }
 
 #[test]
-fn overload_sources(){
-    let fast=Duration::from_millis(1);
-    let slow=Duration::from_millis(20);
-    assert_eq!(pressure(fast,fast,None),0);
-    assert_eq!(pressure(slow,fast,None),1);
-    assert_eq!(pressure(fast,slow,None),2);
-    assert_eq!(pressure(fast,fast,Some(150)),2);
+fn overload_sources() {
+    let fast = Duration::from_millis(1);
+    let slow = Duration::from_millis(20);
+    assert_eq!(pressure(fast, fast, None), 0);
+    assert_eq!(pressure(slow, fast, None), 1);
+    assert_eq!(pressure(fast, slow, None), 2);
+    assert_eq!(pressure(fast, fast, Some(150)), 2);
 }
 
 #[test]
