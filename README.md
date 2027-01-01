@@ -4,6 +4,8 @@
 
 Projeto de Cossa para uso pessoal, com repositório público. O objetivo é transmitir um monitor ou uma janela do Windows para o RemotePlay-RS Client em Android por Wi-Fi local ou USB, jogar com comandos táteis e utilizar rato e teclado no modo Desktop.
 
+**Confiança e dados locais M2.3** — O modo Wi-Fi permite guardar um Android com aprovação explícita, definir seis permissões, escolher a política de retoma e revogar o acesso. Usa as [instruções da M2.3](docs/COMPILACAO.md) e instala as duas pontas desta etapa. Os testes usam dados sintéticos. Consulta o [relatório](docs/testing/0.1.0-dev.md) para os limites da validação.
+
 **Wi-Fi M2.2** — A [variante de teste](docs/COMPILACAO.md) permite descobrir PCs, ler o QR e confirmar o acesso no Windows. O modo Wi-Fi valida a ligação sem transmitir o ecrã. As demonstrações anteriores continuam separadas. Consulta o [estado dos testes](docs/testing/0.1.0-dev.md).
 
 **Transporte M2.1** — O [núcleo Rust](docs/protocol/README.md) já troca mensagens de controlo, áudio, vídeo e comandos sintéticos em sockets locais. O [teste no Actions](https://github.com/CossaFenias/remoteplay/actions/runs/52845684837) usa duas pontas no mesmo runner. As demonstrações Windows e Android continuam independentes. O primeiro vídeo real está previsto para a M3.1.

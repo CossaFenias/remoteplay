@@ -4,6 +4,8 @@
 
 ### Added
 
+- M2.3 explicit trust, per-device resource controls, Windows Credential Manager and Android Keystore adapters, emergency shortcut, TOML/JSON interchange and local SQLite migration tests.
+
 - M2.2 offline discovery, QR-only admission, Windows approval, single-client recovery probes and separate Wi-Fi Android test packages.
 
 - M2.1 v1 capability negotiation, single session policy, authenticated TCP control, independent UDP media and input, bounded scheduling and keyframe recovery. Manual core checks measure Rust line coverage on hosted runners using synthetic traffic.

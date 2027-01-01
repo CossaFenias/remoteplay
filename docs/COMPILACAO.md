@@ -4,6 +4,15 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M2.3 por Wi-Fi
+
+1. Usa o [build conjunto](https://github.com/CossaFenias/remoteplay/actions/runs/53027043210) e confere o resultado dos dois jobs. Escolhe apenas `windows-visual-demo` e `android-wifi-*` da ABI correta. O protocolo de resposta mudou. Atualiza os dois lados e repete a leitura do QR. Mantém os dados existentes se uma assinatura diferente impedir a atualização.
+2. Inicia o servidor com `--wifi` e o IPv4 privado, como no guia M2.2. Acrescenta `--portable` para manter as preferências e os layouts em `RemotePlay-RS-dev` junto ao executável. O diretório normal é `%LOCALAPPDATA%\RemotePlay-RS-dev`. O histórico permanece aí nos dois modos. As credenciais ficam no Gestor de Credenciais do utilizador Windows.
+3. No primeiro pedido, testa **Recusar**. Com outro QR, aceita sem confiança e termina a sessão. O acesso seguinte deve exigir novo QR. Para guardar o dispositivo, ativa **Confiar neste dispositivo** antes de permitir. No Android, **Ligar ao PC autorizado** usa o último PC guardado. A opção **Desbloqueio local** em **Privacidade e dados** usa a credencial do dispositivo. **Esquecer PC** elimina o acesso local. Para retirar a autorização no Windows, usa **Revogar**.
+4. Em **Dispositivos e dados**, percorre os dispositivos no seletor Android. A idade da última ligação aparece em minutos. Altera individualmente imagem, áudio, gamepad, rato e teclas, origem e qualidade. O cliente apresenta a máscara efetiva no próximo contacto. A retoma automática está desativada por defeito. A opção de Não Incomodar indica indisponibilidade nesta versão.
+5. O atalho global inicial é `Ctrl+Alt+F9`. Usa o botão do atalho para percorrer F1 a F11. Em caso de conflito, a configuração anterior é preservada. O atalho termina a sessão e impede que os pedidos antigos a retomem. O novo acesso continua sujeito à política de confiança.
+6. **Exportar** escreve `preferences.json` no diretório de preferências. Confirma antes de substituir o ficheiro. Para importar, coloca aí uma cópia válida e seleciona **Importar**. Autorizações, histórico e material secreto ficam excluídos. **Repor** restaura as preferências e os layouts predefinidos. Os botões de histórico e eventos apagam apenas a categoria escolhida, após confirmação. As cópias de migração são independentes.
+
 ## Verificar M2.2 por Wi-Fi
 
 1. Usa os artefactos internos do [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53022578516) e do [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53022857883). O build manual normal produz `windows-visual-demo` e os dois `android-wifi-*`. Para atualizar só os APKs seleciona `android_only`. Não precisas de instalar Rust, Android Studio ou Gradle.
