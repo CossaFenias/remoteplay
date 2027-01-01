@@ -139,8 +139,11 @@ internal fun VideoSurface(session: DemoSession) {
                             failures++
                             withContext(Dispatchers.Main) {
                                 val s = session.ui
-                                if (s.streaming) session.update(s.copy(firstFrame = false,
-                                    page = if (failures >= 3) Page.ERROR else s.page))
+                                if (s.streaming) session.update(
+                                    if (failures >= 3) s.copy(page = Page.ERROR, paired = false,
+                                        permissions = 0, firstFrame = false, videoError = true)
+                                    else s.copy(firstFrame = false)
+                                )
                             }
                             if (failures >= 3) break
                             delay(250)

@@ -59,6 +59,7 @@ internal data class Ui(
     val autoSearch: Boolean = true,
     val search: Int = 0,
     val machines: List<String> = emptyList(),
+    val videoError: Boolean = false,
     val firstFrame: Boolean = false,
     val paired: Boolean = false,
     val authorisedPreview: android.graphics.Bitmap? = null,
@@ -88,12 +89,12 @@ internal class DemoSession(initial: Ui) {
                 Action.BACK, Action.SETTINGS -> when (s.page) {
                     Page.VIDEO -> s.copy(page = Page.CONFIRM)
                     Page.CONFIRM -> s.copy(page = Page.VIDEO)
-                    else -> s.copy(page = Page.HOME, paired = false, permissions = 0, authorisedPreview = null)
+                    else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null)
                 }
                 Action.RESUME -> if (s.page == Page.CONFIRM) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
                 Action.FORGET, Action.MODE -> s.copy(operation = action)
                 Action.BACKGROUND -> s.copy(background = !s.background)
-                Action.CAMERA -> s.copy(page = Page.CAMERA)
+                Action.CAMERA -> s.copy(page = Page.CAMERA, videoError = false)
                 Action.SCAN -> s.copy(page = Page.SCAN)
                 Action.REPEAT -> s.copy(search = s.search + 1)
                 Action.HOSTS -> s.copy(page = Page.HOSTS, search = s.search + 1)
@@ -102,7 +103,7 @@ internal class DemoSession(initial: Ui) {
                 Action.PREFS -> s.copy(page = Page.DATA)
                 Action.THEME -> s.copy(light = !s.light)
                 Action.TABLET -> s.copy(autoSearch = !s.autoSearch)
-                else -> s.copy(page = Page.HOME, paired = false, permissions = 0, authorisedPreview = null)
+                else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null)
             }
             return
         }

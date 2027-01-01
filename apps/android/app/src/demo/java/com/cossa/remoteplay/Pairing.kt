@@ -92,8 +92,9 @@ internal fun Board.pairing() {
         Page.PIN -> Rail("usb", "USB / ADB", "pinhead", "pininfo")
         Page.HOSTS -> if (s.network) Rail("monitor", "Wi-Fi", "found", "qrd") else Rail("save", t("hosts").uppercase(), "saved", "savedd")
         Page.QUALITY -> Rail("quality", t("profile"), "choose", "choosed")
-        Page.CONNECT -> if (s.network) Rail("monitor", "Wi-Fi", if (s.paired) "paired" else "connecting", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
-        Page.ERROR -> if (s.network) Rail("warn", "Wi-Fi", "err", "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
+        Page.CONNECT -> if (s.network) Rail("monitor", "Wi-Fi", if (s.paired) "paired" else "connectingLive", "local") else Rail("monitor", t("hs"), "connecting", "connectingd")
+        Page.ERROR -> if (s.network && s.videoError) Rail("warn", "Wi-Fi", "videoUnavailable", "local")
+            else if (s.network) Rail("warn", "Wi-Fi", "err", "failedWifi") else Rail("warn", t("errtag"), "err", "errd")
         Page.BUSY -> Rail("warn", t("busytag"), if (s.network) "busy" else "busyhead", "busyd")
         Page.EXPIRED -> Rail("clock", t("latetag"), "late", "lated")
         else -> Rail("wifi", t("retrytag"), "retry", if (s.network) "local" else "retryd")
@@ -140,7 +141,7 @@ internal fun Board.pairing() {
                         Page.BUSY -> "busy"
                         Page.EXPIRED -> "late"
                         Page.RETRY -> "retry"
-                        else -> "failedWifi"
+                        else -> if (s.videoError) "videoRecovery" else "failedWifi"
                     }
                     text(309, 125, t(title), 20, 3, ink, 480)
                     if (s.paired && p == Page.CONNECT) {

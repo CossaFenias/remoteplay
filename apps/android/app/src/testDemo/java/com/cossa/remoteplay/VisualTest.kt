@@ -299,7 +299,7 @@ class VisualTest {
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 assertTrue(board.targets.none { it.action == PIN || it.action == START })
-                if (page == Page.CONFIRM) assertTrue(board.descriptions.none { "ATLAS" in it })
+                if (page == Page.CONFIRM || page == Page.CONNECT) assertTrue(board.descriptions.none { "ATLAS" in it })
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                 board.paint(Canvas(image))
                 if (page == Page.VIDEO) {
