@@ -404,6 +404,66 @@ fn overload_sources() {
     assert_eq!(pressure(fast, fast, Some(150)), 2);
 }
 
+/// Standalone synthetic run. No server, capture target, audio or input attachment.
+pub(super) fn benchmark() -> u8 {
+    let mut bytes = vec![0; CAP];
+    println!("codec,backend,ticks,outputs,elapsed_ms,worker_p50_us,worker_p95_us,bytes");
+    let mut success = false;
+    for (hevc, codec) in [(false, "avc"), (true, "hevc")] {
+        for (backend, name) in [(1, "gpu"), (2, "cpu")] {
+            let format = Format {
+                mode: 1,
+                mbps: 8,
+                hevc,
+            };
+            let Some(mut pipeline) = Pipeline::open(0, backend, 0, 0, format) else {
+                println!("{codec},{name},0,0,0,,,0");
+                continue;
+            };
+            let mut times = Vec::with_capacity(300);
+            let mut outputs = 0;
+            let mut ticks = 0;
+            let mut size = 0;
+            let mut start = Instant::now();
+            let mut due = start;
+            for frame in 0..330 {
+                std::thread::sleep(due.saturating_duration_since(Instant::now()));
+                let before = Instant::now();
+                if frame == 30 {
+                    start = before;
+                }
+                due = (due + Duration::from_nanos(16_666_667)).max(before);
+                let Ok((n, _, _)) = pipeline.next(frame, &mut bytes) else {
+                    break;
+                };
+                if frame >= 30 {
+                    ticks += 1;
+                    let elapsed = before.elapsed().as_micros();
+                    if n > 0 {
+                        times.push(elapsed);
+                        outputs += 1;
+                        size += n;
+                    }
+                }
+            }
+            std::thread::sleep(due.saturating_duration_since(Instant::now()));
+            let ms = start.elapsed().as_millis();
+            times.sort_unstable();
+            let percentile = |p: usize| {
+                let rank = (times.len() * p).div_ceil(100);
+                times.get(rank.wrapping_sub(1)).map_or(0, |n| *n)
+            };
+            success |= outputs > 0;
+            println!(
+                "{codec},{name},{ticks},{outputs},{ms},{},{},{size}",
+                percentile(50),
+                percentile(95)
+            );
+        }
+    }
+    u8::from(!success)
+}
+
 #[test]
 fn animated_avc() {
     for _ in 0..2 {

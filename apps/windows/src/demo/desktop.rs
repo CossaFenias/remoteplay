@@ -13,6 +13,9 @@ pub(super) fn console(args: &[String]) -> Option<u8> {
         _ => {}
     }
     shell::console();
+    if args == ["benchmark-video"] {
+        return Some(video::benchmark());
+    }
     if matches!(args[0].as_str(), "--help" | "help" | "-h") {
         println!("{}", engine::HELP);
         return Some(0);

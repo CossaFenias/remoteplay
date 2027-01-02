@@ -5,6 +5,7 @@ use std::sync::mpsc::SyncSender;
 
 pub(super) const HELP:&str="remoteplay.exe [--wifi PRIVATE_IPV4] [--portable] [--tray]
 remoteplay.exe --demo | --version | --help
+remoteplay.exe benchmark-video
 remoteplay.exe status | diagnostics | show | server start | server stop | exit
 remoteplay.exe pause | resume | disconnect | audio mute | audio unmute | audio both | audio android | input lock | input unlock
 remoteplay.exe sources | source pattern | source primary | source ID | offer ID | cursor auto|on|off
