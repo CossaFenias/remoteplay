@@ -148,15 +148,18 @@ pub(super) fn offer(
         {
             return Err("access".into());
         }
-        s.write_all(&packet)?;
         let epoch = g.born;
         let (lane, slot) = if r[35] == 2 {
             (Lane::Audio, &mut g.audio)
         } else {
+            if g.sources.active==sources::LOST || g.sources.epoch.to_be_bytes()!=r[45..49] {
+                return Err("retired source".into());
+            }
             g.desktop_ready = false;
             g.pad = pad::Slot::default();
             (Lane::Video, &mut g.video)
         };
+        s.write_all(&packet)?;
         *slot = Some(Offer {
             quality: u32::from_be_bytes(r[36..40].try_into()?),
             id,
@@ -218,6 +221,7 @@ impl Client {
         request[35] = profile;
         if profile == 1 {
             request[36..40].copy_from_slice(&self.quality.to_be_bytes());
+            request[45..49].copy_from_slice(&self.catalog[..4]);
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;

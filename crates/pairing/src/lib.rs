@@ -1,6 +1,7 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
 pub mod pad;
+pub mod sources;
 pub mod usb;
 pub mod video;
 use access::Registry;
@@ -33,6 +34,8 @@ pub struct Client {
     owner: [u8; 32],
     claimed: bool,
     viewing: bool,
+    selection: u32,
+    catalog: [u8;sources::SIZE],
     quality: u32,
     listening: bool,
     trusted: bool,
@@ -66,6 +69,8 @@ impl Client {
             owner: random(),
             claimed: false,
             viewing: false,
+            selection: 0,
+            catalog: [0; sources::SIZE],
             quality: 0,
             listening: false,
             trusted: false,
@@ -120,6 +125,10 @@ impl Client {
             request[35] = u8::from(self.listening);
             if op == 1 {
                 request[36..40].copy_from_slice(&self.quality.to_be_bytes());
+                request[40]=1;
+                request[41..45].copy_from_slice(&self.selection.to_be_bytes());
+                request[45..49].copy_from_slice(&self.catalog[..4]);
+                self.selection=0;
             }
             if op == 5 {
                 request[36..42].copy_from_slice(pin);
@@ -136,6 +145,12 @@ impl Client {
             self.usb = usb;
             self.claimed = true;
             self.invite.fill(0);
+        }
+        if op==1 && status[0]==2 && status[2]&128!=0 {
+            let mut extra=[0;sources::SIZE+16];
+            stream.read_exact(&mut extra)?;
+            channel.read_message(&extra,&mut self.catalog)?;
+            status[2]&=127;
         }
         self.mask = status[1];
         self.trusted = status[2] == 1;
@@ -199,6 +214,7 @@ struct Gate {
     lease: Option<Lease>,
     generation: u64,
     pad: pad::Slot,
+    sources: sources::Catalog,
     desktop_ready: bool,
     video: Option<video::Offer>,
     audio: Option<video::Offer>,
@@ -217,6 +233,7 @@ impl Gate {
             lease: None,
             generation: 0,
             pad: pad::Slot::default(),
+            sources: sources::Catalog::default(),
             desktop_ready: false,
             video: None,
             audio: None,
@@ -230,6 +247,7 @@ impl Gate {
         self.invite = random();
         self.born = now;
         self.generation += 1;
+        self.sources = sources::Catalog::default();
         self.limits = Restrictions::default();
         self.rtt_ms = None;
         self.lease = None;
@@ -303,6 +321,7 @@ impl Gate {
             last: now,
         });
         self.generation += 1;
+        self.sources = sources::Catalog::default();
         self.invite = random();
         1
     }
@@ -539,6 +558,7 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     if request[0] == 4 {
         return video::offer(s, &mut channel, gate, ip, &request, usb);
     }
+    let mut extra=None;
     let response = {
         let mut g = gate.lock().unwrap();
         if usb && g.bridge != Some(s.local_addr()?.port()) {
@@ -547,8 +567,11 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
         let status = g.dispatch(Instant::now(), ip, &request, usb);
         if status == 2 {
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
+            if request[0]==1 && request[40]==1 {
+                extra=Some(g.source_reply(&request));
+            }
             let mask = g.input_mask() | (u8::from(g.limits.paused) << 6);
-            [2, mask, u8::from(g.current().is_some())]
+            [2, mask, u8::from(g.current().is_some()) | (u8::from(extra.is_some())<<7)]
         } else {
             [status, 0, 0]
         }
@@ -556,6 +579,11 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     let mut reply = [0; 19];
     channel.write_message(&response, &mut reply)?;
     s.write_all(&reply)?;
+    if let Some(data)=extra {
+        let mut encrypted=[0;sources::SIZE+16];
+        channel.write_message(&data,&mut encrypted)?;
+        s.write_all(&encrypted)?;
+    }
     Ok(())
 }
 
@@ -635,6 +663,29 @@ mod tests {
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
         assert_eq!(receiver.format(), 0xb21);
         let id = host.view().0;
+        let entry=sources::Source {id:17,kind:3,width:900,height:600,allowed:false};
+        host.publish(id,vec![entry]);
+        assert!(host.choose(id,17,true));
+        c.sources(17);
+        assert_eq!(c.poll(false).unwrap(),2);
+        assert_eq!(host.sources().active,0);
+        assert_eq!(c.sources(0)[15],0);
+        assert!(host.choose(id,17,false));
+        assert!(!sender.active(&host));
+        assert!(audio.active(&host));
+        assert!(c.video().is_err());
+        c.poll(false).unwrap();
+        assert_eq!(c.sources(0)[7],17);
+        let _window=c.video().unwrap();
+        let window=host.take_video().unwrap();
+        host.publish(id,vec![]);
+        assert_eq!(host.sources().active,sources::LOST);
+        assert!(!window.active(&host));
+        assert!(!host.choose(id,17,false));
+        assert!(host.choose(id,0,false));
+        c.poll(false).unwrap();
+        let _pattern=c.video().unwrap();
+        let sender=host.take_video().unwrap();
         let bridge = host.bridge().unwrap();
         c.usb_port = bridge.port();
         assert!(c.cable_present());

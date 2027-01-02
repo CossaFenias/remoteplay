@@ -285,6 +285,8 @@ impl Client {
             trusted: true,
             claimed: false,
             viewing: false,
+            selection: 0,
+            catalog: [0; sources::SIZE],
             quality: 0,
             listening: false,
             mask: 0,
