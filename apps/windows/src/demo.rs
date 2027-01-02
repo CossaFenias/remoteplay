@@ -346,7 +346,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
                         "engine" => c.2 = (c.2 + 1) % 3,
                         "video-reset" => {
                             *c = (c.0, 0, 0, 0, 0);
-                            *controls.overrides.lock().unwrap() = (None,None);
+                            *controls.overrides.lock().unwrap() = (None, None);
                         }
                         "v1" => {
                             let mut overrides = controls.overrides.lock().unwrap();
@@ -407,7 +407,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             ui.set_video_status(*feedback.status.lock().unwrap());
             if changed {
                 *feedback.config.lock().unwrap() = (id, 0, 0, 0, 0);
-                *feedback.overrides.lock().unwrap() = (None,None);
+                *feedback.overrides.lock().unwrap() = (None, None);
                 ui.set_panel("".into());
                 ui.set_zoom(false);
                 ui.set_advanced(false);

@@ -155,11 +155,7 @@ pub(super) fn execute(
         return ok();
     }
     match cmd {
-        "disconnect" | "source pattern" | "source primary"
-            if !active =>
-        {
-            deny()
-        }
+        "disconnect" | "source pattern" | "source primary" if !active => deny(),
         "disconnect" => {
             host.decide(id, false);
             ok()
@@ -176,12 +172,12 @@ pub(super) fn execute(
                 return deny();
             }
             if cmd == "source primary" {
-                    let primary = video::primary();
-                    if primary == 0 {
-                        return failed();
-                    }
-                    cfg.4 = primary;
-                    cfg.1 = 1;
+                let primary = video::primary();
+                if primary == 0 {
+                    return failed();
+                }
+                cfg.4 = primary;
+                cfg.1 = 1;
             } else {
                 cfg.1 = 0;
             }
