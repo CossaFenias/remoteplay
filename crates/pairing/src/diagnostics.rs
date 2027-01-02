@@ -8,7 +8,8 @@ pub(super) struct Ping(VecDeque<(Instant, u16)>);
 impl Ping {
     pub fn record(&mut self, now: Instant, elapsed: Duration) -> u16 {
         let ms = elapsed.as_millis().min(65534) as u16;
-        self.0.retain(|(t, _)| now.duration_since(*t) < Duration::from_secs(10));
+        self.0
+            .retain(|(t, _)| now.duration_since(*t) < Duration::from_secs(10));
         if self.0.len() == 64 {
             self.0.pop_front();
         }
@@ -78,6 +79,9 @@ fn capture_clock() {
     let t = Instant::now();
     let mut capture = Capture::new(t);
     assert_eq!(capture.sample(t, 30), None);
-    assert_eq!(capture.sample(t + Duration::from_millis(1500), 15), Some(30));
+    assert_eq!(
+        capture.sample(t + Duration::from_millis(1500), 15),
+        Some(30)
+    );
     assert_eq!(capture.sample(t + Duration::from_secs(3), 0), Some(0));
 }
