@@ -94,9 +94,10 @@ internal fun LayoutEffects(session: DemoSession) {
     when (tool) {
         Tool.SAVE -> LaunchedEffect(e) {
             val result = withContext(Dispatchers.IO) { runCatching { store.save(e.draft,e.original) } }
-            if (session.ui.editor!=e) return@LaunchedEffect
+            if (session.ui.editor!=e || session.ui.page!=Page.EDIT) return@LaunchedEffect
             if (result.getOrNull()==true) {
                 val next = e.draft.applyTo(session.ui)
+                next.saveControls(context.getSharedPreferences("visual",Context.MODE_PRIVATE))
                 session.update(next.copy(page=Page.VIDEO,editor=null,saved=true,desktop=false))
             } else {
                 notifyUser(if (result.isFailure) "layoutFail" else "layoutConflict")

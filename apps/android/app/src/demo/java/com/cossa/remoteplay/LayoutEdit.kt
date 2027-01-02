@@ -58,6 +58,7 @@ internal fun DemoSession.editLayout(block: LayoutEdit.() -> LayoutEdit) {
 
 internal fun Ui.layoutAction(action: Action, value: Int): Ui {
     val e = editor ?: return this
+    if (e.dialog==Tool.SAVE) return this
     return when (action) {
         Action.BACK -> if (page == Page.TRANSFER) copy(page=Page.EDIT)
             else copy(page=Page.SETTINGS,editor=null)

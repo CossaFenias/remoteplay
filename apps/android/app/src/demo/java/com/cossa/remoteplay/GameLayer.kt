@@ -114,16 +114,18 @@ internal fun GameLayer(board: Board, session: DemoSession, scale: Float) {
         // Read the revision in the draw phase only. Video never recomposes per move.
         @Suppress("UNUSED_VARIABLE") val revision = link.revision
         for (f in pad.fingers.values) {
+            val layout = board.s.layout
+            val alpha = layout.opacity*layout.part(f.start.code).opacity/10000f
             if (f.code < 0) {
                 val center = Offset(dx+scale*f.ox,dy+scale*f.oy)
                 val radius = f.start.area.w*scale/2f
                 val delta = Offset(f.x-f.ox,f.y-f.oy)
                 val length = hypot(delta.x,delta.y).coerceAtLeast(f.start.area.w/2f)
-                drawCircle(Color(0xb0101c30),radius,center)
-                drawCircle(Color(0xff899ab2),radius,center,style=Stroke(scale))
-                drawCircle(Color(0xff8bb8ff),radius*.4f,center+delta*(radius*.6f/length))
+                drawCircle(Color(0xb0101c30),radius,center,alpha=alpha)
+                drawCircle(Color(0xff899ab2),radius,center,alpha=alpha,style=Stroke(scale))
+                drawCircle(Color(0xff8bb8ff),radius*.4f,center+delta*(radius*.6f/length),alpha=alpha)
             } else if (f.code != 0) {
-                drawCircle(Color(0x8099d6ff),14*scale,Offset(dx+scale*f.x,dy+scale*f.y))
+                drawCircle(Color(0x8099d6ff),14*scale,Offset(dx+scale*f.x,dy+scale*f.y),alpha=alpha)
             }
         }
     }

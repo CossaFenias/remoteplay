@@ -103,7 +103,7 @@ internal class EditGesture(private val session: DemoSession) {
         originY=zone.area.y+zone.area.h/2f
         radius=hypot(x-originX,y-originY).coerceAtLeast(1f)
         initial=editor.draft.part(zone.code).size
-        session.editLayout { copy(selected=zone.code,baseline=draft) }
+        session.editLayout { copy(selected=zone.code,baseline=draft,global=false) }
     }
     fun pinch(distance: Float) {
         if (before==null) return

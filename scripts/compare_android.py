@@ -78,12 +78,31 @@ def compare():
         if shot.size != dimensions or ImageStat.Stat(shot).var[0] < 10:
             raise ValueError(item.name)
         report.append(f'<h3>{item.stem}</h3><img src="{item.name}" alt="{item.stem}">')
+    baseline = len(rows)
+    # Measure the actual session pages in addition to the offline prototype.
+    for state, key in (("EDITOR", "2-27"), ("CHANGED", "2-28"), ("FILES", "2-29")):
+        for language in range(3):
+            for theme in ("false", "true"):
+                stem = f"wifi-{language}-{theme}-{state}"
+                with Image.open(OUT / f"{stem}.png") as shot:
+                    candidate = shot.convert("RGB")
+                if candidate.size != (840, 400):
+                    raise ValueError(stem)
+                report.append(f'<h3>{stem} · {key}</h3><img src="{stem}.png" alt="{stem}">')
+                for name, rect in TOKENS["geometry"][key].items():
+                    actual = measure(candidate, rect)
+                    delta = [a-b for a, b in zip(actual, rect)] if actual else ["missing"] * 4
+                    ok = actual and max(map(abs, delta)) <= LIMIT
+                    rows.append([stem, name, *delta, "", "pass" if ok else "fail"])
+                    if not ok:
+                        print(f"::error::{stem} {name}: expected {rect}, got {actual}")
+    print(f"{len(rows)-baseline} editor rectangles, 18 live layout views")
     with (OUT / "geometry.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["frame", "anchor", "dx", "dy", "dw", "dh", "rgb_mae", "result"])
         writer.writerows(rows)
     (OUT / "index.html").write_text("\n".join(report), encoding="utf-8")
-    print(f"{len(rows)} rectangles, 29 frames, 24 additional views")
+    print(f"{baseline} rectangles, 29 frames, 24 additional views")
     if any(row[-1] == "fail" for row in rows):
         raise SystemExit("Android geometry check failed")
 
