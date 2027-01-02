@@ -35,7 +35,14 @@ impl Host {
 impl Sender {
     /// Publish capture through encoder return, including local queue work.
     pub fn worker_time(&self, host: &Host, ms: u16) {
-        if let Some(slot) = host.gate.lock().unwrap().video.as_mut().filter(|v| v.id == self.id) {
+        if let Some(slot) = host
+            .gate
+            .lock()
+            .unwrap()
+            .video
+            .as_mut()
+            .filter(|v| v.id == self.id)
+        {
             slot.worker_ms = ms.saturating_add(1);
         }
     }

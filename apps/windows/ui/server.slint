@@ -29,6 +29,9 @@ export component Server inherits Window {
     in-out property <int> silent;
     in-out property <int> load;
     in-out property <string> applied;
+    in-out property <bool> marker;
+    in-out property <string> throughput;
+    in-out property <string> resources;
     in-out property <int> override-rate;
     in-out property <int> health: 1;
     in-out property <int> alias;
@@ -396,16 +399,18 @@ export component Server inherits Window {
                 if root.panel == "diagnostics": Rectangle {
                     Card { x: 14px; y: 53px; width: root.span; height: 94px;
                         Label { x: 12px; y: 14px; text: root.transport + "  /  RTT " + root.latency; }
-                        Note { x: 12px; y: 41px; text: root.address + "  ·  TCP 47984  /  UDP 47998"; }
-                        Note { x: 12px; y: 65px; text: Words.devices + " · " + root.total; }
+                        Note { x: 12px; y: 41px; text: root.throughput; }
+                        Note { x: 12px; y: 65px; text: root.resources; }
                     }
                     Card { x: 14px; y: 162px; width: root.span; height: 132px;
                         Label { x: 12px; y: 14px; text: root.host-status; color: root.status-color; }
-                        Note { x: 12px; y: 41px; text: root.video-source; }
+                        Note { x: 12px; y: 41px; text: "ADB " + root.adb-state + " · " + Words.audio + " " + (root.sound-error ? Words.problem : root.muted ? Words.off : Words.on) + " · " + (root.pad-error ? Words.pad-error : root.video-source); }
                         Note { x: 12px; y: 68px; text: root.applied; }
                         Note { x: 12px; y: 95px; text: root.video-status < 0 ? Words.incompatible : root.video-status == 0 ? "—" : root.video-status > 4 ? "GPU" : Words.software; }
                     }
-                    Action { x: 14px; y: 323px; width: root.span; height: 38px; enabled: root.live; caption: Words.advanced; activate => { root.act("advanced"); } }
+                    Action { x: 14px; y: 302px; width: root.column-width; height: 32px; caption: Words.save-out + " TXT"; activate => { root.act("report-txt"); } }
+                    Action { x: 26px + root.column-width; y: 302px; width: root.column-width; height: 32px; caption: Words.save-out + " JSON"; activate => { root.act("report-json"); } }
+                    Action { x: 14px; y: 339px; width: root.span; height: 32px; enabled: root.live; caption: Words.advanced; activate => { root.act("advanced"); } }
                 }
             }
             if root.panel == "close" || root.panel == "quit" || root.panel == "end": Rectangle {
@@ -467,6 +472,11 @@ export component Server inherits Window {
                 Action { x: 6px; y: 6px; width: 150px; height: 43px; caption: Words.cancel; activate => { root.pending = ""; } }
                 Action { x: 163px; y: 6px; width: 161px; height: 43px; danger: true; caption: Words.confirm-action; activate => { root.act(root.pending); root.pending = ""; } }
             }
+        }
+        if root.marker: Rectangle {
+            x: 10px; y: 10px; width: parent.width - 20px; height: parent.height - 20px;
+            border-width: 8px; border-color: Ink.ok; border-radius: 10px;
+            Rectangle { x: (parent.width - 80px)/2; y: (parent.height - 80px)/2; width: 80px; height: 80px; background: Ink.ok; border-radius: 40px; }
         }
         TouchArea {
             x: parent.width - 13px; y: parent.height - 13px; width: 13px; height: 13px; mouse-cursor: se-resize;

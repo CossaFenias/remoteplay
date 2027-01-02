@@ -77,8 +77,8 @@ pub(super) fn action(
             }
             _ => panel("close"),
         },
-        "report-json" | "report-txt" | "remember-tray" | "remember-exit" | "close-mode" | "wake" | "pin" | "notify1"
-        | "notify2" | "notify4" | "on-connect" => {
+        "report-json" | "report-txt" | "remember-tray" | "remember-exit" | "close-mode"
+        | "wake" | "pin" | "notify1" | "notify2" | "notify4" | "on-connect" => {
             if tx
                 .try_send(local::Command(action.into(), 0, id, false))
                 .is_err()
@@ -196,8 +196,8 @@ impl Desktop {
         let (online, locked, limits, rtt) = host.status();
         ui.set_marker(host.marker());
         let show = |v: Option<u32>| v.map_or_else(|| "—".into(), |n| n.to_string());
-        let [cpu,ram,gpu,enc] = video.counters.lock().unwrap().map(show);
-        let [kbps,ms,send,_] = video.rates.lock().unwrap().map(show);
+        let [cpu, ram, gpu, enc] = video.counters.lock().unwrap().map(show);
+        let [kbps, ms, send, _] = video.rates.lock().unwrap().map(show);
         ui.set_resources(format!("CPU {cpu}% · RAM {ram}% · GPU {gpu}% · ENC {enc}%").into());
         ui.set_throughput(format!("{kbps} kb/s · {ms} ms · TX {send} µs").into());
         ui.set_online(online);

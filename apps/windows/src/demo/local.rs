@@ -72,16 +72,31 @@ pub(super) fn run(
                     }
                     "report-json" | "report-txt" => {
                         use std::sync::atomic::Ordering::Relaxed;
-                        let [cpu,ram,gpu,enc] = *media.counters.lock().unwrap();
-                        let [kbps,worker,send,hevc] = *media.rates.lock().unwrap();
+                        let [cpu, ram, gpu, enc] = *media.counters.lock().unwrap();
+                        let [kbps, worker, send, hevc] = *media.rates.lock().unwrap();
                         let status = *media.status.lock().unwrap();
                         let json = action == "report-json";
-                        let values = [cpu,ram,gpu,enc,kbps,worker,send,(status > 0).then_some(status as u32),hevc,
-                            Some(media.devices.status.load(Relaxed) as u32),Some(media.audio.load(Relaxed).into()),
-                            Some(media.pad_error.load(Relaxed).into())];
+                        let values = [
+                            cpu,
+                            ram,
+                            gpu,
+                            enc,
+                            kbps,
+                            worker,
+                            send,
+                            (status > 0).then_some(status as u32),
+                            hevc,
+                            Some(media.devices.status.load(Relaxed) as u32),
+                            Some(media.audio.load(Relaxed).into()),
+                            Some(media.pad_error.load(Relaxed).into()),
+                        ];
                         history.expire(utc() as i64)?;
-                        let report = history.diagnostic(values,json)?;
-                        let path = dir.join(if json { "diagnostics.json" } else { "diagnostics.txt" });
+                        let report = history.diagnostic(values, json)?;
+                        let path = dir.join(if json {
+                            "diagnostics.json"
+                        } else {
+                            "diagnostics.txt"
+                        });
                         std::fs::write(path, report)?;
                     }
                     "export" => {

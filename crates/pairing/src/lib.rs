@@ -611,18 +611,20 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
             if request[0] == 1 && request[40] == 1 {
                 extra = Some(g.source_reply(&request));
-                    if matches!(request[49], 1 | 2) && g.effective() & 1 != 0 {
-                        if request[49] == 2 {
-                            g.marker = Some(Instant::now());
-                        }
-                        probe = Some(g.video.as_ref().map_or(0, |v| v.worker_ms));
+                if matches!(request[49], 1 | 2) && g.effective() & 1 != 0 {
+                    if request[49] == 2 {
+                        g.marker = Some(Instant::now());
                     }
+                    probe = Some(g.video.as_ref().map_or(0, |v| v.worker_ms));
+                }
             }
             let mask = g.input_mask() | (u8::from(g.limits.paused) << 6);
             [
                 2,
                 mask,
-                u8::from(g.current().is_some()) | (u8::from(extra.is_some()) << 7) | (u8::from(probe.is_some()) << 6),
+                u8::from(g.current().is_some())
+                    | (u8::from(extra.is_some()) << 7)
+                    | (u8::from(probe.is_some()) << 6),
             ]
         } else {
             [status, 0, 0]

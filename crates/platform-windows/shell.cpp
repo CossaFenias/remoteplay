@@ -5,12 +5,61 @@
 #include <commdlg.h>
 #include <iphlpapi.h>
 #include <sddl.h>
+#include <pdh.h>
+#include <pdhmsg.h>
 #include <shellapi.h>
 #include <algorithm>
 #include <string>
 #include <vector>
 #include <array>
 #include <cstdint>
+
+// The sampling thread owns the query until thread exit. No device names leave it.
+struct Performance {
+    PDH_HQUERY query{};
+    PDH_HCOUNTER gpu{};
+    ULONGLONG idle{},total{};
+    Performance() {
+        if (PdhOpenQueryW(nullptr,0,&query)==ERROR_SUCCESS)
+            PdhAddEnglishCounterW(query,L"\\GPU Engine(*)\\Utilization Percentage",0,&gpu);
+    }
+    ~Performance() { if (query) PdhCloseQuery(query); }
+};
+static ULONGLONG ticks(FILETIME t) {
+    return (ULONGLONG(t.dwHighDateTime)<<32) | t.dwLowDateTime;
+}
+extern "C" void rp_counters(unsigned* out) noexcept {
+    static thread_local Performance p;
+    MEMORYSTATUSEX memory{};
+    memory.dwLength=sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory)) out[1]=memory.dwMemoryLoad;
+    FILETIME idle{},kernel{},user{};
+    if (GetSystemTimes(&idle,&kernel,&user)) {
+        auto total=ticks(kernel)+ticks(user), current=ticks(idle);
+        if (p.total && total>p.total && current-p.idle<=total-p.total)
+            out[0]=100-unsigned(100*(current-p.idle)/(total-p.total));
+        p.total=total;
+        p.idle=current;
+    }
+    if (!p.gpu || PdhCollectQueryData(p.query)!=ERROR_SUCCESS) return;
+    DWORD size=0,n=0;
+    if (PdhGetFormattedCounterArrayW(p.gpu,PDH_FMT_LONG,&size,&n,nullptr)!=PDH_MORE_DATA ||
+        !size || size>4*1024*1024) return;
+    // PDH stores the strings after the array. HeapAlloc guarantees native alignment.
+    auto rows=static_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(HeapAlloc(GetProcessHeap(),0,size));
+    if (!rows) return;
+    if (PdhGetFormattedCounterArrayW(p.gpu,PDH_FMT_LONG,&size,&n,rows)==ERROR_SUCCESS) {
+        for (DWORD i=0;i<n;++i) {
+            auto value=rows[i].FmtValue;
+            if (value.CStatus>1 || value.longValue<0 || value.longValue>100) continue;
+            unsigned v=unsigned(value.longValue);
+            if (out[2]>100 || out[2]<v) out[2]=v;
+            if (rows[i].szName && wcsstr(rows[i].szName,L"engtype_VideoEncode") &&
+                (out[3]>100 || out[3]<v)) out[3]=v;
+        }
+    }
+    HeapFree(GetProcessHeap(),0,rows);
+}
 
 extern "C" int rp_choose_adb(wchar_t* path) noexcept {
     OPENFILENAMEW dialog{};

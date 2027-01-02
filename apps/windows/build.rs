@@ -45,6 +45,7 @@ fn main() {
             "comdlg32",
             "advapi32",
             "shell32",
+            "pdh",
             "iphlpapi",
             "ws2_32",
         ] {
