@@ -177,6 +177,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
                 ui.set_page(page.into());
                 capture(&format!("wifi-{locale}-{light}-{page}"));
             }
+            ui.set_video_status(1);
+            ui.set_applied("720p30 · H.264 · 4 Mb/s · CPU".into());
             ui.set_advanced(true);
             capture(&format!("wifi-{locale}-{light}-video"));
             ui.set_advanced(false);
@@ -192,6 +194,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
                 capture(&format!("wifi-{locale}-{light}-{page}"));
             }
             ui.set_panel("".into());
+            ui.set_video_status(0);
+            ui.set_applied("".into());
             ui.set_paused(true);
             capture(&format!("wifi-{locale}-{light}-paused"));
             ui.set_paused(false);

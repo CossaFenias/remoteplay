@@ -102,6 +102,7 @@ fn pressure(local: Duration, network: Duration, rtt: Option<u32>) -> u8 {
 
 pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
     let mut power = super::shell::Power::default();
+    let mut loss_history: Option<(u64, Instant, u8)> = None;
     while !state.stop.load(Ordering::Acquire) {
         let Some(mut sender) = host.take_video() else {
             std::thread::sleep(Duration::from_millis(25));
@@ -128,6 +129,19 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             let (profile, rate) = *state.overrides.lock().unwrap();
             let request = Request::parse(word, allowed, profile, rate);
             if previous != Some((config, request)) {
+                let loss_steps = if previous.is_none() && word & (1 << 20) != 0 {
+                    let depth = match loss_history {
+                        Some((id, time, steps)) if id == generation && time > Instant::now() => {
+                            (steps + 1).min(5)
+                        }
+                        _ => 1,
+                    };
+                    let until = Instant::now() + Duration::from_secs(5);
+                    loss_history = Some((generation, until, depth));
+                    depth
+                } else {
+                    0
+                };
                 sender.desktop_ready(&host, false);
                 pipeline = None;
                 rejected = [0; 2];
@@ -135,8 +149,10 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 candidate = 0;
                 previous = Some((config, request));
                 ladder = Ladder::new(request);
-                if let (Some(l), true) = (&mut ladder, word & (1 << 20) != 0) {
-                    l.tick(2);
+                if let Some(l) = &mut ladder {
+                    for _ in 0..loss_steps {
+                        l.tick(2);
+                    }
                 }
             }
             let Some(policy) = &mut ladder else {
@@ -338,6 +354,7 @@ fn animated_avc() {
 #[test]
 fn software_profile_switch() {
     for mode in [1, 0, 5, 1] {
+        let start = Instant::now();
         let mut p = Pipeline::open(
             0,
             2,
@@ -352,5 +369,6 @@ fn software_profile_switch() {
         .unwrap();
         let mut bytes = vec![0; CAP];
         assert!((0..90).any(|i| p.next(i, &mut bytes).unwrap().1));
+        assert!(start.elapsed() <= Duration::from_secs(2));
     }
 }

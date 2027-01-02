@@ -410,10 +410,10 @@ export component Server inherits Window {
             Action { x: 14px; y: 146px; width: 162px; height: 39px; caption: Words.bitrate + (root.override-rate == 0 ? " · Auto" : " · " + root.override-rate + " Mb/s"); activate => { root.act("v1"); } }
             Action { x: 184px; y: 146px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 2),2) == 0 ? "H.264 Baseline" : "H.264 Main"; activate => { root.act("v2"); } }
             Action { x: 14px; y: 192px; width: 162px; height: 39px; caption: Words.latency-mode + " · " + (Math.mod(Math.floor(root.options / 4),2) == 0 ? Words.on : Words.off); activate => { root.act("v4"); } }
-            Action { x: 184px; y: 192px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 8),2) == 0 ? "GOP · 60" : "GOP · 30"; activate => { root.act("v8"); } }
+            Action { x: 184px; y: 192px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 8),2) == 0 ? "GOP · 1 s" : "GOP · 500 ms"; activate => { root.act("v8"); } }
             Action { x: 14px; y: 238px; width: 162px; height: 39px; caption: Words.speed-mode + (Math.mod(Math.floor(root.options / 16),2) == 0 ? " · 30" : " · 70"); activate => { root.act("v16"); } }
             Action { x: 184px; y: 238px; width: 162px; height: 39px; caption: root.options < 32 ? "CBR" : "VBR"; activate => { root.act("v32"); } }
-            Note { x: 15px; y: 296px; text: root.video-status < 0 ? Words.incompatible : root.video-status > 0 && root.video-status <= 4 ? Words.cpu-warning : root.applied == "" ? "Media Foundation" : root.applied; }
+            Note { x: 15px; y: 296px; text: root.video-status < 0 ? Words.incompatible : root.applied == "" ? "Media Foundation" : root.applied; }
             Action { x: 14px; y: 324px; width: root.span; height: 34px; caption: Words.reset-local; activate => { root.act("video-reset"); } }
         }
         if root.network && root.manage: Rectangle {
