@@ -194,6 +194,7 @@ struct Gate {
     lease: Option<Lease>,
     generation: u64,
     pad: pad::Slot,
+    desktop_ready: bool,
     video: Option<video::Offer>,
     audio: Option<video::Offer>,
 }
@@ -211,6 +212,7 @@ impl Gate {
             lease: None,
             generation: 0,
             pad: pad::Slot::default(),
+            desktop_ready: false,
             video: None,
             audio: None,
             registry: Registry::empty(),
@@ -226,6 +228,7 @@ impl Gate {
         self.limits = Restrictions::default();
         self.rtt_ms = None;
         self.lease = None;
+        self.desktop_ready = false;
         self.pad = pad::Slot::default();
         self.audio = None;
         self.video = None;
@@ -264,7 +267,7 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
-            if self.mobile & 5 != 5 || r[34] != 1 || l.peer != ip {
+            if self.mobile & self.pad.required != self.pad.required || r[34] != 1 || l.peer != ip {
                 self.pad = pad::Slot::default();
             }
             if self.mobile & 2 == 0 || r[35] != 1 || l.peer != ip {
@@ -523,7 +526,7 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     s.read_exact(&mut packet)?;
     let mut request = [0; 65];
     channel.read_message(&packet, &mut request)?;
-    if request[0] == 7 {
+    if matches!(request[0], 7 | 8) {
         return pad::offer(s, channel, gate, ip, &request, usb);
     }
     if request[0] == 4 {
@@ -537,7 +540,7 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
         let status = g.dispatch(Instant::now(), ip, &request, usb);
         if status == 2 {
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
-            let mask = g.effective() | (u8::from(g.limits.paused) << 6);
+            let mask = g.input_mask() | (u8::from(g.limits.paused) << 6);
             [2, mask, u8::from(g.current().is_some())]
         } else {
             [status, 0, 0]
@@ -700,6 +703,29 @@ mod tests {
         assert!(host.approve(id, true));
         assert_eq!(phone.poll(false).unwrap(), 2);
         let ticket = phone.ticket().unwrap();
+        let _screen = phone.video().unwrap();
+        let source = host.take_video().unwrap();
+        source.desktop_ready(&host, true);
+        assert!(phone.input(true).is_err());
+        assert!(host.edit(0, 3));
+        source.desktop_ready(&host, false);
+        assert!(phone.input(true).is_err());
+        source.desktop_ready(&host, true);
+        let mut pc = phone.input(true).unwrap();
+        let mut rx = host.take_gamepad().unwrap();
+        assert!(rx.next_state(&host).is_err());
+        let mut down = [0; 12];
+        down[1] = 1;
+        down[2] = 7;
+        pc.send(down).unwrap();
+        assert_eq!(rx.next_desktop(&host).unwrap().modifiers, 7);
+        let _pad = phone.gamepad().unwrap();
+        assert!(rx.next_desktop(&host).is_err());
+        let mut pc = phone.input(true).unwrap();
+        let mut rx = host.take_gamepad().unwrap();
+        pc.send(down).unwrap();
+        assert!(host.edit(0, 3));
+        assert!(rx.next_desktop(&host).is_err());
         let link = host.bridge().unwrap();
         phone.usb_port = link.port();
         assert_eq!(phone.switch(true).unwrap(), 2);

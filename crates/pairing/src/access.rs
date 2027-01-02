@@ -163,7 +163,7 @@ impl Gate {
             return false;
         }
         self.registry.entries = list;
-        if self.effective() & 5 != 5 {
+        if self.effective() & self.pad.required != self.pad.required {
             self.pad = pad::Slot::default();
         }
         if self.effective() & 2 == 0 {

@@ -29,6 +29,17 @@ impl Host {
     }
 }
 impl Sender {
+    /// Desktop control is available only while this stream shows the primary monitor.
+    pub fn desktop_ready(&self, host: &Host, ready: bool) {
+        let mut g = host.gate.lock().unwrap();
+        if g.video.as_ref().is_some_and(|v| v.id == self.id) {
+            g.desktop_ready = ready;
+            if !ready && g.pad.required == 9 {
+                g.pad = pad::Slot::default();
+            }
+        }
+    }
+
     /// Both attachments use the same monotonic generation origin.
     pub fn timestamp(&self) -> u64 {
         self.epoch.elapsed().as_micros() as u64
@@ -123,6 +134,8 @@ pub(super) fn offer(
         let (lane, slot) = if r[35] == 2 {
             (Lane::Audio, &mut g.audio)
         } else {
+            g.desktop_ready = false;
+            g.pad = pad::Slot::default();
             (Lane::Video, &mut g.video)
         };
         *slot = Some(Offer {

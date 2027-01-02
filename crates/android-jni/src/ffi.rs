@@ -124,12 +124,12 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
     status(|| {
         static AUDIO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
         static PAD: Mutex<Option<(i32, remoteplay_pairing::pad::Writer)>> = Mutex::new(None);
-        if w == -13 {
+        if w == -13 || w == -16 {
             let client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
             let writer = client
                 .as_ref()
                 .ok_or(Error::Closed)?
-                .gamepad()
+                .input(w == -16)
                 .map_err(|_| Error::Unavailable)?;
             *PAD.lock().map_err(|_| Error::Unavailable)? = Some((h, writer));
             return Ok(1);

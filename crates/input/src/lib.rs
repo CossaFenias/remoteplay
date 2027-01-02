@@ -1,5 +1,7 @@
 //! Full-state Xbox reports shared by both touch skins.
 
+pub mod desktop;
+
 /// XUSB layout. The reserved button bit is always clear.
 #[repr(C)]
 #[derive(Default, Copy, Clone, Debug, PartialEq, Eq)]
@@ -49,8 +51,13 @@ pub struct Sequence(u64);
 impl Sequence {
     /// Ignore repeats, backwards motion and invalid reports.
     pub fn accept(&mut self, bytes: [u8; 20]) -> Option<State> {
+        self.parse(bytes, State::decode)
+    }
+
+    /// Validate the payload for this attachment before advancing the sequence.
+    pub fn parse<T>(&mut self, bytes: [u8; 20], decode: fn([u8; 12]) -> Option<T>) -> Option<T> {
         let next = u64::from_le_bytes(bytes[..8].try_into().ok()?);
-        let state = State::decode(bytes[8..].try_into().ok()?)?;
+        let state = decode(bytes[8..].try_into().ok()?)?;
         if next <= self.0 {
             return None;
         }
