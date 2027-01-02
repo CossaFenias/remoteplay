@@ -117,6 +117,7 @@ internal fun WifiEffects(session: DemoSession) {
                 val mask = if (result == 2) (packet shr 8) and 63 else 0
                 if (!locked && mask and 1!=0 && withContext(Dispatchers.IO) { WifiNative.step(-19,0,catalog) }==1L) {
                     val current=session.ui
+                    session.meter.update(catalog,SystemClock.elapsedRealtime())
                     val updated=current.sources.snapshot(catalog,wanted)
                     val changed=current.sources.epoch!=updated.epoch
                     session.update(current.copy(sources=updated,firstFrame=current.firstFrame && !changed,

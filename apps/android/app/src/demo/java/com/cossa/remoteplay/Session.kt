@@ -43,6 +43,8 @@ internal data class Ui(
     val reduced: Boolean = false,
     val manual: Boolean = false,
     val second: Boolean = false,
+    val hudStyle: HudStyle = HudStyle(),
+    val readings: Readings = Readings(),
     val hud: Boolean = true,
     val bluetooth: Boolean = false,
     val quiet: Boolean = false,
@@ -89,7 +91,7 @@ internal data class Ui(
         else -> 0
     }
 
-    val interactive get() = network && canRender && firstFrame && focused && !view.locked &&
+    val interactive get() = tuning!=7 && network && canRender && firstFrame && focused && !view.locked &&
         page == Page.VIDEO && !cablePrompt && !switchRequested
     val controlling get() = interactive && desktop && permissions and 8 != 0
     val playing get() = interactive && !desktop && permissions and 4 != 0
@@ -105,6 +107,7 @@ internal data class Ui(
 
 /** Local navigation only. No camera, network, real pairing data or native session. */
 internal class DemoSession(initial: Ui) {
+    val meter = HudMeter()
     val clock = SessionClock()
     var ui by mutableStateOf(initial)
         private set
@@ -132,6 +135,7 @@ internal class DemoSession(initial: Ui) {
                 Action.EDIT -> if (s.page == Page.SETTINGS) s.startEditor() else s
                 Action.MONITOR -> s.chooseSource(value)
                 Action.PROFILE, Action.RATE -> s.changeVideo(action,value)
+                Action.HUD -> s.adjustHud(value)
                 Action.TUNE -> s.copy(tuning = value)
                 Action.ADJUST -> s.adjust(value)
                 Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS, tuning = -1, view=s.view.clear()) else s
@@ -140,7 +144,8 @@ internal class DemoSession(initial: Ui) {
                     s.copy(page = Page.VIDEO, view=s.view.clear(), firstFrame = false, interrupted = true, soundError = false) else s
                 Action.VOLUME -> s.copy(volume = (s.volume + 10) % 110)
                 Action.CONFIRM -> s.copy(page = Page.CONFIRM)
-                Action.BACK -> if (s.view.hidden || s.view.keyboard || s.view.text) s.copy(page=Page.SETTINGS,tuning=-1,view=s.view.clear())
+                Action.BACK -> if (s.page==Page.VIDEO && s.tuning==7) s.adjustHud(9)
+                else if (s.view.hidden || s.view.keyboard || s.view.text) s.copy(page=Page.SETTINGS,tuning=-1,view=s.view.clear())
                 else if (s.tuning >= 0 && s.page == Page.SETTINGS) s.copy(tuning = -1) else when (s.page) {
                     Page.VIDEO -> s.copy(page = Page.CONFIRM)
                     Page.CONFIRM, Page.SETTINGS -> s.copy(page = Page.VIDEO)

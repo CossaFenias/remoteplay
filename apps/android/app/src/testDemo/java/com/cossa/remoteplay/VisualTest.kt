@@ -424,6 +424,10 @@ class VisualTest {
                     val live = state.copy(paired=true,permissions=7,firstFrame=true)
                     val desktop = live.copy(permissions=15,desktop=true)
                     for ((tag,model) in listOf("DESKTOP" to desktop,
+                        "HUD" to live.copy(permissions=3,readings=Readings(60,59,12)),
+                        "HUDTABLET" to live.copy(permissions=3,readings=Readings(60,59,12)),
+                        "WARNING" to live.copy(permissions=3,hud=false,readings=Readings(60,34,135)),
+                        "HUDOPTIONS" to live.copy(page=Page.SETTINGS,tuning=6),
                         "KEYS" to desktop.desktopAction(Desk.KEYBOARD),
                         "SOURCES" to live.copy(page=Page.SETTINGS,tuning=5,permissions=23,
                             sources=Sources(1,2,listOf(Origin(1,2,1920,1080),Origin(2,3,900,1200)))),
@@ -431,7 +435,12 @@ class VisualTest {
                         "QUALITY" to live.copy(page=Page.SETTINGS,tuning=4,permissions=39,
                             video=Quality(preferred=3,rate=12,supported=63,applied=0x640)),
                         "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {
-                        val screen=scene(model,false,false,fonts)
+                        val screen=scene(model,tag=="HUDTABLET",false,fonts)
+                        if (tag=="WARNING") assertTrue(screen.t("hudWarning") in screen.descriptions)
+                        if (tag.startsWith("HUD") && tag!="HUDOPTIONS") {
+                            assertTrue("12 ms" in screen.descriptions)
+                            assertTrue(screen.t("hudWarning") !in screen.descriptions)
+                        }
                         assertTrue(screen.zones.isEmpty())
                         if (tag=="KEYS") {
                             val codes=screen.deskKeys.map { it.code }
@@ -447,6 +456,7 @@ class VisualTest {
                         shot.recycle()
                     }
                     val hidden=scene(desktop.desktopAction(Desk.HIDE),false,false,fonts)
+                    assertTrue(hidden.t("capture") in hidden.descriptions)
                     assertTrue(hidden.deskKeys.isEmpty() && hidden.targets.isEmpty())
                     val edit = live.startEditor()
                     val changed = edit.copy(editor=LayoutEdit(Layout(name="Layout",left=true,opacity=45,

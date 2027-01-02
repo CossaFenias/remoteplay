@@ -78,7 +78,7 @@ class DemoActivity : ComponentActivity() {
             video = Quality(preferences.getInt("preferred",1).coerceIn(0,4),preferences.getInt("videoRate",0).coerceIn(0,30)),
             fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
-            guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)).restoreControls(preferences))
+            guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)).restoreControls(preferences).restoreHud(preferences))
         if (session.ui.network) audioScope.launch { monitorAudio() }
         val fonts = Fonts(assets)
         setContent {
@@ -95,9 +95,10 @@ class DemoActivity : ComponentActivity() {
             }
             if (state.network) {
                 WifiEffects(session)
+                HudEffects(session)
                 LayoutEffects(session)
-                LaunchedEffect(state.page,state.view.idle,state.view.hidden,state.view.text,state.cablePrompt) {
-                    if (state.page!=Page.VIDEO || state.view.idle==0 || state.view.hidden ||
+                LaunchedEffect(state.page,state.tuning,state.view.idle,state.view.hidden,state.view.text,state.cablePrompt) {
+                    if (state.page!=Page.VIDEO || state.tuning==7 || state.view.idle==0 || state.view.hidden ||
                         state.view.text || state.cablePrompt) return@LaunchedEffect
                     lastTouch=android.os.SystemClock.uptimeMillis()
                     while (isActive) {
@@ -152,6 +153,7 @@ class DemoActivity : ComponentActivity() {
         }
         if (s.network) {
             s.saveControls(preferences)
+            s.saveHud(preferences)
             preferences.edit().putInt("preferred",s.video.preferred).putInt("videoRate",s.video.rate)
                 .putBoolean("absolute",s.view.absolute).putInt("fit",s.view.fit)
                 .putBoolean("modeShortcut",s.view.shortcut).putBoolean("restoreDouble",s.view.double)
@@ -270,6 +272,18 @@ private fun Hotspot(target: Target, factor: Float, session: DemoSession) {
                         updateSlider(change.position.x)
                     } else session.editLayout { copy(baseline=null) }
                 }
+            }
+        }
+        action == Action.HUD && target.value==10 -> Modifier.pointerInput(a,scale) {
+            var position = Offset.Zero
+            detectDragGestures(onDragStart = {
+                val start=session.ui.hudStyle.bounds(a.w,a.h)
+                position=Offset(start.x.toFloat(),start.y.toFloat())
+            }) { event,delta ->
+                event.consume()
+                position+=delta/scale
+                val u=session.ui
+                if (u.tuning==7) session.update(u.copy(hudStyle=u.hudStyle.move(position.x,position.y,a.w,a.h)))
             }
         }
         action == Action.MOVE -> Modifier.pointerInput(target.value, scale) {

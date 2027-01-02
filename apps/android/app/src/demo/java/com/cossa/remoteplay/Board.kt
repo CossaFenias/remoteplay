@@ -47,7 +47,6 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     fun layer(draw: (Canvas) -> Unit) { layers.add(draw) }
     fun paint(canvas: Canvas) {
         if (!s.network || !s.streaming || !s.firstFrame) canvas.drawColor(bg)
-        if (s.network && s.page==Page.VIDEO && s.view.hidden && !s.cablePrompt && s.firstFrame) return
         layers.forEach { it(canvas) }
     }
 

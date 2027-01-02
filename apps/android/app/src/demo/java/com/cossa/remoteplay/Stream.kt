@@ -48,6 +48,10 @@ internal fun Board.stream() {
         button(421, 245, 181, t("disconnect"), HOME, Tokens.danger, size = 12)
         return
     }
+    if (s.network && s.firstFrame && (s.view.hidden || s.tuning==7)) {
+        compactHud()
+        return
+    }
     val glass = 0xe6101825.toInt()
     fun control(x: Int, name: String, label: String, action: Action) {
         box(x, 16, 40, 40, glass)
@@ -63,6 +67,7 @@ internal fun Board.stream() {
         if (s.view.shortcut) hit(Area(65,16,123,40),t("mode"),DESK,Desk.MODE.ordinal)
         if (s.playing) pad(s.pad, false)
         if (s.desktop) desktopBar()
+        if (s.firstFrame) compactHud()
         if (s.view.hidden && !s.cablePrompt) {
             targets.clear()
             descriptions.clear()
@@ -120,7 +125,7 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
         val xs = if (large) listOf(48,138,775,865) else listOf(30,101,670,741)
         val width = if (large) 86 else 69
         for (i in xs.indices) {
-            val y = if (i < 2 && s.hud && !s.network) 110 else 78
+            val y = if (i < 2 && (s.hud || s.network)) 110 else 78
             if (s.network) parts.begin(Area(xs[i], y, width, if (large) 43 else 34), listOf(256,LT,RT,512)[i])
             box(xs[i], y, width, if (large) 43 else 34, tint, edge)
             text(xs[i] + width/2, y + if (large) 15 else 10, labels[i], 12, 2, white, center = true)

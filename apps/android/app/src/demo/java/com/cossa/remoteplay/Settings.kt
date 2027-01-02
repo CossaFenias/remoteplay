@@ -41,6 +41,7 @@ internal fun Board.badge(x: Int, y: Int) {
 }
 
 private fun Board.options() {
+    if (s.network && s.tuning == 6) return hudOptions()
     if (s.network && s.tuning == 5) return sourceOptions()
     if (s.network && s.tuning == 4) return videoOptions()
     if (s.network && s.tuning == 3) return desktopOptions()
@@ -57,7 +58,7 @@ private fun Board.options() {
         if (action == null) return
         if (arrow) symbol("more", x + 365, y + 22, link, .7f)
         else text(x + 354, y + 16, t("change"), 10, 1, link, 58, true)
-        hit(a, "$label · $value", action, if (action==TUNE) (if (i==2) 5 else 4) else 0)
+        hit(a, "$label · $value", action, if (action==TUNE) (if (i==3) 6 else if (i==2) 5 else 4) else 0)
     }
     if (s.network) {
         row(0, t("quality"), s.video.active + when (s.video.reason) {
@@ -67,14 +68,15 @@ private fun Board.options() {
         }, TUNE)
         row(1, t("deskTitle"), t(if (s.view.absolute) "deskTap" else "deskRel"), DESK, true)
         row(2, t("sourceMenu"), if (s.sources.pending!=0) t("sourcePending") else originLabel(s.sources.current), TUNE)
-        row(3, t("editor"), s.layout.name.ifBlank { t("adjust") }, EDIT, true)
+        row(3, t("visibility"), t(if (s.hud) "visible" else "hidden"), TUNE, true)
         row(4, t("route"), t(if (s.soundError || s.permissions and 2 == 0) "noSound" else "systemRoute"), null)
         row(5, "Volume", "${s.volume}%", VOLUME)
         val skew = s.skewUs
         row(6, "A/V", if (skew == null) "—" else "${skew / 1000} ms", null)
         row(7, t("background"), if (s.background) t("on") + " · " + t("notice") else t("off"), BACKGROUND, true)
-        button(313, 326, 303, t("pad"), TUNE, size = 12)
-        button(24, 326, 278, t("fallback") + " · " + t(if (s.fallback) "on" else "off"), AUTO_ROUTE, size = 12)
+        button(24, 326, 191, t("edit"), EDIT, primary, size = 12)
+        button(428, 326, 187, t("pad"), TUNE, size = 12)
+        button(225, 326, 187, t("fallback") + " · " + t(if (s.fallback) "on" else "off"), AUTO_ROUTE, size = 12)
         button(627, 326, 189, t("return"), RESUME, size = 12)
         button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
         return

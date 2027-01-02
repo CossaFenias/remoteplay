@@ -81,21 +81,24 @@ def compare():
     baseline = len(rows)
     # Measure the actual session pages in addition to the offline prototype.
     for state, key in (("EDITOR", "2-27"), ("CHANGED", "2-28"), ("FILES", "2-29"),
+                       ("HUD", "2-24"), ("HUDTABLET", "2-34"), ("HUDOPTIONS", "2-26"),
                        ("SOURCES", "2-26"), ("QUALITY", "2-18"), ("SETTINGS", "2-26"), ("INPUT", "2-26"), ("DESKTOP", "2-24"), ("KEYS", "2-24")):
         for language in range(3):
             for theme in ("false", "true"):
                 stem = f"wifi-{language}-{theme}-{state}"
                 with Image.open(OUT / f"{stem}.png") as shot:
                     candidate = shot.convert("RGB")
-                if candidate.size != (840, 400):
+                if candidate.size != ((1000, 560) if key == "2-34" else (840, 400)):
                     raise ValueError(stem)
                 report.append(f'<h3>{stem} · {key}</h3><img src="{stem}.png" alt="{stem}">')
                 for name, rect in TOKENS["geometry"][key].items():
                     # Desktop uses the gear and settings grid. Gamepad-only anchors
                     # and the layout editor action do not exist in these extensions.
-                    if key == "2-24" and name != "gear":
+                    if state in ("HUD", "HUDTABLET") and name == "hud":
+                        rect = COMPACT
+                    elif key in ("2-24", "2-34") and name != "gear":
                         continue
-                    if key == "2-26" and name == "editor":
+                    if key == "2-26" and name == "editor" and state not in ("HUDOPTIONS", "SETTINGS"):
                         continue
                     actual = measure(candidate, rect)
                     delta = [a-b for a, b in zip(actual, rect)] if actual else ["missing"] * 4
@@ -103,7 +106,7 @@ def compare():
                     rows.append([stem, name, *delta, "", "pass" if ok else "fail"])
                     if not ok:
                         print(f"::error::{stem} {name}: expected {rect}, got {actual}")
-    print(f"{len(rows)-baseline} live rectangles, 18 layout and 18 Desktop and 12 video and 6 source views")
+    print(f"{len(rows)-baseline} live rectangles, 18 layout and 18 Desktop and 12 video and 6 source and 18 HUD views")
     with (OUT / "geometry.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["frame", "anchor", "dx", "dy", "dw", "dh", "rgb_mae", "result"])

@@ -146,6 +146,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
             }
             try {
                 if (packet>0) {
+                    session.meter.received(SystemClock.elapsedRealtime())
                     val raw=WifiNative.step(-18,0,bytes).toInt()
                     val tag=if (raw==0) 0x81 else raw
                     val mode=tag and 7
