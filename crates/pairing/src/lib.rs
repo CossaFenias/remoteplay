@@ -1,5 +1,6 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
+pub mod pad;
 pub mod usb;
 pub mod video;
 use access::Registry;
@@ -192,6 +193,7 @@ struct Gate {
     born: Instant,
     lease: Option<Lease>,
     generation: u64,
+    pad: pad::Slot,
     video: Option<video::Offer>,
     audio: Option<video::Offer>,
 }
@@ -208,6 +210,7 @@ impl Gate {
             born: now,
             lease: None,
             generation: 0,
+            pad: pad::Slot::default(),
             video: None,
             audio: None,
             registry: Registry::empty(),
@@ -223,6 +226,7 @@ impl Gate {
         self.limits = Restrictions::default();
         self.rtt_ms = None;
         self.lease = None;
+        self.pad = pad::Slot::default();
         self.audio = None;
         self.video = None;
     }
@@ -260,6 +264,9 @@ impl Gate {
                 return 5;
             }
             self.mobile = r[33] & 63;
+            if self.mobile & 5 != 5 || r[34] != 1 || l.peer != ip {
+                self.pad = pad::Slot::default();
+            }
             if self.mobile & 2 == 0 || r[35] != 1 || l.peer != ip {
                 self.audio = None;
             }
@@ -452,6 +459,9 @@ impl Host {
         if limits.paused || limits.muted {
             g.audio = None;
         }
+        if limits.paused || limits.input_locked {
+            g.pad = pad::Slot::default();
+        }
         g.limits = limits;
         true
     }
@@ -513,6 +523,9 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     s.read_exact(&mut packet)?;
     let mut request = [0; 65];
     channel.read_message(&packet, &mut request)?;
+    if request[0] == 7 {
+        return pad::offer(s, channel, gate, ip, &request, usb);
+    }
     if request[0] == 4 {
         return video::offer(s, &mut channel, gate, ip, &request, usb);
     }
@@ -587,6 +600,15 @@ mod tests {
         assert!(host.take_video().is_none());
         let mut receiver = c.video().unwrap();
         let mut sender = host.take_video().unwrap();
+        assert!(b.gamepad().is_err());
+        let mut writer = c.gamepad().unwrap();
+        let mut reader = host.take_gamepad().unwrap();
+        let mut press = [0; 12];
+        press[9] = 1;
+        writer.send(press).unwrap();
+        writer.send([0; 12]).unwrap();
+        assert_eq!(reader.next_state(&host).unwrap().axes[2], 256);
+        assert_eq!(reader.next_state(&host).unwrap(), pad::State::default());
         assert!(sender.active(&host));
         assert!(b.audio().is_err());
         let mut sound = c.audio().unwrap();

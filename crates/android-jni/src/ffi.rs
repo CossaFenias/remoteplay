@@ -123,6 +123,46 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
     static VIDEO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
     status(|| {
         static AUDIO: Mutex<Option<remoteplay_pairing::video::Receiver>> = Mutex::new(None);
+        static PAD: Mutex<Option<(i32, remoteplay_pairing::pad::Writer)>> = Mutex::new(None);
+        if w == -13 {
+            let client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+            let writer = client
+                .as_ref()
+                .ok_or(Error::Closed)?
+                .gamepad()
+                .map_err(|_| Error::Unavailable)?;
+            *PAD.lock().map_err(|_| Error::Unavailable)? = Some((h, writer));
+            return Ok(1);
+        }
+        if w == -14 || w == -15 {
+            let mut slot = PAD.lock().map_err(|_| Error::Unavailable)?;
+            let (_, writer) = slot
+                .as_mut()
+                .filter(|(id, _)| *id == h)
+                .ok_or(Error::Closed)?;
+            let mut bytes = [0; 12];
+            if w == -15 {
+                let _ = writer.send(bytes);
+                *slot = None;
+                return Ok(1);
+            }
+            // SAFETY: copy one fixed report before returning to the VM.
+            unsafe {
+                let api = &**env;
+                if data.is_null() || api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != 12 {
+                    return Err(Error::InvalidSize);
+                }
+                api.GetByteArrayRegion.ok_or(Error::Unavailable)?(
+                    env,
+                    data,
+                    0,
+                    12,
+                    bytes.as_mut_ptr().cast(),
+                );
+            }
+            writer.send(bytes).map_err(|_| Error::Unavailable)?;
+            return Ok(1);
+        }
         if w == -5 || w == -8 {
             let slot = if w == -5 { &VIDEO } else { &AUDIO };
             let mut video = slot.lock().map_err(|_| Error::Unavailable)?;

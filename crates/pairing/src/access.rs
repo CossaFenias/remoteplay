@@ -163,6 +163,9 @@ impl Gate {
             return false;
         }
         self.registry.entries = list;
+        if self.effective() & 5 != 5 {
+            self.pad = pad::Slot::default();
+        }
         if self.effective() & 2 == 0 {
             self.audio = None;
         }
@@ -238,6 +241,7 @@ impl Host {
         let mut g = self.gate.lock().unwrap();
         g.locked = locked;
         if locked {
+            g.pad = pad::Slot::default();
             g.video = None;
             g.audio = None;
         }

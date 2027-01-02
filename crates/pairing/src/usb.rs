@@ -83,6 +83,7 @@ impl Gate {
                         .is_some_and(|i| !self.registry.entries[i].auto);
                 // Invalidate previous producers and suppress all resources until
                 // a heartbeat on the new path reapplies the current mobile policy.
+                self.pad = pad::Slot::default();
                 self.mobile = 0;
                 self.video = None;
                 self.audio = None;
@@ -121,6 +122,7 @@ impl Drop for Bridge {
         {
             g.bridge = None;
             if g.cable.active {
+                g.pad = pad::Slot::default();
                 g.mobile = 0;
                 g.video = None;
                 g.audio = None;
@@ -329,6 +331,16 @@ mod tests {
             3
         );
         let mut picture = c.video().unwrap();
+        let mut writer = c.gamepad().unwrap();
+        let mut reader = host.take_gamepad().unwrap();
+        let mut held = [0; 12];
+        held[2] = 255;
+        writer.send(held).unwrap();
+        assert_eq!(reader.next_state(&host).unwrap().triggers[0], 255);
+        assert!(reader.next_state(&host).is_err());
+        let mut writer = c.gamepad().unwrap();
+        let mut reader = host.take_gamepad().unwrap();
+        writer.send(held).unwrap();
         let mut sound = c.audio().unwrap();
         let mut v = host.take_video().unwrap();
         let mut a = host.take_audio().unwrap();
@@ -338,6 +350,7 @@ mod tests {
         assert_eq!(picture.read().unwrap().unwrap().1, &[5; 4000]);
         assert_eq!(c.poll(false).unwrap(), 2);
         host.listen(false).unwrap();
+        assert!(reader.next_state(&host).is_err());
         assert!(!v.active(&host));
         assert!(!a.active(&host));
         assert_eq!(c.poll(false).unwrap(), 5);
