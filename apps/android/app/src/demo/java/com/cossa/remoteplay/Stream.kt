@@ -54,7 +54,14 @@ internal fun Board.stream() {
     box(65, 21, 123, 30, glass, line, 5)
     if (s.network) {
         text(75, 29, "•  " + s.transport + " · 720p60", 11, 1, good)
+        if (s.view.shortcut) hit(Area(65,16,123,40),t("mode"),DESK,Desk.MODE.ordinal)
         if (s.playing) pad(s.pad, false)
+        if (s.desktop) desktopBar()
+        if (s.view.hidden && !s.cablePrompt) {
+            targets.clear()
+            descriptions.clear()
+            deskKeys.clear()
+        }
         if (s.saved) {
             box(w/2-77,67,154,31,Tokens.confirmation)
             text(w/2,75,t("stored"),12,1,good,142,true)

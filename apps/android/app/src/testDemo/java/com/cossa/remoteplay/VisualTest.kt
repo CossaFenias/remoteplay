@@ -420,6 +420,27 @@ class VisualTest {
                 board.paint(Canvas(image))
                 if (page == Page.VIDEO) {
                     val live = state.copy(paired=true,permissions=7,firstFrame=true)
+                    val desktop = live.copy(permissions=15,desktop=true)
+                    for ((tag,model) in listOf("DESKTOP" to desktop,
+                        "KEYS" to desktop.desktopAction(Desk.KEYBOARD),
+                        "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {
+                        val screen=scene(model,false,false,fonts)
+                        assertTrue(screen.zones.isEmpty())
+                        if (tag=="KEYS") {
+                            val codes=screen.deskKeys.map { it.code }
+                            assertTrue(codes.containsAll((112..123).toList()+listOf(16,17,18)))
+                        }
+                        val shot = Bitmap.createBitmap(screen.w,screen.h,Bitmap.Config.ARGB_8888)
+                        val canvas=Canvas(shot)
+                        canvas.landscape(0,0,screen.w,screen.h)
+                        screen.paint(canvas)
+                        File(out,"wifi-$language-$light-$tag.png").outputStream().use {
+                            check(shot.compress(Bitmap.CompressFormat.PNG,100,it))
+                        }
+                        shot.recycle()
+                    }
+                    val hidden=scene(desktop.desktopAction(Desk.HIDE),false,false,fonts)
+                    assertTrue(hidden.deskKeys.isEmpty() && hidden.targets.isEmpty())
                     val edit = live.startEditor()
                     val changed = edit.copy(editor=LayoutEdit(Layout(name="Layout",left=true,opacity=45,
                         parts=mapOf(LEFT to Placement(2300,7500,118)))))

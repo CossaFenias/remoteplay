@@ -44,6 +44,18 @@ import kotlin.math.roundToInt
 class DemoActivity : ComponentActivity() {
     internal lateinit var session: DemoSession
     private val audioScope = MainScope()
+    private var lastTouch = 0L
+    private var touching = false
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        lastTouch=android.os.SystemClock.uptimeMillis()
+        touching=event.actionMasked!=android.view.MotionEvent.ACTION_UP &&
+            event.actionMasked!=android.view.MotionEvent.ACTION_CANCEL
+        if (::session.isInitialized && session.ui.view.dim) {
+            session.update(session.ui.copy(view=session.ui.view.copy(dim=false)))
+        }
+        return super.dispatchTouchEvent(event)
+    }
     private val preferences by lazy { getSharedPreferences("visual", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +69,11 @@ class DemoActivity : ComponentActivity() {
             desktop = preferences.getBoolean("desktop", false), lastHost = preferences.getBoolean("last", false),
             history = preferences.getBoolean("history", false), profile = preferences.getInt("profile", 1).coerceIn(0, 2)))
         if (packageName.endsWith(".wifi")) session.update(session.ui.copy(
+            view=ViewOptions(absolute=preferences.getBoolean("absolute",false),
+                shortcut=preferences.getBoolean("modeShortcut",true),
+                double=preferences.getBoolean("restoreDouble",false),
+                idle=preferences.getInt("idle",0).coerceIn(0,2),
+                fit=preferences.getInt("fit",0).coerceIn(0,2)),
             network = true, page = Page.HOME, fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
             guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)).restoreControls(preferences))
@@ -77,6 +94,19 @@ class DemoActivity : ComponentActivity() {
             if (state.network) {
                 WifiEffects(session)
                 LayoutEffects(session)
+                LaunchedEffect(state.page,state.view.idle,state.view.hidden,state.view.text,state.cablePrompt) {
+                    if (state.page!=Page.VIDEO || state.view.idle==0 || state.view.hidden ||
+                        state.view.text || state.cablePrompt) return@LaunchedEffect
+                    lastTouch=android.os.SystemClock.uptimeMillis()
+                    while (isActive) {
+                        delay(500)
+                        if (!touching && android.os.SystemClock.uptimeMillis()-lastTouch>=10000) {
+                            val u=session.ui
+                            if (u.view.idle==1) session.update(u.copy(view=u.view.copy(dim=true)))
+                            else session.act(Action.DESK,Desk.HIDE.ordinal)
+                        }
+                    }
+                }
             }
             LaunchedEffect(state.page) {
                 if (state.network) return@LaunchedEffect
@@ -120,7 +150,12 @@ class DemoActivity : ComponentActivity() {
             if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)
             else session.update(s.copy(authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
         }
-        if (s.network) s.saveControls(preferences)
+        if (s.network) {
+            s.saveControls(preferences)
+            preferences.edit().putBoolean("absolute",s.view.absolute).putInt("fit",s.view.fit)
+                .putBoolean("modeShortcut",s.view.shortcut).putBoolean("restoreDouble",s.view.double)
+                .putInt("idle",s.view.idle).apply()
+        }
         preferences.edit().putBoolean("audio", s.background).putBoolean("fallback", s.fallback).apply()
         preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
@@ -164,14 +199,14 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
             if (state.network && state.canRender) key(state.usb) {
                 val frame = if (liveEdit) Modifier.offset((-153*factor).dp,(7.5f*factor).dp)
                     .requiredSize((486*factor).dp,(237*factor).dp) else Modifier.fillMaxSize()
-                Box(frame) { VideoSurface(session) }
+                Box(frame) { VideoSurface(session,if (liveEdit) 0 else state.view.fit) }
             }
             key(state.page, portrait, tablet, state.previewTablet) {
                 val fade = remember { Animatable(0.9f) }
                 LaunchedEffect(Unit) { fade.animateTo(1f, tween(95)) }
                 val scrollable = if (video || liveEdit) Modifier else
                     Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
-                Box(scrollable.graphicsLayer { alpha = fade.value }) {
+                Box(scrollable.graphicsLayer { alpha = if (video && state.view.dim) .28f else fade.value }) {
                     Box(Modifier.requiredSize((board.w * factor).dp, (board.h * factor).dp)) {
                         val gesture = if (video && state.gesture) Modifier.pointerInput(session) {
                             detectTapGestures(onDoubleTap = { session.act(Action.SETTINGS) })
@@ -195,7 +230,13 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                     }
                 }
             }
-            if (state.playing) GameLayer(board, session, scale)
+            if (video && state.network) {
+                key(displayRotation(),state.view.hidden) {
+                    if (state.playing) GameLayer(board,session,scale)
+                    else if (state.controlling) DesktopLayer(board,session,scale,factor)
+                }
+                if (state.view.hidden && !state.cablePrompt) RestoreTouch(session,board)
+            }
         }
     }
 }

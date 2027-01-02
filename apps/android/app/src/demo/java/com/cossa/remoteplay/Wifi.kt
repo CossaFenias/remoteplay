@@ -134,6 +134,7 @@ internal fun WifiEffects(session: DemoSession) {
                 val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 if (result == 2) resumePage = null
                 session.update(session.ui.copy(page = page, paired = result == 2 && seconds > 0, seconds = seconds,
+                    view = if (page==Page.VIDEO || page==Page.RETRY) session.ui.view else session.ui.view.clear(),
                     cablePrompt = session.ui.cablePrompt && page == Page.VIDEO && !locked && !paused,
                     hostPaused = paused, firstFrame = session.ui.firstFrame && !paused && !locked && mask and 1 != 0,
                     skewUs = if (!paused && !locked && mask and 3 == 3) session.clock.skewUs else null,
@@ -142,7 +143,7 @@ internal fun WifiEffects(session: DemoSession) {
                 if (page == Page.VIDEO && !session.ui.usb && !locked && !paused && now >= nextProbe) {
                     nextProbe = now + 2000
                     val present = step(-11) == 1
-                    if (session.ui.page == Page.VIDEO && !session.ui.hidden && (!present || !offered)) {
+                    if (session.ui.page == Page.VIDEO && !session.ui.view.locked && !session.ui.hidden && (!present || !offered)) {
                         session.update(session.ui.copy(cablePrompt = present))
                         offered = present
                     }

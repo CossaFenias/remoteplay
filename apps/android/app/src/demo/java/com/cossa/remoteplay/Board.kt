@@ -35,6 +35,7 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     val plain = if (dark) Tokens.settings else bg
     val primary = Tokens.primary
     val zones = mutableListOf<Zone>()
+    val deskKeys = mutableListOf<DeskKey>()
     val targets = mutableListOf<Target>()
     val descriptions = mutableListOf<String>()
     private val layers = mutableListOf<(Canvas) -> Unit>()
@@ -46,6 +47,7 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     fun layer(draw: (Canvas) -> Unit) { layers.add(draw) }
     fun paint(canvas: Canvas) {
         if (!s.network || !s.streaming || !s.firstFrame) canvas.drawColor(bg)
+        if (s.network && s.page==Page.VIDEO && s.view.hidden && !s.cablePrompt && s.firstFrame) return
         layers.forEach { it(canvas) }
     }
 

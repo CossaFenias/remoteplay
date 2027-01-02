@@ -20,35 +20,41 @@ import kotlin.math.hypot
 
 private val nextPad = AtomicInteger()
 
-private class PadLink(val pad: TouchPad) {
-    private val queue = Channel<Pair<Long,ByteArray>>(32)
+private class PadLink(val pad: TouchPad): InputPipe(-13) {
     var revision by mutableIntStateOf(0)
     private var last = ByteArray(12)
     private var sent = 0L
     fun refresh(now: Long) {
         val bytes = pad.report(now)
         if (last.contentEquals(bytes) && now-sent < 48) return
-        if (!queue.trySend(now to bytes).isSuccess) {
+        if (!offer(bytes)) {
             reset()
             return
         }
         last = bytes
         sent = now
     }
-    fun reset() {
+    override fun reset() {
         pad.cancel()
-        while (queue.tryReceive().isSuccess) Unit
+        clear()
         last = ByteArray(12)
-        queue.trySend(uptimeMillis() to last)
+        offer(last)
         revision++
     }
+}
+
+internal abstract class InputPipe(private val opcode: Int) {
+    private val queue = Channel<Pair<Long,ByteArray>>(32)
+    protected fun clear() { while (queue.tryReceive().isSuccess) Unit }
+    protected fun offer(bytes: ByteArray) = queue.trySend(uptimeMillis() to bytes).isSuccess
+    abstract fun reset()
 
     suspend fun send() = withContext(Dispatchers.IO) {
         val empty = ByteArray(0)
         while (isActive) {
             val id = nextPad.incrementAndGet()
             try {
-                if (WifiNative.step(-13,id,empty) == 1L) {
+                if (WifiNative.step(opcode,id,empty) == 1L) {
                     while (isActive) {
                         val (timestamp,state) = queue.receive()
                         if (!isActive || uptimeMillis()-timestamp >= 200) break

@@ -41,6 +41,7 @@ internal fun Board.badge(x: Int, y: Int) {
 }
 
 private fun Board.options() {
+    if (s.network && s.tuning == 3) return desktopOptions()
     if (s.network && s.tuning >= 0) return tuning()
     text(24, 90, t("video"), 10, 2, link)
     text(428, 90, t("sound"), 10, 2, link)
@@ -54,12 +55,12 @@ private fun Board.options() {
         if (action == null) return
         if (arrow) symbol("more", x + 365, y + 22, link, .7f)
         else text(x + 354, y + 16, t("change"), 10, 1, link, 58, true)
-        hit(a, "$label · $value", action)
+        hit(a, "$label · $value", action, if (action==DESK && i==1) Desk.MODE.ordinal else 0)
     }
     if (s.network) {
         row(0, t("quality"), "Performance · 720p60", null)
-        row(1, t("rate"), "—", null)
-        row(2, "Monitor", "—", null)
+        row(1, t("mode"), if (s.desktop) "Desktop" else "Gamepad", DESK, true)
+        row(2, t("deskTitle"), t(if (s.view.absolute) "deskTap" else "deskRel"), DESK, true)
         row(3, t("editor"), s.layout.name.ifBlank { t("adjust") }, EDIT, true)
         row(4, t("route"), t(if (s.soundError || s.permissions and 2 == 0) "noSound" else "systemRoute"), null)
         row(5, "Volume", "${s.volume}%", VOLUME)

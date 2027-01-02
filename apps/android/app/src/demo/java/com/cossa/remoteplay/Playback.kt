@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -101,10 +103,12 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
 }
 
 @Composable
-internal fun VideoSurface(session: DemoSession) {
+internal fun VideoSurface(session: DemoSession, fit: Int) {
     var surface by remember { mutableStateOf<Surface?>(null) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AndroidView(modifier = Modifier.aspectRatio(16f / 9f), factory = { context ->
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        val frame = VideoFrame(constraints.maxWidth,constraints.maxHeight,fit)
+        val surfaceSize = with(LocalDensity.current) { Modifier.requiredSize(frame.w.toDp(),frame.h.toDp()) }
+        AndroidView(modifier = surfaceSize, factory = { context ->
             SurfaceView(context).apply {
                 setSecure(true)
                 keepScreenOn = true
