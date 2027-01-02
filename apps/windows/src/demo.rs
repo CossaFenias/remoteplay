@@ -26,6 +26,8 @@ pub(super) fn command(args: &[String]) -> Option<u8> {
 }
 #[allow(unsafe_code)]
 mod platform;
+#[allow(unsafe_code)]
+mod pointer;
 mod review;
 #[allow(unsafe_code)]
 mod video;

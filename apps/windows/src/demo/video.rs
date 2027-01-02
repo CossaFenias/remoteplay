@@ -105,6 +105,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             let config = *state.config.lock().unwrap();
             let (id, source, mode, options, selected) = config;
             if previous != Some(config) {
+                sender.desktop_ready(&host, false);
                 pipeline = None;
                 failed = false;
                 software = mode == 2;
@@ -157,6 +158,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     if sender.send(sender.timestamp(), key, &buffer[..n]).is_err() {
                         break;
                     }
+                    sender.desktop_ready(&host, id == generation && source != 0 && selected != 0);
                     let awake = power.set(true, state.wake.load(Ordering::Relaxed));
                     state.power_error.store(!awake, Ordering::Relaxed);
                     let reason = pressure(local, send_start.elapsed(), host.status().3);
@@ -172,6 +174,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     *state.status.lock().unwrap() = 1 + pipeline.as_ref().unwrap().1 as i32;
                 }
                 _ => {
+                    sender.desktop_ready(&host, false);
                     power.set(false, false);
                     pipeline = None;
                     if mode == 0 && !software {
@@ -183,6 +186,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 }
             }
         }
+        sender.desktop_ready(&host, false);
         state.load.store(0, Ordering::Relaxed);
         state
             .power_error

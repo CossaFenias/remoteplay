@@ -36,6 +36,10 @@ pub(super) fn run(host: Arc<Host>, media: Arc<video::State>) {
             std::thread::sleep(Duration::from_millis(5));
             continue;
         };
+        if reader.desktop() {
+            super::pointer::run(&mut reader, &host, &media);
+            continue;
+        }
         // SAFETY: null means unavailable, otherwise unique ownership passes to Xbox.
         let mut device = NonNull::new(unsafe { rp_pad_open() }).map(Xbox);
         media.pad_error.store(device.is_none(), Ordering::Release);
