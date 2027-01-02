@@ -290,12 +290,23 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
         revision: 0,
     }));
     let (tx, rx) = mpsc::sync_channel(8);
+    let media = Arc::new(video::State::default());
     let worker = {
+        let metrics = media.clone();
         let host = host.clone();
         let view = view.clone();
-        std::thread::spawn(move || local::run(host, dir, history, view, rx))
+        std::thread::spawn(move || local::run(host, dir, history, view, rx, metrics))
     };
-    let media = Arc::new(video::State::default());
+    let sampler = {
+        let media = media.clone();
+        std::thread::spawn(move || {
+            while !media.stop.load(std::sync::atomic::Ordering::Acquire) {
+                let sample = platform::counters();
+                *media.counters.lock().unwrap() = sample;
+                std::thread::park_timeout(Duration::from_secs(1));
+            }
+        })
+    };
     let cable = {
         let host = host.clone();
         let media = media.clone();
@@ -510,6 +521,8 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     });
     let result = slint::run_event_loop_until_quit();
     drop(shutdown);
+    sampler.thread().unpark();
+    let _ = sampler.join();
     let _ = cable.join();
     let _ = encoder.join();
     let _ = pad.join();

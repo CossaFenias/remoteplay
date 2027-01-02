@@ -6,6 +6,16 @@ use windows_sys::Win32::{
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
+pub(super) fn counters() -> [Option<u32>; 4] {
+    unsafe extern "C" {
+        fn rp_counters(out: *mut u32);
+    }
+    let mut raw = [u32::MAX; 4];
+    // SAFETY: single sampler thread, four synchronous writes at most, no retained pointer.
+    unsafe { rp_counters(raw.as_mut_ptr()) };
+    raw.map(|n| (n <= 100).then_some(n))
+}
+
 fn target() -> Vec<u16> {
     if cfg!(test) {
         return format!("RemotePlay-RS/test/{}\0", std::process::id())

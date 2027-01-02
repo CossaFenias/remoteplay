@@ -201,6 +201,9 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             return Ok((((pts & 0x7ff_ffff_ffff) as i64) << 20) | i64::from(len));
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+        if w == -20 {
+            return Ok(client.as_mut().ok_or(Error::Closed)?.probe(h == 1) as i64);
+        }
         if w == -19 {
             let bytes = client.as_mut().ok_or(Error::Closed)?.sources(h as u32);
             let n = bytes.len() as jint;

@@ -240,10 +240,33 @@ impl History {
         if version < 2 {
             tx.execute_batch("CREATE TABLE events(at INTEGER,kind INTEGER,value INTEGER); PRAGMA user_version=2;")?;
         }
-        tx.execute("DELETE FROM events WHERE at < ?1", [now - 2592000])?;
+        tx.execute("DELETE FROM events WHERE at <= ?1", [now - 2592000])?;
         tx.commit()?;
         Ok(Self(db))
     }
+    /// Delete expired events even when the server stays open for weeks.
+    pub fn expire(&self, now: i64) -> Result<()> {
+        self.0.execute("DELETE FROM events WHERE at <= ?1", [now - 2592000])?;
+        Ok(())
+    }
+
+    /// Build only from fixed keys, numeric counters and enumerated events.
+    pub fn diagnostic(&self, values: [Option<u32>; 12], json: bool) -> Result<String> {
+        let keys = ["cpu_pct","ram_pct","gpu_peak_pct","video_encode_peak_pct","video_kbps","worker_ms","send_us","encoder_code","hevc","adb_state","audio_state","pad_error"];
+        let mut data = serde_json::json!({
+            "version":env!("CARGO_PKG_VERSION"),"arch":std::env::consts::ARCH,
+            "debug":false,"recent_errors":self.0.query_row(
+                "SELECT count(*) FROM events WHERE kind=?1", [Event::Error as i32], |r| r.get::<_,u32>(0))?
+        });
+        for (key,value) in keys.into_iter().zip(values) {
+            data[key] = value.into();
+        }
+        if json {
+            return Ok(serde_json::to_string_pretty(&data)?);
+        }
+        Ok(data.as_object().unwrap().iter().map(|(k,v)| format!("{k}={v}\n")).collect())
+    }
+
     /// Record numeric local metrics or fixed event codes only.
     pub fn event(&self, at: i64, kind: Event, value: Option<u32>) -> Result<()> {
         self.0.execute(

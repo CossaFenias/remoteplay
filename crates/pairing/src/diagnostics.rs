@@ -53,6 +53,13 @@ impl Capture {
     }
 }
 
+impl super::Host {
+    /// Short-lived visual acknowledgement. Never sent to the input queue.
+    pub fn marker(&self) -> bool {
+        self.gate.lock().unwrap().marker.is_some_and(|t| t.elapsed() < Duration::from_millis(600))
+    }
+}
+
 #[test]
 fn rolling_percentile() {
     let mut ping = Ping::default();

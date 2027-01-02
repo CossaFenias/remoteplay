@@ -8,6 +8,7 @@ const LIMIT: usize = 512 * 1024;
 pub(super) struct Offer {
     id: [u8; 32],
     pub(super) capture: u16,
+    pub(super) worker_ms: u16,
     pub(super) quality: u32,
     sender: Option<Sender>,
 }
@@ -32,6 +33,13 @@ impl Host {
     }
 }
 impl Sender {
+    /// Publish capture through encoder return, including local queue work.
+    pub fn worker_time(&self, host: &Host, ms: u16) {
+        if let Some(slot) = host.gate.lock().unwrap().video.as_mut().filter(|v| v.id == self.id) {
+            slot.worker_ms = ms.saturating_add(1);
+        }
+    }
+
     /// Publish only to the current attachment. Reserve zero for missing data.
     pub fn capture_rate(&self, host: &Host, fps: u16) {
         let mut g = host.gate.lock().unwrap();
@@ -171,6 +179,7 @@ pub(super) fn offer(
         s.write_all(&packet)?;
         *slot = Some(Offer {
             capture: 0,
+            worker_ms: 0,
             quality: u32::from_be_bytes(r[36..40].try_into()?),
             id,
             sender: Some(Sender {

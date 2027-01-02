@@ -37,6 +37,7 @@ pub struct Client {
     viewing: bool,
     selection: u32,
     ping: diagnostics::Ping,
+    probe: (u8, u64),
     catalog: [u8; sources::SIZE],
     quality: u32,
     listening: bool,
@@ -73,6 +74,7 @@ impl Client {
             viewing: false,
             selection: 0,
             ping: diagnostics::Ping::default(),
+            probe: (0, 0),
             catalog: [0; sources::SIZE],
             quality: 0,
             listening: false,
@@ -111,6 +113,17 @@ impl Client {
         )
     }
 
+    /// Time an authorized synthetic response. A tap marks the host UI only.
+    pub fn probe(&mut self, tap: bool) -> u64 {
+        if !self.claimed || self.mask & 1 == 0 {
+            return 0;
+        }
+        self.probe = (if tap { 2 } else { 1 }, 0);
+        let ok = self.poll(false).is_ok();
+        let (_, result) = std::mem::take(&mut self.probe);
+        if ok { result } else { 0 }
+    }
+
     fn exchange(&mut self, op: u8, usb: bool, pin: &[u8]) -> Result<u8> {
         let mut stream = self.connect(usb)?;
         let handshake = builder()
@@ -129,6 +142,7 @@ impl Client {
             if op == 1 {
                 request[36..40].copy_from_slice(&self.quality.to_be_bytes());
                 request[40] = 1;
+                request[49] = self.probe.0;
                 request[41..45].copy_from_slice(&self.selection.to_be_bytes());
                 request[45..49].copy_from_slice(&self.catalog[..4]);
                 self.selection = 0;
@@ -163,6 +177,18 @@ impl Client {
                 let p95 = self.ping.record(now, now.duration_since(sent));
                 self.catalog[10..12].copy_from_slice(&p95.to_be_bytes());
             }
+        }
+        if status[2] & 64 != 0 && self.probe.0 != 0 {
+            status[2] &= !64;
+            let mut bytes = vec![0; 32784];
+            let mut plain = vec![0; 32768];
+            stream.read_exact(&mut bytes)?;
+            channel.read_message(&bytes, &mut plain)?;
+            let elapsed = sent.elapsed().as_micros().max(1);
+            let kbps = (32768 * 8000 / elapsed).min(0xffffff) as u64;
+            let ms = now.duration_since(sent).as_millis().min(65534) as u64;
+            let host = u16::from_be_bytes([plain[0], plain[1]]);
+            self.probe.1 = (u64::from(host) << 40) | (kbps << 16) | (ms + 1);
         }
         self.mask = status[1];
         self.trusted = status[2] == 1;
@@ -218,6 +244,7 @@ struct Gate {
     online: bool,
     waiting: bool,
     rtt_ms: Option<u32>,
+    marker: Option<Instant>,
     registry: Registry,
     locked: bool,
     mobile: u8,
@@ -240,6 +267,7 @@ impl Gate {
             online: true,
             waiting: false,
             rtt_ms: None,
+            marker: None,
             invite: random(),
             born: now,
             lease: None,
@@ -262,6 +290,7 @@ impl Gate {
         self.sources = sources::Catalog::default();
         self.limits = Restrictions::default();
         self.rtt_ms = None;
+        self.marker = None;
         self.lease = None;
         self.desktop_ready = false;
         self.pad = pad::Slot::default();
@@ -571,6 +600,7 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
         return video::offer(s, &mut channel, gate, ip, &request, usb);
     }
     let mut extra = None;
+    let mut probe = None;
     let response = {
         let mut g = gate.lock().unwrap();
         if usb && g.bridge != Some(s.local_addr()?.port()) {
@@ -581,12 +611,18 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
             if request[0] == 1 && request[40] == 1 {
                 extra = Some(g.source_reply(&request));
+                    if matches!(request[49], 1 | 2) && g.effective() & 1 != 0 {
+                        if request[49] == 2 {
+                            g.marker = Some(Instant::now());
+                        }
+                        probe = Some(g.video.as_ref().map_or(0, |v| v.worker_ms));
+                    }
             }
             let mask = g.input_mask() | (u8::from(g.limits.paused) << 6);
             [
                 2,
                 mask,
-                u8::from(g.current().is_some()) | (u8::from(extra.is_some()) << 7),
+                u8::from(g.current().is_some()) | (u8::from(extra.is_some()) << 7) | (u8::from(probe.is_some()) << 6),
             ]
         } else {
             [status, 0, 0]
@@ -599,6 +635,13 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
         let mut encrypted = [0; sources::SIZE + 16];
         channel.write_message(&data, &mut encrypted)?;
         s.write_all(&encrypted)?;
+    }
+    if let Some(ms) = probe {
+        let mut plain = vec![0; 32768];
+        plain[..2].copy_from_slice(&ms.to_be_bytes());
+        let mut packet = vec![0; 32784];
+        channel.write_message(&plain, &mut packet)?;
+        s.write_all(&packet)?;
     }
     Ok(())
 }
@@ -650,6 +693,12 @@ mod tests {
         assert_eq!(c.poll(false).unwrap(), 1);
         assert!(host.approve(host.view().0, false));
         assert_eq!(c.poll(false).unwrap(), 2);
+        assert_eq!(b.probe(true), 0);
+        assert!(!host.marker());
+        assert_ne!(c.probe(false), 0);
+        assert!(!host.marker());
+        assert_ne!(c.probe(true), 0);
+        assert!(host.marker());
         assert!(b.video().is_err());
         assert!(host.take_video().is_none());
         let mut receiver = c.video().unwrap();

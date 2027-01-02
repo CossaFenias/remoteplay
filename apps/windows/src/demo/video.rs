@@ -130,6 +130,8 @@ pub(super) struct State {
     pub overrides: Mutex<(Option<u8>, Option<u8>)>,
     pub applied: Mutex<String>,
     pub load: AtomicU8,
+    pub rates: Mutex<[Option<u32>; 4]>,
+    pub counters: Mutex<[Option<u32>; 4]>,
 }
 
 pub(super) const NAMES: [&str; 6] = [
@@ -313,6 +315,14 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     stats[3] += n as u64;
                     if window.elapsed() >= Duration::from_secs(1) {
                         let total = stats[0] + stats[1] + stats[2];
+                        let ms = local.as_millis().min(65534) as u32;
+                        sender.worker_time(&host, ms as u16);
+                        *state.rates.lock().unwrap() = [
+                            Some((stats[3] * 8 / window.elapsed().as_millis() as u64) as u32),
+                            Some(ms),
+                            Some(network.as_micros() as u32),
+                            Some(u32::from(format.hevc)),
+                        ];
                         let congested = stats[2] * 5 >= total
                             || (stats[2] > 0 && stats[3] * 8 > u64::from(format.mbps) * 1_200_000);
                         let slow = stats[1] * 5 >= total || total * 5 < u64::from(fps) * 4;
@@ -367,6 +377,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
         }
         state.applied.lock().unwrap().clear();
         sender.desktop_ready(&host, false);
+        *state.rates.lock().unwrap() = [None; 4];
         state.load.store(0, Ordering::Relaxed);
         state
             .power_error

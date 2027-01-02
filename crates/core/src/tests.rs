@@ -105,6 +105,19 @@ fn local_storage() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(fs::read_to_string(p)?, bad);
     let h = History::open(&dir, 1)?;
     h.event(1, Event::Error, None)?;
+    h.expire(2592000)?;
+    assert_eq!(h.counts()?.1, 1);
+    h.expire(2592001)?;
+    assert_eq!(h.counts()?.1, 0);
+    for json in [true, false] {
+        let report = h.diagnostic([None; 12], json)?;
+        assert!(report.contains("cpu_pct"));
+        assert!(!report.contains("device") && !report.contains("address"));
+        if json {
+            let parsed: serde_json::Value = serde_json::from_str(&report)?;
+            assert!(parsed["gpu_peak_pct"].is_null());
+        }
+    }
     h.event(3000000, Event::Performance, Some(30))?;
     h.finish(Summary {
         device: 1,

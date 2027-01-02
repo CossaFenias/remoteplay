@@ -231,6 +231,7 @@ impl Client {
                 viewing: false,
                 selection: 0,
                 ping: diagnostics::Ping::default(),
+            probe: (0, 0),
                 catalog: [0; sources::SIZE],
                 quality: 0,
                 listening: false,

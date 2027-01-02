@@ -24,14 +24,22 @@ pub(super) fn run(
     history: History,
     view: Arc<Mutex<View>>,
     rx: mpsc::Receiver<Command>,
+    media: Arc<super::video::State>,
 ) {
     let mut shortcut = platform::Shortcut::new();
     let mut prefs = view.lock().unwrap().settings.clone();
     view.lock().unwrap().conflict = !shortcut.bind(prefs.emergency);
     let mut session: Option<(u64, Instant, u32, u64)> = None;
     let mut reason = Event::Ended;
+    let mut purge = Instant::now();
     let mut retry = Instant::now();
     loop {
+        if Instant::now() >= purge {
+            if history.expire(utc() as i64).is_err() {
+                view.lock().unwrap().error = true;
+            }
+            purge = Instant::now() + Duration::from_secs(60);
+        }
         if host.waiting() && Instant::now() >= retry {
             retry = Instant::now() + Duration::from_secs(3);
             if let Some(ip) = super::shell::address().and_then(|s| s.parse().ok()) {
@@ -61,6 +69,20 @@ pub(super) fn run(
                         if active {
                             reason = Event::Revoked;
                         }
+                    }
+                    "report-json" | "report-txt" => {
+                        use std::sync::atomic::Ordering::Relaxed;
+                        let [cpu,ram,gpu,enc] = *media.counters.lock().unwrap();
+                        let [kbps,worker,send,hevc] = *media.rates.lock().unwrap();
+                        let status = *media.status.lock().unwrap();
+                        let json = action == "report-json";
+                        let values = [cpu,ram,gpu,enc,kbps,worker,send,(status > 0).then_some(status as u32),hevc,
+                            Some(media.devices.status.load(Relaxed) as u32),Some(media.audio.load(Relaxed).into()),
+                            Some(media.pad_error.load(Relaxed).into())];
+                        history.expire(utc() as i64)?;
+                        let report = history.diagnostic(values,json)?;
+                        let path = dir.join(if json { "diagnostics.json" } else { "diagnostics.txt" });
+                        std::fs::write(path, report)?;
                     }
                     "export" => {
                         std::fs::create_dir_all(&dir)?;

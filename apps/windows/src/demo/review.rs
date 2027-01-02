@@ -183,6 +183,8 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.set_choice_kind(3);
             ui.set_choice_name("RemotePlay-RS".into());
             ui.set_choice_size("1280 × 720".into());
+            ui.set_resources("CPU 21% · RAM 52% · GPU 34% · ENC 15%".into());
+            ui.set_throughput("8200 kb/s · 9 ms · TX 215 µs".into());
             ui.set_panel("sources".into());
             capture(&format!("wifi-{locale}-{light}-sources"));
             ui.set_panel("".into());
