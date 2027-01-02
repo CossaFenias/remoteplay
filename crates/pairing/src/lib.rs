@@ -1,5 +1,6 @@
 //! Offline QR invitation and short-lived admission leases.
 pub mod access;
+pub mod diagnostics;
 pub mod pad;
 pub mod sources;
 pub mod usb;
@@ -35,6 +36,7 @@ pub struct Client {
     claimed: bool,
     viewing: bool,
     selection: u32,
+    ping: diagnostics::Ping,
     catalog: [u8; sources::SIZE],
     quality: u32,
     listening: bool,
@@ -70,6 +72,7 @@ impl Client {
             claimed: false,
             viewing: false,
             selection: 0,
+            ping: diagnostics::Ping::default(),
             catalog: [0; sources::SIZE],
             quality: 0,
             listening: false,
@@ -136,11 +139,16 @@ impl Client {
         }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
+        let sent = Instant::now();
         stream.write_all(&packet)?;
         let mut reply = [0; 19];
         stream.read_exact(&mut reply)?;
         let mut status = [0; 3];
         channel.read_message(&reply, &mut status)?;
+        let now = Instant::now();
+        if op != 1 || status[0] != 2 || status[1] & 1 == 0 || self.usb != usb || !self.viewing {
+            self.ping = diagnostics::Ping::default();
+        }
         if matches!(status[0], 1 | 2) {
             self.usb = usb;
             self.claimed = true;
@@ -151,6 +159,10 @@ impl Client {
             stream.read_exact(&mut extra)?;
             channel.read_message(&extra, &mut self.catalog)?;
             status[2] &= 127;
+            if self.viewing && status[1] & 1 != 0 {
+                let p95 = self.ping.record(now, now.duration_since(sent));
+                self.catalog[10..12].copy_from_slice(&p95.to_be_bytes());
+            }
         }
         self.mask = status[1];
         self.trusted = status[2] == 1;
@@ -659,8 +671,10 @@ mod tests {
         audio.opus(12, &[42; 160]).unwrap();
         assert_eq!(sound.read().unwrap().unwrap(), (12, &[42; 160][..]));
         let unit = vec![42; 2456];
+        sender.capture_rate(&host, 37);
         c.set_quality(0x4000_4003);
         assert_eq!(c.poll(false).unwrap(), 2);
+        assert_eq!(&c.sources(0)[8..10], &38u16.to_be_bytes());
         assert_eq!(sender.quality(&host), (0x4000_4003, false));
         sender.set_format(0xb21);
         sender.send(12, true, &unit).unwrap();

@@ -3,7 +3,7 @@ namespace cap = winrt::Windows::Graphics::Capture;
 namespace dx = winrt::Windows::Graphics::DirectX;
 
 struct Monitor {
-    unsigned kind = 0;
+    unsigned kind = 0, acquired = 0;
     Target target_item{};
     unsigned cursor{};
     POINT pointer{};
@@ -118,6 +118,7 @@ struct Monitor {
         frame->GetDesc(&d);
         if (d.Width!=width || d.Height!=height || d.Format!=DXGI_FORMAT_B8G8R8A8_UNORM) throw E_FAIL;
         context->CopyResource(source.get(),frame);
+        ++acquired;
         ready=true;
     }
 

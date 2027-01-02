@@ -61,7 +61,12 @@ extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, uin
 
 extern "C" int rp_next(Pipeline* p, unsigned frame, unsigned char* dst, unsigned* sync) noexcept {
     try {
-        return p->encoder.step(p->monitor, frame, dst, sync);
+        p->monitor.acquired=0;
+        *sync=0;
+        int result=p->encoder.step(p->monitor, frame, dst, sync);
+        // Bit zero is IDR. Count fresh inputs even if the MFT delays output.
+        *sync |= p->monitor.acquired << 1;
+        return result;
     } catch (...) { return -1; }
 }
 

@@ -64,6 +64,9 @@ impl Gate {
         }
         out[..4].copy_from_slice(&self.sources.epoch.to_be_bytes());
         out[4..8].copy_from_slice(&self.sources.active.to_be_bytes());
+        if let Some(video) = &self.video {
+            out[8..10].copy_from_slice(&video.capture.to_be_bytes());
+        }
         for (slot, s) in out[12..].chunks_exact_mut(12).zip(
             self.sources
                 .rows

@@ -46,7 +46,7 @@ impl Pipeline {
         };
         Some(Self(NonNull::new(raw)?, actual))
     }
-    fn next(&mut self, frame: u32, bytes: &mut [u8]) -> Result<(usize, bool), ()> {
+    fn next(&mut self, frame: u32, bytes: &mut [u8]) -> Result<(usize, bool, u32), ()> {
         assert_eq!(bytes.len(), CAP);
         let mut sync = 0;
         // SAFETY: both buffers remain live, unique and unretained. The adapter
@@ -55,7 +55,7 @@ impl Pipeline {
         if !(0..=CAP as i32).contains(&n) {
             return Err(());
         }
-        Ok((n as usize, sync != 0))
+        Ok((n as usize, sync & 1 != 0, sync >> 1))
     }
 }
 impl Drop for Pipeline {
@@ -175,6 +175,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
         let mut frame = 0;
         let mut window = last;
         let mut stats = [0u64; 4];
+        let mut capture = remoteplay_pairing::diagnostics::Capture::new(last);
         let mut ready = false;
         while !state.stop.load(Ordering::Acquire) && sender.active(&host) {
             refresh(&host, &state, &mut due);
@@ -257,14 +258,18 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                 .and_then(|p| p.next(frame, &mut buffer));
             frame += 1;
             let local = before.elapsed();
+            let acquired = result.map_or(0, |(_, _, count)| count);
+            if let Some(rate) = capture.sample(Instant::now(), acquired) {
+                sender.capture_rate(&host, rate);
+            }
             match result {
-                Ok((n, key))
+                Ok((n, key, _))
                     if (n == 0 || (!ready && !key))
                         && last.elapsed() < Duration::from_millis(900) =>
                 {
                     continue;
                 }
-                Ok((n, key)) if n > 0 && (ready || key) => {
+                Ok((n, key, _)) if n > 0 && (ready || key) => {
                     last = Instant::now();
                     if !sender.active(&host) {
                         break;
@@ -399,7 +404,8 @@ fn animated_avc() {
         let mut first = Vec::new();
         let mut changed = false;
         for i in 0..90 {
-            let (n, key) = p.next(i, &mut bytes).unwrap();
+            let (n, key, acquired) = p.next(i, &mut bytes).unwrap();
+            assert_eq!(acquired, 1);
             if n == 0 {
                 continue;
             }

@@ -116,7 +116,7 @@ struct Encoder {
         if (m.kind && !m.acquire()) return;
         com_ptr<ID3D11Texture2D> texture;
         if (m.kind) texture=m.convert();
-        else pattern(bytes.data(),frame);
+        else { pattern(bytes.data(),frame); ++m.acquired; }
         com_ptr<IMFMediaBuffer> buffer;
         if (hardware) {
             if (!texture) {
