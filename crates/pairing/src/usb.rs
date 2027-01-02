@@ -229,6 +229,7 @@ impl Client {
                 owner: random(),
                 claimed: false,
                 viewing: false,
+                quality: 0,
                 listening: false,
                 trusted: false,
                 mobile: 63,

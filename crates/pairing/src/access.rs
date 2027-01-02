@@ -285,6 +285,7 @@ impl Client {
             trusted: true,
             claimed: false,
             viewing: false,
+            quality: 0,
             listening: false,
             mask: 0,
             mobile: 63,

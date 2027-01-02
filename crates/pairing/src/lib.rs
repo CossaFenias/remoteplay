@@ -33,6 +33,7 @@ pub struct Client {
     owner: [u8; 32],
     claimed: bool,
     viewing: bool,
+    quality: u32,
     listening: bool,
     trusted: bool,
     mobile: u8,
@@ -65,6 +66,7 @@ impl Client {
             owner: random(),
             claimed: false,
             viewing: false,
+            quality: 0,
             listening: false,
             trusted: false,
             mobile: 63,
@@ -116,6 +118,9 @@ impl Client {
             request[33] = self.mobile;
             request[34] = u8::from(self.viewing);
             request[35] = u8::from(self.listening);
+            if op == 1 {
+                request[36..40].copy_from_slice(&self.quality.to_be_bytes());
+            }
             if op == 5 {
                 request[36..42].copy_from_slice(pin);
             }
@@ -275,6 +280,8 @@ impl Gate {
             }
             if self.mobile & 1 == 0 || r[34] != 1 || l.peer != ip {
                 self.video = None;
+            } else if let Some(video) = self.video.as_mut() {
+                video.quality = u32::from_be_bytes(r[36..40].try_into().unwrap());
             }
             if self.cable.pending.is_none() {
                 l.last = now;
@@ -620,8 +627,13 @@ mod tests {
         audio.opus(12, &[42; 160]).unwrap();
         assert_eq!(sound.read().unwrap().unwrap(), (12, &[42; 160][..]));
         let unit = vec![42; 2456];
+        c.set_quality(0x4000_4003);
+        assert_eq!(c.poll(false).unwrap(), 2);
+        assert_eq!(sender.quality(&host), (0x4000_4003, false));
+        sender.set_format(0xb21);
         sender.send(12, true, &unit).unwrap();
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
+        assert_eq!(receiver.format(), 0xb21);
         let id = host.view().0;
         let bridge = host.bridge().unwrap();
         c.usb_port = bridge.port();

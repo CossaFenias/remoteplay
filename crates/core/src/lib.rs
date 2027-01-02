@@ -6,6 +6,7 @@ pub const PRODUCT: &str = "RemotePlay-RS";
 /// Application version, independent from the wire protocol version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod quality;
 pub mod session;
 
 #[cfg(test)]

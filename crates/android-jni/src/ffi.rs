@@ -164,6 +164,10 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             writer.send(bytes).map_err(|_| Error::Unavailable)?;
             return Ok(1);
         }
+        if w == -18 {
+            let video = VIDEO.lock().map_err(|_| Error::Unavailable)?;
+            return Ok(i64::from(video.as_ref().ok_or(Error::Closed)?.format()));
+        }
         if w == -5 || w == -8 {
             let slot = if w == -5 { &VIDEO } else { &AUDIO };
             let mut video = slot.lock().map_err(|_| Error::Unavailable)?;
@@ -197,6 +201,10 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             return Ok((((pts & 0x7ff_ffff_ffff) as i64) << 20) | i64::from(len));
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
+        if w == -17 {
+            client.as_mut().ok_or(Error::Closed)?.set_quality(h as u32);
+            return Ok(1);
+        }
         if w == -10 {
             let mut pin = [0; 6];
             if data.is_null() {

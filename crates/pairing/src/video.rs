@@ -1,4 +1,4 @@
-//! Single-surface 720p60 AVC attachment. A new attachment always starts at IDR.
+//! Single-surface adaptive video attachment. A new attachment always starts at IDR.
 use super::*;
 use remoteplay_transport::{Decoder, Lane, Media, Received, Role};
 
@@ -7,11 +7,13 @@ const LIMIT: usize = 512 * 1024;
 
 pub(super) struct Offer {
     id: [u8; 32],
+    pub(super) quality: u32,
     sender: Option<Sender>,
 }
 
 /// The encoder worker exclusively owns this socket and its sequence.
 pub struct Sender {
+    format: u16,
     lane: Lane,
     epoch: Instant,
     id: [u8; 32],
@@ -29,6 +31,17 @@ impl Host {
     }
 }
 impl Sender {
+    /// Read capabilities and recheck quality control rights on every change.
+    pub fn quality(&self, host: &Host) -> (u32, bool) {
+        let g = host.gate.lock().unwrap();
+        let word = g.video.as_ref().filter(|v| v.id == self.id).map_or(0, |v| v.quality);
+        (word, g.effective() & 32 != 0)
+    }
+    /// Use only after extension negotiation.
+    pub fn set_format(&mut self, tag: u16) {
+        self.format = tag & 4095;
+    }
+
     /// Desktop control is available only while this stream shows the primary monitor.
     pub fn desktop_ready(&self, host: &Host, ready: bool) {
         let mut g = host.gate.lock().unwrap();
@@ -83,7 +96,7 @@ impl Sender {
         for (i, bytes) in data.chunks(CHUNK).enumerate() {
             packet.clear();
             packet.extend_from_slice(&pts.to_be_bytes());
-            packet.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            packet.extend_from_slice(&((data.len() as u32) | (u32::from(self.format) << 20)).to_be_bytes());
             packet.extend_from_slice(bytes);
             self.media.send(Lane::Video, 1, key && i == 0, &packet)?;
         }
@@ -139,8 +152,10 @@ pub(super) fn offer(
             (Lane::Video, &mut g.video)
         };
         *slot = Some(Offer {
+            quality: u32::from_be_bytes(r[36..40].try_into()?),
             id,
             sender: Some(Sender {
+                format: 0,
                 id,
                 media,
                 lane,
@@ -157,7 +172,12 @@ impl Client {
         self.viewing = false;
     }
 
-    /// Call only after confirming an AVC 720p60 Surface decoder.
+    /// Advertise decoder masks and preferences on attachment and heartbeat.
+    pub fn set_quality(&mut self, word: u32) {
+        self.quality = word;
+    }
+
+    /// Attach the surface after capability probing.
     pub fn video(&mut self) -> Result<Receiver> {
         self.attach(1)
     }
@@ -190,6 +210,9 @@ impl Client {
             request[33..35].copy_from_slice(&socket.local_addr()?.port().to_be_bytes());
         }
         request[35] = profile;
+        if profile == 1 {
+            request[36..40].copy_from_slice(&self.quality.to_be_bytes());
+        }
         let mut packet = [0; 81];
         channel.write_message(&request, &mut packet)?;
         stream.write_all(&packet)?;
@@ -215,6 +238,7 @@ impl Client {
             decoder: Decoder::new(1),
             data: Vec::new(),
             pts: 0,
+            format: 0,
             size: 0,
             started: Instant::now(),
         })
@@ -228,10 +252,16 @@ pub struct Receiver {
     decoder: Decoder,
     data: Vec<u8>,
     pts: u64,
+    format: u16,
     size: usize,
     started: Instant,
 }
 impl Receiver {
+    /// Metadata associated with the most recent complete video unit.
+    pub fn format(&self) -> u16 {
+        self.format
+    }
+
     /// A lost reference requires a fresh authenticated attachment and IDR.
     pub fn read(&mut self) -> Result<Option<(u64, &[u8])>> {
         let now = Instant::now();
@@ -257,14 +287,18 @@ impl Receiver {
                 _ => return Err("resync".into()),
             };
             let pts = u64::from_be_bytes(packet[..8].try_into()?);
-            let size = u32::from_be_bytes(packet[8..12].try_into()?) as usize;
+            let header = u32::from_be_bytes(packet[8..12].try_into()?);
+            let size = (header & 0xfffff) as usize;
+            let format = (header >> 20) as u16;
             if self.data.len() == self.size || self.pts != pts {
                 self.data.clear();
                 self.pts = pts;
                 self.size = size;
+                self.format = format;
                 self.started = Instant::now();
             }
             if size > LIMIT
+                || self.format != format
                 || self.size != size
                 || self.data.len() + packet.len() - 12 > size
                 || self.started.elapsed() > Duration::from_millis(90)
