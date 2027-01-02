@@ -53,6 +53,7 @@ internal data class Ui(
     val editor: LayoutEdit? = null,
     val pad: Pad = Pad(),
     val controls: Controls = Controls(),
+    val video: Quality = Quality(),
     val tuning: Int = -1,
     val focused: Boolean = true,
     val draft: Pad = pad,
@@ -98,7 +99,7 @@ internal data class Ui(
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
     val resolution get() = if (reduced) "720p30" else listOf("720p60", "1080p60", "1440p60")[profile]
-    val quality get() = listOf("Performance", "Balanced", "Quality")[profile] + " · " + resolution
+    val quality get() = if (network) videoNames[video.preferred] else listOf("Performance", "Balanced", "Quality")[profile] + " · " + resolution
 }
 
 /** Local navigation only. No camera, network, real pairing data or native session. */
@@ -128,6 +129,7 @@ internal class DemoSession(initial: Ui) {
                 Action.PAIR -> if (s.page == Page.PIN && s.pin.length == 6) s.copy(operation = Action.PAIR) else s
                 Action.DESK -> s.desktopAction(Desk.entries[value])
                 Action.EDIT -> if (s.page == Page.SETTINGS) s.startEditor() else s
+                Action.PROFILE, Action.RATE -> s.changeVideo(action,value)
                 Action.TUNE -> s.copy(tuning = value)
                 Action.ADJUST -> s.adjust(value)
                 Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS, tuning = -1, view=s.view.clear()) else s

@@ -74,7 +74,9 @@ class DemoActivity : ComponentActivity() {
                 double=preferences.getBoolean("restoreDouble",false),
                 idle=preferences.getInt("idle",0).coerceIn(0,2),
                 fit=preferences.getInt("fit",0).coerceIn(0,2)),
-            network = true, page = Page.HOME, fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
+            network = true, page = Page.HOME,
+            video = Quality(preferences.getInt("preferred",1).coerceIn(0,4),preferences.getInt("videoRate",0).coerceIn(0,30)),
+            fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
             guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)).restoreControls(preferences))
         if (session.ui.network) audioScope.launch { monitorAudio() }
@@ -150,7 +152,8 @@ class DemoActivity : ComponentActivity() {
         }
         if (s.network) {
             s.saveControls(preferences)
-            preferences.edit().putBoolean("absolute",s.view.absolute).putInt("fit",s.view.fit)
+            preferences.edit().putInt("preferred",s.video.preferred).putInt("videoRate",s.video.rate)
+                .putBoolean("absolute",s.view.absolute).putInt("fit",s.view.fit)
                 .putBoolean("modeShortcut",s.view.shortcut).putBoolean("restoreDouble",s.view.double)
                 .putInt("idle",s.view.idle).apply()
         }

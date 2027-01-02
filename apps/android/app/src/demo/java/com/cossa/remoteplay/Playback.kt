@@ -22,83 +22,189 @@ import java.nio.ByteBuffer
 private val playback = Mutex()
 private const val AVC = "video/avc"
 
-// Extract complete Annex B SPS/PPS before configuring the API 21 decoder.
-internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer, ByteBuffer> {
+private const val HEVC = "video/hevc"
+private val widths = intArrayOf(1280,1280,1920,1920,2560,854)
+private val heights = intArrayOf(720,720,1080,1080,1440,480)
+private val speeds = intArrayOf(30,60,30,60,60,30)
+
+// Retain only complete Annex B parameter sets, in decoder order.
+internal fun headers(data: ByteArray, size: Int, hevc: Boolean): List<ByteBuffer> {
     require(size in 4..data.size)
+    val parts = arrayOfNulls<ByteBuffer>(if (hevc) 3 else 2)
     var start = -1
-    var sps: ByteBuffer? = null
-    var pps: ByteBuffer? = null
     fun finish(end: Int) {
         if (start !in 0 until end) return
-        val kind = data[start].toInt() and 31
-        if (kind != 7 && kind != 8) return
-        val value = ByteBuffer.allocate(end - start + 4)
+        val header = data[start].toInt()
+        val kind = if (hevc) ((header shr 1) and 63)-32 else (header and 31)-7
+        if (kind !in parts.indices || parts[kind]!=null) return
+        val value = ByteBuffer.allocate(end-start+4)
         value.putInt(1)
-        value.put(data, start, end - start)
+        value.put(data,start,end-start)
         value.flip()
-        if (kind == 7) sps = value else pps = value
+        parts[kind] = value
     }
     for (i in 2 until size) {
-        if (data[i].toInt() == 1 && data[i-1].toInt() == 0 && data[i-2].toInt() == 0) {
-            finish(if (i >= 3 && data[i-3].toInt() == 0) i-3 else i-2)
+        if (data[i].toInt()==1 && data[i-1].toInt()==0 && data[i-2].toInt()==0) {
+            finish(if (i>=3 && data[i-3].toInt()==0) i-3 else i-2)
             start = i+1
-            if (sps != null && pps != null) break
+            if (parts.all { it!=null }) break
         }
     }
-    finish(if (sps == null || pps == null) size else 0)
-    return Pair(checkNotNull(sps), checkNotNull(pps))
+    finish(size)
+    val ordered = parts.map { checkNotNull(it) }
+    if (!hevc) return ordered
+    val combined = ByteBuffer.allocate(ordered.sumOf { it.remaining() })
+    ordered.forEach { combined.put(it) }
+    combined.flip()
+    return listOf(combined)
 }
 
-private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteArray, presented: suspend () -> Unit) {
-    val decoder = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { info ->
-        !info.isEncoder && info.supportedTypes.contains(AVC) && runCatching {
-            info.getCapabilitiesForType(AVC).videoCapabilities.areSizeAndRateSupported(1280, 720, 60.0)
-        }.getOrDefault(false)
+internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer,ByteBuffer> =
+    headers(data,size,false).let { it[0] to it[1] }
+
+private class Probe {
+    private val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+    val names = List(12) { index ->
+        val mime = if (index<6) AVC else HEVC
+        val i = index%6
+        codecs.firstOrNull { info ->
+            !info.isEncoder && mime in info.supportedTypes && runCatching {
+                info.getCapabilitiesForType(mime).videoCapabilities
+                    .areSizeAndRateSupported(widths[i],heights[i],speeds[i].toDouble())
+            }.getOrDefault(false)
+        }?.name
     }
-    val codec = MediaCodec.createByCodecName(decoder.name)
-    var started = false
+    private val available = names.indices.sumOf { if (names[it]!=null) 1 shl it else 0 }
+    var masks = available
+    var limited = false
+    var loss = false
+    var trial = -1
+
+    fun reject(index: Int) {
+        masks = when {
+            index>=6 && masks and 63 != 0 -> masks and 63
+            index==1 && masks and 1 != 0 -> masks and 0b100001
+            else -> masks and (1 shl index).inv()
+        }
+        limited = true
+    }
+
+    suspend fun publish(session: DemoSession, bytes: ByteArray): Int {
+        val q = session.ui.video
+        if (trial!=q.trial) {
+            trial=q.trial
+            masks=available
+            limited=false
+            loss=false
+        }
+        check(masks!=0)
+        val word=q.word(masks,loss,limited)
+        check(WifiNative.step(-17,word,bytes)==1L)
+        val supported = (masks or (masks shr 6)) and 63
+        withContext(Dispatchers.Main) {
+            val s=session.ui
+            session.update(s.copy(video=s.video.copy(supported=supported)))
+        }
+        return word
+    }
+}
+
+private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteArray, probe: Probe,
+                           presented: suspend (Int) -> Unit) {
+    var word=probe.publish(session,bytes)
+    check(WifiNative.step(-4,0,bytes)==1L)
+    var decoder: MediaCodec? = null
+    var current = -1
+    var index = -1
     val info = MediaCodec.BufferInfo()
+    val queued = LinkedHashMap<Long,Long>()
+    var slow = 0
+    var samples = 0
+    fun close() {
+        val old=decoder ?: return
+        decoder=null
+        runCatching { old.stop() }
+        old.release()
+        queued.clear()
+        slow=0
+        samples=0
+    }
     try {
-        check(WifiNative.step(-4, 0, bytes) == 1L)
-        var deadline = SystemClock.elapsedRealtime() + 4500
+        var deadline = SystemClock.elapsedRealtime()+4500
         while (currentCoroutineContext().isActive && surface.isValid && session.ui.canRender) {
-            val packet = WifiNative.step(-5, 0, bytes)
+            if (session.ui.video.word(probe.masks,probe.loss,probe.limited)!=word)
+                word=probe.publish(session,bytes)
+            val packet=WifiNative.step(-5,0,bytes)
             if (!session.ui.canRender) return
-            check(packet >= 0 && SystemClock.elapsedRealtime() < deadline)
-            if (packet > 0) {
-                val count = (packet and 0xfffffL).toInt()
-                if (!started) {
-                    val (sps, pps) = parameters(bytes, count)
-                    val format = MediaFormat.createVideoFormat(AVC, 1280, 720)
-                    format.setByteBuffer("csd-0", sps)
-                    format.setByteBuffer("csd-1", pps)
-                    format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, bytes.size)
-                    codec.configure(format, surface, null, 0)
-                    codec.start()
-                    started = true
-                }
-                val index = codec.dequeueInputBuffer(8000)
-                check(index >= 0)
-                val input = checkNotNull(codec.getInputBuffer(index))
-                input.clear()
-                input.put(bytes, 0, count)
-                codec.queueInputBuffer(index, 0, count, packet ushr 20, 0)
+            if (packet<0) {
+                probe.loss=true
+                error("Video attachment lost")
             }
-            if (started) {
-                while (true) {
-                    val output = codec.dequeueOutputBuffer(info, 0)
-                    if (output < 0) break
-                    val wait = session.clock.video(info.presentationTimeUs, System.nanoTime() / 1000)
-                    if (wait == 0L) codec.releaseOutputBuffer(output, true)
-                    else codec.releaseOutputBuffer(output, System.nanoTime() + wait * 1000)
-                    deadline = SystemClock.elapsedRealtime() + 1200
-                    presented()
+            if (SystemClock.elapsedRealtime()>=deadline) {
+                if (queued.isNotEmpty() && index>=0) probe.reject(index) else probe.loss=true
+                error("Video timeout")
+            }
+            try {
+                if (packet>0) {
+                    val raw=WifiNative.step(-18,0,bytes).toInt()
+                    val tag=if (raw==0) 0x81 else raw
+                    val mode=tag and 7
+                    require(tag in 1..4095 && mode in widths.indices)
+                    val hevc=tag and 8 != 0
+                    val count=(packet and 0xfffffL).toInt()
+                    if (current<0 || (tag and 511)!=(current and 511)) {
+                        close()
+                        index=mode+if (hevc) 6 else 0
+                        val codec=MediaCodec.createByCodecName(checkNotNull(probe.names[index]))
+                        decoder=codec
+                        val format=MediaFormat.createVideoFormat(if (hevc) HEVC else AVC,widths[mode],heights[mode])
+                        headers(bytes,count,hevc).forEachIndexed { i, buffer ->
+                            format.setByteBuffer("csd-$i",buffer)
+                        }
+                        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE,bytes.size)
+                        codec.configure(format,surface,null,0)
+                        codec.start()
+                        deadline=SystemClock.elapsedRealtime()+1800
+                    }
+                    current=tag
+                    val codec=checkNotNull(decoder)
+                    val slot=codec.dequeueInputBuffer(16000)
+                    check(slot>=0)
+                    val input=checkNotNull(codec.getInputBuffer(slot))
+                    input.clear()
+                    input.put(bytes,0,count)
+                    val pts=packet ushr 20
+                    if (queued.size>=32) queued.remove(queued.keys.first())
+                    queued[pts]=System.nanoTime()
+                    codec.queueInputBuffer(slot,0,count,pts,0)
                 }
+                val codec=decoder ?: continue
+                while (true) {
+                    val output=codec.dequeueOutputBuffer(info,0)
+                    if (output<0) break
+                    val now=System.nanoTime()
+                    val wait=session.clock.video(info.presentationTimeUs,now/1000)
+                    if (wait==0L) codec.releaseOutputBuffer(output,true)
+                    else codec.releaseOutputBuffer(output,now+wait*1000)
+                    deadline=SystemClock.elapsedRealtime()+1800
+                    presented(current)
+                    val start=queued.remove(info.presentationTimeUs) ?: continue
+                    if (now-start>3_000_000_000L/speeds[index%6]) slow++
+                    if (++samples>=30) {
+                        check(slow<15)
+                        samples=0
+                        slow=0
+                        probe.loss=false
+                    }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (index>=0 && surface.isValid && session.ui.canRender) probe.reject(index)
+                throw e
             }
         }
     } finally {
-        if (started) runCatching { codec.stop() }
-        codec.release()
+        close()
     }
 }
 
@@ -125,17 +231,19 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
         withContext(Dispatchers.IO) {
             playback.withLock {
                 val bytes = ByteArray(512 * 1024)
+                val probe = Probe()
                 var failures = 0
                 var visible = false
                 try {
                     while (isActive && target.isValid) {
                         try {
-                            decode(session, target, bytes) {
+                            decode(session, target, bytes, probe) { tag ->
                                 failures = 0
-                                if (!visible) {
+                                if (!visible || session.ui.video.applied != tag) {
                                     visible = true
                                     withContext(Dispatchers.Main) {
-                                        session.update(session.ui.copy(firstFrame = true))
+                                        val s=session.ui
+                                        session.update(s.copy(firstFrame=true,video=s.video.copy(applied=tag)))
                                     }
                                 }
                             }

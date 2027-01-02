@@ -4,6 +4,12 @@ package com.cossa.remoteplay
 internal object Words {
     private val labels = mapOf(
         "deskSpace" to listOf("Space", "Espaço", "Espaço"),
+        "localLoad" to listOf("PC under load", "Sobrecarga no PC", "Sobrecarga no PC"),
+        "linkLoad" to listOf("Slow network", "Rede lenta", "Rede lenta"),
+        "decodeLoad" to listOf("Decoder limit", "Limite do descodificador", "Limite do decodificador"),
+        "modeLimit" to listOf("Profile unavailable", "Perfil indisponível", "Perfil indisponível"),
+        "hostPolicy" to listOf("Managed by Windows", "Gerido pelo Windows", "Gerenciado pelo Windows"),
+        "testAgain" to listOf("Test again", "Repetir teste", "Repetir teste"),
         "deskTitle" to listOf("Input & overlays", "Entrada e sobreposições", "Entrada e sobreposições"),
         "deskTap" to listOf("Absolute touch", "Toque absoluto", "Toque absoluto"),
         "deskRel" to listOf("Relative touchpad", "Touchpad relativo", "Touchpad relativo"),

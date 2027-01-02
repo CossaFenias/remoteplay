@@ -53,7 +53,7 @@ internal fun Board.stream() {
     control(w - 56, "gear", t("settings"), SETTINGS)
     box(65, 21, 123, 30, glass, line, 5)
     if (s.network) {
-        text(75, 29, "•  " + s.transport + " · 720p60", 11, 1, good)
+        text(75, 29, "•  " + s.transport + " · " + s.video.active, 11, 1, good)
         if (s.view.shortcut) hit(Area(65,16,123,40),t("mode"),DESK,Desk.MODE.ordinal)
         if (s.playing) pad(s.pad, false)
         if (s.desktop) desktopBar()

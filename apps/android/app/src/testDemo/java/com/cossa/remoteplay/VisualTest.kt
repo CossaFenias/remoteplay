@@ -423,6 +423,8 @@ class VisualTest {
                     val desktop = live.copy(permissions=15,desktop=true)
                     for ((tag,model) in listOf("DESKTOP" to desktop,
                         "KEYS" to desktop.desktopAction(Desk.KEYBOARD),
+                        "QUALITY" to live.copy(page=Page.SETTINGS,tuning=4,permissions=39,
+                            video=Quality(preferred=3,rate=12,supported=63,applied=0x640)),
                         "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {
                         val screen=scene(model,false,false,fonts)
                         assertTrue(screen.zones.isEmpty())
