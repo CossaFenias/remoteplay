@@ -15,6 +15,7 @@ Validate all JPEGs against the manifest, one node per filename prefix and explic
 | 19 USB can lead to a Wi-Fi badge | Show actual transport. Never copy sample values as live data. |
 | 23 recovery page | Q63 uses a blurred last frame, countdown and cancel. Hide imagery when access is lost. |
 | 26 example background audio enabled | Off initially. Replace demo reconnect control with real state handling. |
+| 27–29 and 38 touch layout | Live video, extra controls, undo/redo, tools, profiles, local document picker and actual transport replace sample interactions. Keep the audited panel and action anchors. |
 | 31 and 34 OS mock and tablet preview | Real system notifications, real tablet layout. Preserve rotation and locale across state changes. |
 
 ## AT-M1.1, AT-M1.2 and AT-M12.1

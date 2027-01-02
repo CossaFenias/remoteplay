@@ -4,6 +4,17 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M7.1 · Editor de comandos
+
+Usa o servidor interno M6.1 e o APK Android M7.1 adequado à ABI. Consulta o [relatório AT-M7.1](testing/0.1.0-dev.md). A edição é local e não exige instalar um controlador. Para verificar o efeito no jogo é necessário o ambiente de teste da M6.1.
+
+1. Abre uma transmissão autorizada. Mantém um botão premido enquanto abres a engrenagem. Entra em **Editor de comandos**. Confirma a libertação no PC, a continuidade do vídeo na prévia e a ausência de entradas no jogo durante toda a edição.
+2. Toca num comando para seleccionar. Arrasta para mover e usa a pinça, os cantos ou a barra de tamanho. Ao tocar no comando, a barra de opacidade passa a ajustar a selecção. Toca na legenda da opacidade para alternar entre o conjunto e a selecção. Com 50% em cada ajuste a opacidade combinada é 25%. Usa a etiqueta da prévia para mudar o estilo.
+3. Selecciona o analógico esquerdo ou direito para mudar o seu modo. Confirma a posição ao regressar ao modo fixo. Em **Ferramentas**, testa a grelha, o encaixe, o bloqueio e a ocultação. Para restaurar, escolhe o comando oculto na lista e desactiva a ocultação. Experimenta desfazer, refazer, repor e cancelar.
+4. Em **Perfis**, define o nome do layout e, opcionalmente, o jogo. Guarda para aplicar. Duplica com outro nome. Escolhe manualmente um perfil na lista e guarda para o activar. Ao escolher outro perfil, o rascunho actual é substituído. Confirma que um nome repetido não substitui outro perfil.
+5. Usa **Importar** ou **Exportar** para abrir o painel de ficheiros. Escolhe um documento local JSON. O ficheiro contém nomes e definições do layout. Evita nomes pessoais se o fores partilhar. A importação entra na prévia. Guarda com nome disponível para aplicar. Testa cancelar, ficheiro truncado, versão desconhecida e ficheiro superior a 64 KiB. Confirma que os perfis guardados ficam intactos.
+6. Roda o dispositivo, reinicia o cliente, testa ambas as orientações horizontais e repete em tablet. Confirma áreas de toque, opacidade, perfil activo e posições junto aos limites. Repete com os dois estilos, os três idiomas e os dois temas. Verifica a retoma depois de fechar o selector do sistema, que pode suspender a imagem por privacidade.
+
 ## Verificar M6.1 · Gamepad
 
 Usa os artefactos indicados no [relatório AT-M6.1](testing/0.1.0-dev.md). Mantém apenas o ZIP Windows e o APK da ABI do teu Android. Os APKs internos com nome Wi-Fi aceitam os dois transportes.

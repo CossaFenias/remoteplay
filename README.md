@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**Editor M7.1** — Durante a transmissão, abre a engrenagem e escolhe **Editor de comandos**. Edita o layout sobre o vídeo, guarda perfis por jogo e troca ficheiros JSON. Consulta o [guia de utilização e ensaio](docs/COMPILACAO.md) e o [relatório de validação](docs/testing/0.1.0-dev.md).
+
 **Gamepad M6.1** — A variante interna permite usar comandos táteis Xbox e DualSense durante uma transmissão autorizada. A saída Xbox no PC depende de uma integração opcional experimental. Consulta o [guia de teste](docs/COMPILACAO.md) e as [limitações do controlador](docs/decisions/M6.1.md).
 
 **USB M5.1** — As variantes internas permitem usar um cabo de dados e ADB autorizado com um PIN temporário. Para mudar de Wi-Fi para USB, confirma no Android. Consulta o [procedimento de ligação e recuperação](docs/COMPILACAO.md) e a [validação parcial](docs/testing/0.1.0-dev.md).

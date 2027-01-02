@@ -4,6 +4,8 @@
 
 ### Added
 
+- M7.1 Android touch editor with a live preview, per-control geometry, combined opacity, visibility, locks, grid, snap, history, named game layouts and validated local JSON import and export.
+
 - M6.1 live Android gamepad with two skins, independent sticks, configurable triggers and multi-touch, ordered encrypted input, an in-memory test device and optional external X360 output.
 
 - M5.1 Windows ADB discovery and offline selection, expiring USB PIN, encrypted framed media through reverse TCP forwarding, consent before moving a live session to USB and configurable recovery to authorised Wi-Fi.
