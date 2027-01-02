@@ -2,6 +2,14 @@
 
 M2.1 implements the Wi-Fi channel model over connected loopback sockets with synthetic payloads. The [contract tests](../../crates/transport/tests/contract.rs) use pre-authorised fixtures. The lifecycle below also describes future endpoint work. USB, discovery, identity management and real streams remain outside this milestone.
 
+## M6.1 live input attachment
+
+Use a separate TCP connection over LAN or the current ADB reverse tunnel. This live path prioritises ordered button transitions over datagram loss tolerance. The M2.1 synthetic Postcard contract below remains separately tested. A fresh Noise NK handshake protects the connection. Request type 7 uses the 65-byte pairing request, with the 32-byte owner at offset 1 and remaining bytes zero. The host requires an approved lease, current route, matching peer, live video and effective permission bits 0 and 2. Only the newest attachment remains active. The authenticated response contains byte 7. Rejection closes this connection only.
+
+Each subsequent encrypted record has 36 bytes, including 16 bytes of authentication overhead. Plaintext is a little-endian u64 sequence starting at one followed by a 12-byte Xbox snapshot. Offsets within the snapshot are 0 for u16 button mask, 2 and 3 for unsigned LT and RT, then 4, 6, 8 and 10 for signed i16 LX, LY, RX and RY. Y increases upwards. Button bits 0–3 are up, down, left and right. Bits 4–10 denote Start, Back, LS, RS, LB, RB and Guide. Bit 11 is reserved. Bits 12–15 are A, B, X and Y. Reject opposing directions and stale sequences.
+
+Android submits changed reports immediately, refreshing unchanged state approximately every 48 ms. The 32-entry queue resets to neutral on overflow. A report aged 200 ms in that queue retires the writer. A 200 ms receive deadline covers complete reports including partial reads. Cancellation attempts a final neutral report. The device worker resets and removes the target on termination. TCP buffering and native driver execution preclude a hard end-to-end latency guarantee.
+
 ## Version 1 wire format
 
 Each record starts with 20 authenticated bytes. Offsets 0–7 carry a big-endian session ID. Bytes 8–11 are revision 1, sender (host 0 or client 1), lane (control 0, input 1, video 2, audio 3) and reserved zero. Bytes 12–19 carry a big-endian per-direction, per-lane sequence starting at one. The RustCrypto ChaCha20-Poly1305 nonce is bytes 8–19. The full header is associated data. Ciphertext ends in a 16-byte tag. Use a fresh independent 32-byte session key for every attachment, including reconnects. Never restart a counter with the same key. Retire the session before exhaustion. The test keys have no identity value. Production pairing must establish both peer identity and new key material before attachment.

@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M6.1 em validação parcial. Os comandos usam a sobreposição do vídeo e um canal separado. Faltam ensaios físicos de multitoque, saída Xbox, neutralização, latência e revisão integral dos ecrãs. A integração Windows é experimental e depende de software externo descontinuado.
+
 M5.1 em validação parcial. O ADB local respondeu sem um Android ligado. O túnel, o emparelhamento e as mudanças de transporte precisam de confirmação em equipamento físico.
 
 M4.1 em validação parcial. O áudio Wi-Fi dispõe de captura WASAPI, Opus, reprodução Android e estimativa do desvio audiovisual. A confirmação física do som, das chamadas e do restauro do PC permanece pendente.
@@ -68,3 +70,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M3.2 | Validação parcial | [Servidor e CLI](docs/decisions/M3.2.md) | [AT-M3.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53169233255) e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53169218814) aprovados em `6670c49` | Faltam testes físicos de bandeja, energia, arranque, rede e Android e a confirmação visual integral. |
 | M4.1 | Validação parcial | [Áudio sincronizado](docs/decisions/M4.1.md) | [AT-M4.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53171885091) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53171871389) em `69c08f7` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53172758200) em `dfbab3f` aprovados | Faltam medição A/V física, chamadas, rotas, volume, restauro, segundo plano e validação visual integral. |
 | M5.1 | Validação parcial | [USB e continuidade](docs/decisions/M5.1.md) | [AT-M5.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53175521043) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53175507975) em `23bcf38` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53176152802) em `9b809b0` aprovados | Faltam ensaio físico do túnel, remoção do cabo, recuperação, desempenho e validação visual integral. |
+| M6.1 | Validação parcial | [Gamepad virtual](docs/decisions/M6.1.md) | [AT-M6.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53259378736) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53259367392/job/164934617919) em `8b3a8e9` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53259686658) em `3959acb` aprovados | Faltam validação do controlador, testes em equipamento real, latência e revisão visual integral. |

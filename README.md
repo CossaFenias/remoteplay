@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**Gamepad M6.1** — A variante interna permite usar comandos táteis Xbox e DualSense durante uma transmissão autorizada. A saída Xbox no PC depende de uma integração opcional experimental. Consulta o [guia de teste](docs/COMPILACAO.md) e as [limitações do controlador](docs/decisions/M6.1.md).
+
 **USB M5.1** — As variantes internas permitem usar um cabo de dados e ADB autorizado com um PIN temporário. Para mudar de Wi-Fi para USB, confirma no Android. Consulta o [procedimento de ligação e recuperação](docs/COMPILACAO.md) e a [validação parcial](docs/testing/0.1.0-dev.md).
 
 **Áudio M4.1** — As variantes Wi-Fi internas permitem transmitir todo o áudio da saída predefinida do Windows, mesmo com o padrão de vídeo. O Android regula o volume local. A reprodução no PC em simultâneo é opcional. Consulta as [instruções e limitações](docs/COMPILACAO.md) antes do ensaio físico.

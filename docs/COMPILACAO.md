@@ -4,6 +4,17 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M6.1 · Gamepad
+
+Usa os artefactos indicados no [relatório AT-M6.1](testing/0.1.0-dev.md). Mantém apenas o ZIP Windows e o APK da ABI do teu Android. Os APKs internos com nome Wi-Fi aceitam os dois transportes.
+
+1. Testa primeiro sem controlador. Autoriza imagem e gamepad no servidor, inicia a transmissão e confirma que o painel de sessão indica a indisponibilidade Xbox. Confirma que o vídeo e o áudio continuam. O aviso aparece após a tentativa de ligação do comando.
+2. A saída Xbox é experimental. O [fabricante encerrou a manutenção do ViGEm](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). Não há instalação automática. Para o ensaio de compatibilidade usa apenas um PC de teste com o ViGEmBus assinado já instalado e o ViGEmClient x64 de origem verificada. A instalação do controlador pelo responsável do PC requer autorização administrativa explícita. Não desactives a verificação de assinaturas. Define a variável de ambiente `REMOTEPLAY_VIGEM_CLIENT` apenas no processo de teste com o caminho absoluto da DLL local de confiança antes de abrir o servidor. Sem essa variável a aplicação não carrega a DLL.
+3. No Android abre a engrenagem e **Estilo do comando**. Alterna entre DualSense e Xbox. Confere em `joy.cpl` e num jogo XInput se existe apenas um dispositivo. Verifica todos os pares de botões, incluindo os cliques. Share e Create usam a acção View. Testa Guide num ambiente em que o sistema permita observar essa entrada. Não há vibração.
+4. Testa os dois analógicos fixos e depois apenas um flutuante. Muda a divisão de 50% para 60%. Inicia toques nas margens, sobre a linha e junto dos limites. Cruza os dedos. Mantém os dois analógicos inclinados enquanto carregas em dois botões e num gatilho, se o painel aceitar cinco contactos. Levanta um dedo de cada vez. Testa toque rápido, duplo toque, pressão prolongada, arrasto com transferência, sobreposição e retenção. Compara gatilho digital e arrasto analógico para baixo.
+5. Muda raio, inversão, resposta, sensibilidade e zonas mortas de cada lado. Confirma o restauro após fechar e abrir o cliente. Testa menu, perda de foco, rotação, bloqueio do PC, pausa, `remoteplay.exe input lock`, `remoteplay.exe input unlock`, revogação e remoção do cabo com o gatilho premido. Confirma que o comando fica neutro e é removido ao sair. Verifica que não regressam entradas antigas ao retomar.
+6. Repete por Wi-Fi e USB. Filma o toque e a reacção no Android com uma câmara de alta velocidade. Regista frequência, amostra, mediana, p95 e incerteza por transporte. O prazo de silêncio de 200 ms é um mecanismo de segurança e não mede a latência.
+
 ## Verificar M5.1 por USB
 
 Usa o ZIP `windows-visual-demo` e apenas o APK `android-wifi-armeabi-v7a` ou `android-wifi-arm64-v8a` adequado à ABI, indicados no [relatório AT-M5.1](testing/0.1.0-dev.md). Os pacotes internos mantêm os nomes anteriores e incluem os dois transportes. Não é necessário compilar no PC.
@@ -58,7 +69,7 @@ Abre o terminal na pasta do servidor. Em PowerShell, usa o canal de saída para 
 | `approve G`, `deny G` | Usa o número de geração de `status` apenas depois de confirmar a origem do pedido. A aprovação no terminal só vale para a sessão atual. |
 | `pause`, `resume`, `disconnect` | Pausar, retomar ou terminar a sessão. |
 | `source pattern`, `source primary`, `profile 720p60`, `bitrate 8`, `bitrate 12` | Escolher origem, confirmar o perfil disponível ou pedir 8 ou 12 Mb/s. |
-| `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. A transmissão do áudio começa na M4.1. Os comandos de jogo ficam para uma etapa posterior. |
+| `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. O bloqueio de entrada interrompe a saída do comando da M6.1. |
 | `audio android`, `audio both` | Desde a M4.1, pedir reprodução apenas no Android ou também no PC durante a sessão actual. |
 | `device N toggle R`, `device N revoke` | Usa o índice atual a partir de 1. Os valores de R são `image`, `audio`, `gamepad`, `desktop`, `source`, `quality` e `auto`. Confirma o resultado com `devices` antes de repetir. |
 

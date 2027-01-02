@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q24–35 | [M6.1 virtual gamepad](M6.1.md) | Single Xbox mapping, independent touch ownership, opt-in compatibility adapter and a separate authenticated channel. |
 | Q55–61 | [M5.1 authorised ADB tunnel](M5.1.md) | Use an expiring USB PIN, obtain handoff consent and retain a single approved lease across transport changes. |
 | Q18–23, Q214–216 | [M4.1 system audio and playout](M4.1.md) | Independent permissions and transport, stereo Opus and bounded adaptive buffering. |
 | Q86–109, Q200–203, Q278 | [M3.2 user-session server](M3.2.md) | Default to live operation, keep tray startup opt-in and restrict local commands to the logon session. |
