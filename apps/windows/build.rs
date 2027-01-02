@@ -7,6 +7,7 @@ fn main() {
             "capture/monitor.hpp",
             "video/encoder.hpp",
             "platform-windows/video.cpp",
+            "platform-windows/gamepad.cpp",
             "platform-windows/shell.cpp",
             "audio/loopback.cpp",
         ] {
@@ -20,6 +21,7 @@ fn main() {
             .include("../../target/opus/opus-1.5.2/include")
             .file(format!("{root}/audio/loopback.cpp"))
             .file(format!("{root}/platform-windows/video.cpp"))
+            .file(format!("{root}/platform-windows/gamepad.cpp"))
             .file(format!("{root}/platform-windows/shell.cpp"))
             .compile("rp_video");
         let opus = std::path::Path::new("../../target/opus/build/Release");

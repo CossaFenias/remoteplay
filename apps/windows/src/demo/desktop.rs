@@ -192,6 +192,7 @@ impl Desktop {
         ui.set_muted(limits.muted);
         ui.set_simultaneous(video.simultaneous.load(Ordering::Relaxed));
         ui.set_sound_error(video.audio.load(Ordering::Relaxed) == 2);
+        ui.set_pad_error(video.pad_error.load(Ordering::Acquire));
         ui.set_blocked(limits.input_locked);
         ui.set_latency(
             rtt.map_or_else(|| "—".to_string(), |ms| format!("{ms} ms"))

@@ -10,6 +10,8 @@ use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 mod adb;
 #[allow(unsafe_code)]
 mod audio;
+#[allow(unsafe_code)]
+mod gamepad;
 mod desktop;
 mod engine;
 mod local;
@@ -297,6 +299,11 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
         let media = media.clone();
         std::thread::spawn(move || adb::run(host, media))
     };
+    let pad = {
+        let host = host.clone();
+        let media = media.clone();
+        std::thread::spawn(move || gamepad::run(host, media))
+    };
     let sound = {
         let host = host.clone();
         let media = media.clone();
@@ -489,6 +496,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     drop(shutdown);
     let _ = cable.join();
     let _ = encoder.join();
+    let _ = pad.join();
     let _ = sound.join();
     drop(timer);
     ui.on_act(|_| {});

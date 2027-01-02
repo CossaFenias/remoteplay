@@ -1,6 +1,7 @@
 // Ordered locales: English, European Portuguese, Brazilian Portuguese.
 export global Words {
     in-out property <int> locale;
+    out property <string> pad-error: locale == 0 ? "Xbox unavailable · Block input" : "Xbox indisponível · Bloquear entrada";
     out property <string> system-mix: locale == 0 ? "Share all PC audio" : locale == 1 ? "Partilhar todo o áudio do PC" : "Compartilhar todo o áudio do PC";
     out property <string> mix-notice: locale == 0 ? "Audio access includes all PC sound." : "A permissão inclui todo o áudio do PC.";
     out property <string> sound-error: locale == 0 ? "Audio unavailable" : "Áudio indisponível";

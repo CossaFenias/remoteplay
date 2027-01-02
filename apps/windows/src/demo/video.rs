@@ -65,6 +65,7 @@ pub(super) struct State {
     pub stop: AtomicBool,
     pub wake: AtomicBool,
     pub simultaneous: AtomicBool,
+    pub pad_error: AtomicBool,
     pub audio: AtomicU8,
     pub power_error: AtomicBool,
     pub load: AtomicU8,

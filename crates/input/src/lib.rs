@@ -22,9 +22,7 @@ impl State {
         Some(Self {
             buttons,
             triggers: [bytes[2], bytes[3]],
-            axes: std::array::from_fn(|i| {
-                i16::from_le_bytes([bytes[4 + i * 2], bytes[5 + i * 2]])
-            }),
+            axes: std::array::from_fn(|i| i16::from_le_bytes([bytes[4 + i * 2], bytes[5 + i * 2]])),
         })
     }
 }

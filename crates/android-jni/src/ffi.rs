@@ -149,7 +149,8 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
             // SAFETY: copy one fixed report before returning to the VM.
             unsafe {
                 let api = &**env;
-                if data.is_null() || api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != 12 {
+                if data.is_null() || api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != 12
+                {
                     return Err(Error::InvalidSize);
                 }
                 api.GetByteArrayRegion.ok_or(Error::Unavailable)?(
