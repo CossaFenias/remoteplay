@@ -98,3 +98,7 @@ The 17 Windows rows above remain the Figma observations. The following actions a
 | F10 or Exit in Preferences | Close the prototype process | Distinct from the simulated server exit to 2-7 |
 
 The stateful player can carry changes across previews. Compare by key and visible data, not node ID alone. Tablet preview goes through a phone-sized handshake. After USB the sample can show a Wi-Fi badge. Production follows the actual connection and viewport.
+
+## M9.1 live video
+
+The first 2-26 row opens the [2-18](references/android/2-18.jpg) card grid inside the running session. Back restores settings and the bottom action restores video. Performance and Balanced split their action into separate frame rates. Quality offers 60 FPS. The left panel shows applied mode, codec, target rate, reduction reason, rate controls and decoder retry. Guest access is read-only. The 2-24 badge follows applied quality. The offline walkthrough retains its three original actions.

@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**Qualidade adaptativa M9.1** — Na variante interna, abre a engrenagem e escolhe **Qualidade**. O Windows controla a permissão por dispositivo. A preferência inicial é 720p60 e a rede pode reduzir temporariamente a qualidade. Consulta o [guia de ensaio](docs/COMPILACAO.md) e a [validação parcial](docs/testing/0.1.0-dev.md).
+
 **Modo Desktop M8.1** — A variante interna Android permite controlar o monitor principal com touchpad, toque absoluto e teclados. É preciso guardar o dispositivo no Windows e autorizar **Rato e teclas**. Consulta o [guia de utilização](docs/COMPILACAO.md) e o [relatório de validação](docs/testing/0.1.0-dev.md).
 
 **Editor M7.1** — Durante a transmissão, abre a engrenagem e escolhe **Editor de comandos**. Edita o layout sobre o vídeo, guarda perfis por jogo e troca ficheiros JSON. Consulta o [guia de utilização e ensaio](docs/COMPILACAO.md) e o [relatório de validação](docs/testing/0.1.0-dev.md).
@@ -16,7 +18,7 @@ Projeto de Cossa para uso pessoal, com repositório público. O objetivo é tran
 
 **Servidor M3.2** — O pacote interno Windows abre o servidor real por defeito. O arranque automático é opcional e começa desativado. Usa F1 para configurar a janela e a bandeja. Consulta o [guia da CLI e dos ensaios](docs/COMPILACAO.md) e o [relatório AT-M3.2](docs/testing/0.1.0-dev.md). Para a demonstração simulada usa `remoteplay.exe --demo`.
 
-**Vídeo M3.1** — O [ensaio por Wi-Fi](docs/COMPILACAO.md) começa com um contador animado. No Windows, seleciona **Partilhar monitor principal** para enviar o ecrã. O perfil solicitado é H.264 a 720p60. A [validação física](docs/testing/0.1.0-dev.md) está pendente.
+**Vídeo M3.1** — O [ensaio por Wi-Fi](docs/COMPILACAO.md) começa com um contador animado. No Windows, seleciona **Partilhar monitor principal** para enviar o ecrã. Na M3.1 o perfil era H.264 a 720p60. A [validação física](docs/testing/0.1.0-dev.md) está pendente.
 
 **Confiança e dados locais M2.3** — O modo Wi-Fi permite guardar um Android com aprovação explícita, definir seis permissões, escolher a política de retoma e revogar o acesso. Usa as [instruções da M2.3](docs/COMPILACAO.md) e instala as duas pontas desta etapa. Os testes usam dados sintéticos. Consulta o [relatório](docs/testing/0.1.0-dev.md) para os limites da validação.
 

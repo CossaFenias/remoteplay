@@ -77,3 +77,20 @@ Use established authenticated, encrypted channels bound to the same session. Kee
 ## Required fixtures
 
 Test cross-version compatibility, truncated input, expiry, host denial, second client, permission changes, competing source selections, stale media, input interruption and repeated shutdown. See [acceptance criteria](../testing/README.md).
+
+## M9.1 internal video extension
+
+For the authenticated video offer and operation 1 heartbeat, bytes 36 through 39 carry an unsigned big-endian word. Other operations, especially invitations, audio and PIN, keep their existing layouts. The host scopes the word to the current video offer.
+
+| Bits | Meaning |
+|---|---|
+| 0–5, 6–11 | AVC and HEVC decoder masks in the established profile order |
+| 12–14 | Preferred profile index 0–4 |
+| 15–19 | Manual Mb/s or zero for automatic |
+| 20, 21 | Reference loss on reattachment, decoder limitation |
+| 22–29 | Explicit retry counter modulo 256 |
+| 30 | Extension advertised |
+
+Only effective quality permission allows remote preference, manual rate or explicit retry changes. The host independently validates local overrides and caps rates. An unmarked peer receives legacy 720p60 AVC with no header change.
+
+Each authenticated video fragment retains its 12-byte prefix. For negotiated video, the low 20 bits of the length word hold the bounded byte count. The upper 12 bits hold the applied tag. Bits 0–2 of the tag are mode 0–5, bit 3 selects HEVC, bits 4–8 carry target Mb/s and bits 9–11 carry the reason (0 normal, 1 local, 2 network, 3 decoder, 4 unsupported mode). All fragments in an access unit must agree. A zero tag represents legacy 720p60 AVC. JNI operation -17 updates the next offer and heartbeat. Operation -18 reads the last tag on the sole video consumer after -5 returns a complete unit. The PTS, audio stream and packet capacity stay unchanged.

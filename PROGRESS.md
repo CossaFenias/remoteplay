@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M9.1 em validação parcial. A variante interna distingue perfil pretendido e aplicado. Faltam os ensaios físicos de adaptação, do limite de 2 s, dos codificadores e da fidelidade visual.
+
 M8.1 em validação parcial. O modo Desktop requer imagem e permissão de rato e teclas no Windows. Faltam testes físicos de coordenadas, teclado, perda de foco, restauro de sobreposições, mudança de modo e neutralização.
 
 M7.1 em validação parcial. O editor Android permite guardar perfis locais e pré-visualizar ajustes durante a sessão. Faltam ensaios físicos com vídeo, comandos, rotação e selector de documentos, além da revisão visual integral.
@@ -77,3 +79,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M6.1 | Validação parcial | [Gamepad virtual](docs/decisions/M6.1.md) | [AT-M6.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53259378736) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53259367392/job/164934617919) em `8b3a8e9` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53259686658) em `3959acb` aprovados | Faltam validação do controlador, testes em equipamento real, latência e revisão visual integral. |
 | M7.1 | Validação parcial | [Editor de layouts](docs/decisions/M7.1.md) | [AT-M7.1](docs/testing/0.1.0-dev.md) · [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53261659227) aprovado em `9a03b1c` com 84 medições do editor | Faltam vídeo e neutralização em equipamento real, selector de documentos, rotação e revisão visual integral. |
 | M8.1 | Validação parcial | [Modo Desktop](docs/decisions/M8.1.md) | [AT-M8.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53263607675) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53263596976) em `6dd6d3f` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53264809741) em `9d74886` aprovados | Faltam ensaios físicos do cursor, teclados, permissões, gestos e revisão visual integral. |
+| M9.1 | Validação parcial | [Qualidade adaptativa](docs/decisions/M9.1.md) | [AT-M9.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53290769018) em `f0cd53f`, [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53290886842) em `ed50f8c` e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53291446720) em `78cf034` aprovados | Faltam medição de 2 s até à apresentação, GPU, descodificação e recuperação física em Wi-Fi e USB. |

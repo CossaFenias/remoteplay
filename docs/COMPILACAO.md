@@ -4,6 +4,16 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M9.1 · Qualidade adaptativa
+
+Usa o ZIP interno Windows e apenas o APK Wi-Fi da ABI do dispositivo indicados no [relatório](testing/0.1.0-dev.md). O APK também suporta USB. Mantém o padrão de teste animado para evitar capturas pessoais.
+
+1. Emparelha como convidado. Abre a engrenagem e **Qualidade**. Confirma que é só de leitura. Guarda o dispositivo e autoriza a qualidade no Windows. Podes usar `remoteplay.exe devices` e `remoteplay.exe device N toggle quality` após confirmar o índice e o estado.
+2. Começa em 720p60. Em Performance e Balanced escolhe 30 ou 60 FPS. Em Quality escolhe 1440p60. Verifica os perfis indisponíveis, o perfil ativo e o codec em `remoteplay.exe diagnostics`. O modo 480p30 é automático. Alterna entre automático e manual com o botão central da taxa e ajusta com − e +.
+3. Com vídeo em movimento, limita a rede de teste progressivamente. Regista taxa, resolução, FPS e motivo. Retira o limite, verifica a recuperação por patamares de cinco janelas estáveis e confirma a preferência original. Repete com USB, carga do PC e um descodificador lento. Usa **Repetir teste** para voltar a avaliar o dispositivo.
+4. Em três PCs com Intel, NVIDIA e AMD, compara a identificação com o codificador ativo. Testa falha de HEVC, retorno a H.264 e o modo automático sem aceleração disponível. Verifica o aviso persistente de CPU, o modo CPU forçado e a revogação de qualidade durante a sessão.
+5. Filma a ação de seleção e o primeiro quadro novo no Android. Conta os quadros decorridos e divide pela frequência da câmara. Exige até 2 s por mudança e regista todas as tentativas por perfil e por transporte, incluindo falhas. Confirma continuidade do áudio, comandos e sessão. Segue a [matriz física](testing/README.md) e evita gravar QR, PIN e outras aplicações.
+
 ## Verificar M8.1 · Modo Desktop
 
 Usa os dois pacotes internos do [relatório AT-M8.1](testing/0.1.0-dev.md), o ZIP Windows e apenas o APK da ABI do teu Android. O modo Desktop não requer o controlador Xbox. Usa um documento de teste sem conteúdo pessoal.
@@ -91,7 +101,7 @@ Abre o terminal na pasta do servidor. Em PowerShell, usa o canal de saída para 
 | `show`, `server start`, `server stop`, `exit` | Abrir janela, iniciar ou parar a escuta, terminar o processo. A CLI atua na instância já aberta. |
 | `approve G`, `deny G` | Usa o número de geração de `status` apenas depois de confirmar a origem do pedido. A aprovação no terminal só vale para a sessão atual. |
 | `pause`, `resume`, `disconnect` | Pausar, retomar ou terminar a sessão. |
-| `source pattern`, `source primary`, `profile 720p60`, `bitrate 8`, `bitrate 12` | Escolher origem, confirmar o perfil disponível ou pedir 8 ou 12 Mb/s. |
+| `source pattern`, `source primary`, `profile auto`, `profile 720p30`, `profile 720p60`, `profile 1080p30`, `profile 1080p60`, `profile 1440p60`, `bitrate auto`, `bitrate N` | Escolher origem ou definir perfil e taxa no PC. N aceita 1–30 Mb/s. Cada opção local tem prioridade até `auto`, reposição ou nova sessão. |
 | `audio mute`, `audio unmute`, `input lock`, `input unlock` | Restringir recursos temporariamente. O bloqueio de entrada interrompe a saída do comando da M6.1. |
 | `audio android`, `audio both` | Desde a M4.1, pedir reprodução apenas no Android ou também no PC durante a sessão actual. |
 | `device N toggle R`, `device N revoke` | Usa o índice atual a partir de 1. Os valores de R são `image`, `audio`, `gamepad`, `desktop`, `source`, `quality` e `auto`. Confirma o resultado com `devices` antes de repetir. |

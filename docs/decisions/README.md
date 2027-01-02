@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q1, Q3–8 | [M9.1 adaptive video](M9.1.md) | Retain preferences and adapt verified video output independently. |
 | Q44–49, Q132–133, Q136–140 | [M8.1 Desktop](M8.1.md) | Require explicit Desktop access on the shared primary monitor. Use one input worker for both modes. |
 | Q36–43 | [M7.1 touch editor](M7.1.md) | Store normalised per-control profiles, isolate draft input and exchange only validated layout JSON. |
 | Q24–35 | [M6.1 virtual gamepad](M6.1.md) | Single Xbox mapping, independent touch ownership, opt-in compatibility adapter and a separate authenticated channel. |
