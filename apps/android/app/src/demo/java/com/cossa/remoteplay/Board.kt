@@ -45,6 +45,14 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     private var scale = 1f
     fun t(key: String) = Words.get(key, s.language)
     fun layer(draw: (Canvas) -> Unit) { layers.add(draw) }
+    // Invisible controls retain their touch zones until the user locks input.
+    fun hideControls() {
+        layers.clear()
+        descriptions.clear()
+        targets.clear()
+        deskKeys.clear()
+    }
+
     fun paint(canvas: Canvas) {
         if (!s.network || !s.streaming || !s.firstFrame) canvas.drawColor(bg)
         layers.forEach { it(canvas) }

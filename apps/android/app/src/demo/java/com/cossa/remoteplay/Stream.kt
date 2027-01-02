@@ -48,7 +48,7 @@ internal fun Board.stream() {
         button(421, 245, 181, t("disconnect"), HOME, Tokens.danger, size = 12)
         return
     }
-    if (s.network && s.firstFrame && (s.view.hidden || s.tuning==7)) {
+    if (s.network && s.firstFrame && s.tuning==7) {
         compactHud()
         return
     }
@@ -67,13 +67,9 @@ internal fun Board.stream() {
         if (s.view.shortcut) hit(Area(65,16,123,40),t("mode"),DESK,Desk.MODE.ordinal)
         if (s.playing) pad(s.pad, false)
         if (s.desktop) desktopBar()
+        if (s.view.hidden) hideControls()
         if (s.firstFrame) compactHud()
-        if (s.view.hidden && !s.cablePrompt) {
-            targets.clear()
-            descriptions.clear()
-            deskKeys.clear()
-        }
-        if (s.saved) {
+        if (s.saved && !s.view.hidden) {
             box(w/2-77,67,154,31,Tokens.confirmation)
             text(w/2,75,t("stored"),12,1,good,142,true)
         }

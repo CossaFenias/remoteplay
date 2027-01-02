@@ -21,6 +21,17 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun hudPreferences() {
+        val prefs=org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("hudTest",0)
+        val u=Ui(hud=false,hudStyle=HudStyle(15,1,80,2,40,5000,6400,120))
+        u.saveHud(prefs)
+        assertEquals(u,Ui().restoreHud(prefs))
+        prefs.edit().putInt("hud.refresh",0).putInt("hud.color",99).apply()
+        val safe=Ui().restoreHud(prefs)
+        assertEquals(1000,safe.hudStyle.refresh)
+        assertEquals(0,safe.hudStyle.color)
+    }
+
     @Test fun controlPreferences() {
         val prefs = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("padTest",0)
         val state = Ui(tuning=0).adjust(0).adjust(1).copy(tuning=2).adjust(0).adjust(9)
@@ -455,6 +466,12 @@ class VisualTest {
                         }
                         shot.recycle()
                     }
+                    val invisible=scene(live.desktopAction(Desk.HIDE),false,false,fonts)
+                    assertEquals(scene(live,false,false,fonts).zones,invisible.zones)
+                    assertTrue(invisible.targets.isEmpty())
+                    val quiet=scene(live.copy(hud=false,readings=Readings(60,59,12)),false,false,fonts)
+                    assertFalse(quiet.t("hudWarning") in quiet.descriptions)
+                    assertFalse(quiet.t("capture") in quiet.descriptions)
                     val hidden=scene(desktop.desktopAction(Desk.HIDE),false,false,fonts)
                     assertTrue(hidden.t("capture") in hidden.descriptions)
                     assertTrue(hidden.deskKeys.isEmpty() && hidden.targets.isEmpty())

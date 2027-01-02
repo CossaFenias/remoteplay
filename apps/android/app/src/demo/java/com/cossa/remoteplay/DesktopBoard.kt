@@ -35,8 +35,8 @@ internal fun Board.desktopBar() {
     }
     if (!s.controlling) {
         if (s.permissions and 8==0 && s.firstFrame) {
-            box(w/2-247,74,494,40,panel)
-            text(w/2,87,t("deskDenied"),12,1,sub,470,true)
+            box(w/2-247,116,494,40,panel)
+            text(w/2,129,t("deskDenied"),12,1,sub,470,true)
         }
         return
     }
