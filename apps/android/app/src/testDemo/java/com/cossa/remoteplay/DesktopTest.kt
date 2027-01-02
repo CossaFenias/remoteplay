@@ -53,6 +53,21 @@ class DesktopTest {
         assertArrayEquals(ByteArray(12),log.last())
     }
 
+    @Test fun visibilityPolicy() {
+        val off=ViewOptions()
+        assertEquals(off,off.afterIdle(60000,false))
+        val hide=off.copy(idle=2,keyboard=true)
+        assertEquals(hide,hide.afterIdle(9999,false))
+        assertEquals(hide,hide.afterIdle(10000,true))
+        val hidden=hide.afterIdle(10000,false)
+        assertTrue(hidden.hidden && !hidden.locked && !hidden.keyboard)
+        assertTrue(off.copy(idle=1).afterIdle(10000,false).dim)
+        val model=Ui(view=hidden)
+        assertFalse(model.desktopAction(Desk.WAKE).view.hidden)
+        assertFalse(model.desktopAction(Desk.SHORTCUT).view.shortcut)
+        assertTrue(model.desktopAction(Desk.RESTORE).view.double)
+    }
+
     @Test fun isolation() {
         val s=DemoSession(Ui(network=true,page=Page.VIDEO,paired=true,firstFrame=true,permissions=15))
         val layout=s.ui.layout

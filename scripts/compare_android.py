@@ -80,7 +80,8 @@ def compare():
         report.append(f'<h3>{item.stem}</h3><img src="{item.name}" alt="{item.stem}">')
     baseline = len(rows)
     # Measure the actual session pages in addition to the offline prototype.
-    for state, key in (("EDITOR", "2-27"), ("CHANGED", "2-28"), ("FILES", "2-29")):
+    for state, key in (("EDITOR", "2-27"), ("CHANGED", "2-28"), ("FILES", "2-29"),
+                       ("INPUT", "2-26"), ("DESKTOP", "2-24"), ("KEYS", "2-24")):
         for language in range(3):
             for theme in ("false", "true"):
                 stem = f"wifi-{language}-{theme}-{state}"
@@ -90,13 +91,19 @@ def compare():
                     raise ValueError(stem)
                 report.append(f'<h3>{stem} · {key}</h3><img src="{stem}.png" alt="{stem}">')
                 for name, rect in TOKENS["geometry"][key].items():
+                    # Desktop uses the gear and settings grid. Gamepad-only anchors
+                    # and the layout editor action do not exist in these extensions.
+                    if key == "2-24" and name != "gear":
+                        continue
+                    if key == "2-26" and name == "editor":
+                        continue
                     actual = measure(candidate, rect)
                     delta = [a-b for a, b in zip(actual, rect)] if actual else ["missing"] * 4
                     ok = actual and max(map(abs, delta)) <= LIMIT
                     rows.append([stem, name, *delta, "", "pass" if ok else "fail"])
                     if not ok:
                         print(f"::error::{stem} {name}: expected {rect}, got {actual}")
-    print(f"{len(rows)-baseline} editor rectangles, 18 live layout views")
+    print(f"{len(rows)-baseline} live rectangles, 18 layout and 18 Desktop views")
     with (OUT / "geometry.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["frame", "anchor", "dx", "dy", "dw", "dh", "rgb_mae", "result"])

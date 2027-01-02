@@ -14,6 +14,14 @@ internal data class ViewOptions(
     val hidden: Boolean = false, val locked: Boolean = false, val dim: Boolean = false,
     val keyboard: Boolean = false, val text: Boolean = false
 ) {
+    fun afterIdle(elapsed: Long, touching: Boolean): ViewOptions {
+        if (touching || elapsed<10000 || hidden || text) return this
+        return when (idle) {
+            1 -> copy(dim=true)
+            2 -> clear().copy(hidden=true)
+            else -> this
+        }
+    }
     fun clear() = copy(hidden=false,locked=false,dim=false,keyboard=false,text=false)
 }
 

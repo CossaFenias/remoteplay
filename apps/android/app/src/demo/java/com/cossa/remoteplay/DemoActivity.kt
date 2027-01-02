@@ -100,11 +100,9 @@ class DemoActivity : ComponentActivity() {
                     lastTouch=android.os.SystemClock.uptimeMillis()
                     while (isActive) {
                         delay(500)
-                        if (!touching && android.os.SystemClock.uptimeMillis()-lastTouch>=10000) {
-                            val u=session.ui
-                            if (u.view.idle==1) session.update(u.copy(view=u.view.copy(dim=true)))
-                            else session.act(Action.DESK,Desk.HIDE.ordinal)
-                        }
+                        val u=session.ui
+                        val next=u.view.afterIdle(android.os.SystemClock.uptimeMillis()-lastTouch,touching)
+                        if (next!=u.view) session.update(u.copy(view=next))
                     }
                 }
             }

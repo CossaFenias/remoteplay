@@ -3,6 +3,7 @@ package com.cossa.remoteplay
 /** Offline demo strings in English, European Portuguese and Brazilian Portuguese. */
 internal object Words {
     private val labels = mapOf(
+        "deskSpace" to listOf("Space", "Espaço", "Espaço"),
         "deskTitle" to listOf("Input & overlays", "Entrada e sobreposições", "Entrada e sobreposições"),
         "deskTap" to listOf("Absolute touch", "Toque absoluto", "Toque absoluto"),
         "deskRel" to listOf("Relative touchpad", "Touchpad relativo", "Touchpad relativo"),

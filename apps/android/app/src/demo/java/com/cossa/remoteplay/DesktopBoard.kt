@@ -4,10 +4,12 @@ import com.cossa.remoteplay.Action.*
 
 internal fun Board.desktopOptions() {
     val v=s.view
+    text(24,90,t("right3"),10,2,link)
+    text(428,90,t("deskTitle"),10,2,link)
     fun row(index: Int,title: String,value: String,action: Desk) {
         val x=if (index<4) 24 else 428
-        val y=104+index%4*52
-        val a=Area(x,y,388,46)
+        val y=112+index%4*49
+        val a=Area(x,y,388,44)
         box(a,panel,line,7)
         text(x+12,y+6,t(title),11,1,sub,304)
         text(x+12,y+22,value,13,1,ink,304)
@@ -65,7 +67,7 @@ internal fun Board.desktopBar() {
             listOf(";" to 186,"'" to 222,"Enter" to 13),
         listOf("Shift" to 16) + "ZXCVBNM".map { it.toString() to it.code } +
             listOf("," to 188,"." to 190,"/" to 191,"↑" to 38,"Del" to 46),
-        listOf("Ctrl" to 17,"Alt" to 18,"␣" to 32,"Ins" to 45,"Home" to 36,"End" to 35,
+        listOf("Ctrl" to 17,"Alt" to 18,t("deskSpace") to 32,"Ins" to 45,"Home" to 36,"End" to 35,
             "PgUp" to 33,"PgDn" to 34,"←" to 37,"↓" to 40,"→" to 39)
     )
     rows.forEachIndexed { i, keys ->
