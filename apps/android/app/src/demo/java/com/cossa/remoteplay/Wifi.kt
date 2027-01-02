@@ -76,6 +76,8 @@ internal fun WifiEffects(session: DemoSession) {
         var offered = false
         var nextProbe = 0L
         val empty = ByteArray(0)
+        val catalog=ByteArray(396)
+        session.update(session.ui.copy(sources=Sources()))
         try {
             while (isActive) {
                 if (recovery.remaining(SystemClock.elapsedRealtime()) == 0) {
@@ -100,6 +102,8 @@ internal fun WifiEffects(session: DemoSession) {
                         offered = false
                     }
                 }
+                val wanted=if (locked) 0 else session.ui.sources.pending
+                if (wanted!=0) withContext(Dispatchers.IO) { WifiNative.step(-19,wanted,catalog) }
                 var packet = step(0, flags)
                 if (packet < 0 && session.ui.usb && session.ui.fallback && !locked) {
                     suspendMedia()
@@ -111,6 +115,15 @@ internal fun WifiEffects(session: DemoSession) {
                 val result = if (packet < 0) packet else packet and 255
                 val paused = result == 2 && packet and 16384 != 0
                 val mask = if (result == 2) (packet shr 8) and 63 else 0
+                if (!locked && mask and 1!=0 && withContext(Dispatchers.IO) { WifiNative.step(-19,0,catalog) }==1L) {
+                    val current=session.ui
+                    val updated=current.sources.snapshot(catalog,wanted)
+                    val changed=current.sources.epoch!=updated.epoch
+                    session.update(current.copy(sources=updated,firstFrame=current.firstFrame && !changed,
+                        video=if(changed) current.video.copy(applied=0) else current.video,
+                        view=if(changed) current.view.clear() else current.view,
+                        cablePrompt=current.cablePrompt && !changed,authorisedPreview=if(changed) null else current.authorisedPreview))
+                }
                 if (result == 2 && packet and 65536 != 0 && !stored) {
                     stored = withContext(Dispatchers.IO) { runCatching { tickets.remember() }.isSuccess }
                     if (!stored) {
@@ -148,7 +161,7 @@ internal fun WifiEffects(session: DemoSession) {
                         offered = present
                     }
                 }
-                delay(900)
+                delay(if (session.ui.streaming) 300 else 900)
             }
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { WifiNative.step(-1, 0, empty) }

@@ -53,8 +53,8 @@ private fun TextEntry(board: Board, input: DesktopInput, factor: Float) {
 internal fun DesktopLayer(board: Board, session: DemoSession, scale: Float, factor: Float) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val v = board.s.view
-    val link = remember(size,scale,v.absolute,v.fit,board.s.usb) {
-        DesktopLink(VideoFrame(size.width,size.height,v.fit),v.absolute)
+    val link = remember(size,scale,v.absolute,v.fit,board.s.usb,board.s.sources.current) {
+        DesktopLink(VideoFrame(size.width,size.height,v.fit,board.s.sources.current),v.absolute)
     }
     val input = link.input
     val menus = remember(link) { mutableMapOf<Int,Target>() }

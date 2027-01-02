@@ -53,6 +53,7 @@ internal data class Ui(
     val editor: LayoutEdit? = null,
     val pad: Pad = Pad(),
     val controls: Controls = Controls(),
+    val sources: Sources = Sources(),
     val video: Quality = Quality(),
     val tuning: Int = -1,
     val focused: Boolean = true,
@@ -94,7 +95,7 @@ internal data class Ui(
     val playing get() = interactive && !desktop && permissions and 4 != 0
     val canListen get() = streaming && paired && !hostPaused && !interrupted &&
         (!hidden || background) && permissions and 2 != 0
-    val canRender get() = streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
+    val canRender get() = !sources.lost && streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
     val streaming get() = if (network) page == Page.EDIT || page == Page.TRANSFER || page == Page.VIDEO || page == Page.CONFIRM || page == Page.SETTINGS else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
@@ -129,6 +130,7 @@ internal class DemoSession(initial: Ui) {
                 Action.PAIR -> if (s.page == Page.PIN && s.pin.length == 6) s.copy(operation = Action.PAIR) else s
                 Action.DESK -> s.desktopAction(Desk.entries[value])
                 Action.EDIT -> if (s.page == Page.SETTINGS) s.startEditor() else s
+                Action.MONITOR -> s.chooseSource(value)
                 Action.PROFILE, Action.RATE -> s.changeVideo(action,value)
                 Action.TUNE -> s.copy(tuning = value)
                 Action.ADJUST -> s.adjust(value)

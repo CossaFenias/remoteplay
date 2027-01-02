@@ -44,10 +44,12 @@ internal fun Ui.desktopAction(action: Desk): Ui {
 }
 
 // Same rounded surface dimensions for painting and inverse pointer mapping.
-internal data class VideoFrame(val width: Int,val height: Int,val fit: Int) {
-    private val ratio = if (fit==2) max(width/16f,height/9f) else min(width/16f,height/9f)
-    val w = if (fit==1) width else (16*ratio).roundToInt().coerceAtLeast(1)
-    val h = if (fit==1) height else (9*ratio).roundToInt().coerceAtLeast(1)
+internal data class VideoFrame(val width: Int,val height: Int,val fit: Int,val source:Origin?=null) {
+    private val sw=source?.width?.toFloat() ?: 16f
+    private val sh=source?.height?.toFloat() ?: 9f
+    private val ratio = if (fit==2) max(width/sw,height/sh) else min(width/sw,height/sh)
+    val w = if (fit==1) width else (sw*ratio).roundToInt().coerceAtLeast(1)
+    val h = if (fit==1) height else (sh*ratio).roundToInt().coerceAtLeast(1)
     fun point(x: Float,y: Float): Pair<Int,Int>? {
         val u = (x-(width-w)/2f)/w
         val v = (y-(height-h)/2f)/h

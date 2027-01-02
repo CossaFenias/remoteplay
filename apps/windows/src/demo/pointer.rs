@@ -4,7 +4,9 @@ use remoteplay_pairing::Host;
 use remoteplay_pairing::pad::{Desktop, Reader};
 use std::sync::atomic::Ordering;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+};
 
 fn mouse(flags: u32, dx: i32, dy: i32, wheel: u32) -> INPUT {
     INPUT {
@@ -107,7 +109,13 @@ impl<F: FnMut(&[INPUT]) -> usize> Held<F> {
     fn apply(&mut self, r: Desktop) -> bool {
         let bits = r.buttons | r.modifiers << 2;
         if r.kind == 2 {
-            if (self.send)(&[mouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK, r.x, r.y, 0)]) != 1 {
+            if (self.send)(&[mouse(
+                MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+                r.x,
+                r.y,
+                0,
+            )]) != 1
+            {
                 return false;
             }
         }
@@ -145,20 +153,41 @@ pub(super) fn run(reader: &mut Reader, host: &Host, media: &video::State) {
         bits: 0,
         send: submit,
     };
-    let initial=host.sources();
+    let initial = host.sources();
     while let Ok(mut report) = reader.next_desktop(host) {
-        let id=media.config.lock().unwrap().0;
-        let Some(item)=media.items.lock().unwrap().iter().find(|i|i.id==initial.active && i.kind!=3).copied() else {break;};
-        if report.kind==2 {
+        let id = media.config.lock().unwrap().0;
+        let Some(item) = media
+            .items
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|i| i.id == initial.active && i.kind != 3)
+            .copied()
+        else {
+            break;
+        };
+        if report.kind == 2 {
             // SAFETY: read-only virtual desktop metrics. Android already removed scale and bars.
             unsafe {
-                report.x=axis(report.x,item.left,item.width,GetSystemMetrics(SM_XVIRTUALSCREEN),GetSystemMetrics(SM_CXVIRTUALSCREEN));
-                report.y=axis(report.y,item.top,item.height,GetSystemMetrics(SM_YVIRTUALSCREEN),GetSystemMetrics(SM_CYVIRTUALSCREEN));
+                report.x = axis(
+                    report.x,
+                    item.left,
+                    item.width,
+                    GetSystemMetrics(SM_XVIRTUALSCREEN),
+                    GetSystemMetrics(SM_CXVIRTUALSCREEN),
+                );
+                report.y = axis(
+                    report.y,
+                    item.top,
+                    item.height,
+                    GetSystemMetrics(SM_YVIRTUALSCREEN),
+                    GetSystemMetrics(SM_CYVIRTUALSCREEN),
+                );
             }
         }
         if media.stop.load(Ordering::Acquire)
             || id != host.view().0
-            || initial.epoch!=host.sources().epoch
+            || initial.epoch != host.sources().epoch
             || !held.apply(report)
         {
             break;
@@ -166,15 +195,16 @@ pub(super) fn run(reader: &mut Reader, host: &Host, media: &video::State) {
     }
 }
 
-fn axis(point:i32,start:i32,size:u32,origin:i32,total:i32)->i32 {
-    let offset=i64::from(start-origin)*65535+i64::from(point)*i64::from(size.saturating_sub(1));
-    (offset/i64::from((total-1).max(1))).clamp(0,65535) as i32
+fn axis(point: i32, start: i32, size: u32, origin: i32, total: i32) -> i32 {
+    let offset =
+        i64::from(start - origin) * 65535 + i64::from(point) * i64::from(size.saturating_sub(1));
+    (offset / i64::from((total - 1).max(1))).clamp(0, 65535) as i32
 }
 
 #[test]
 fn negative_origin() {
-    assert_eq!(axis(0,-1280,1280,-1280,3200),0);
-    assert_eq!(axis(65535,0,1920,-1280,3200),65535);
+    assert_eq!(axis(0, -1280, 1280, -1280, 3200), 0);
+    assert_eq!(axis(65535, 0, 1920, -1280, 3200), 65535);
 }
 
 #[test]

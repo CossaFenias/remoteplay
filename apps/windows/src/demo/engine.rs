@@ -54,7 +54,7 @@ pub(super) fn execute(
         ["status"] | ["diagnostics"] => {
             let status = *media.status.lock().unwrap();
             let usb = host.using_usb();
-            let source=host.sources().active;
+            let source = host.sources().active;
             let (_, _, engine, options, _) = *media.config.lock().unwrap();
             let audio = media.audio.load(std::sync::atomic::Ordering::Relaxed);
             let both = media
@@ -72,13 +72,20 @@ pub(super) fn execute(
             );
         }
         ["sources"] if active && !locked => {
-            let c=host.sources();
-            let mut result=format!("active={} epoch={}",c.active,c.epoch);
+            let c = host.sources();
+            let mut result = format!("active={} epoch={}", c.active, c.epoch);
             for r in c.rows {
-                let kind=match r.kind {2=>"primary",3=>"window",_=>"monitor"};
-                result.push_str(&format!("\n{} {kind} {}x{} offered={}",r.id,r.width,r.height,r.allowed));
+                let kind = match r.kind {
+                    2 => "primary",
+                    3 => "window",
+                    _ => "monitor",
+                };
+                result.push_str(&format!(
+                    "\n{} {kind} {}x{} offered={}",
+                    r.id, r.width, r.height, r.allowed
+                ));
             }
-            return (0,result);
+            return (0, result);
         }
         ["devices"] => {
             let count = host.device(0).0;
@@ -141,22 +148,39 @@ pub(super) fn execute(
             deny()
         };
     }
-    if let [key @ ("source"|"offer"|"cursor"), value]=words.as_slice() {
-        if !active {return deny();}
-        if *key=="cursor" {
-            let mut cfg=media.config.lock().unwrap();
-            if cfg.0!=id {return deny();}
-            cfg.4=match *value {"auto"=>0,"on"=>1,"off"=>2,_=>return syntax()};
+    if let [key @ ("source" | "offer" | "cursor"), value] = words.as_slice() {
+        if !active {
+            return deny();
+        }
+        if *key == "cursor" {
+            let mut cfg = media.config.lock().unwrap();
+            if cfg.0 != id {
+                return deny();
+            }
+            cfg.4 = match *value {
+                "auto" => 0,
+                "on" => 1,
+                "off" => 2,
+                _ => return syntax(),
+            };
             return ok();
         }
-        let selected=match *value {
-            "pattern"=>0,
-            "primary"=>match host.sources().rows.iter().find(|r|r.kind==2) {
-                Some(row)=>row.id,None=>return deny()
+        let selected = match *value {
+            "pattern" => 0,
+            "primary" => match host.sources().rows.iter().find(|r| r.kind == 2) {
+                Some(row) => row.id,
+                None => return deny(),
             },
-            n=>match n.parse::<u32>() {Ok(i)=>i,Err(_)=>return syntax()},
+            n => match n.parse::<u32>() {
+                Ok(i) => i,
+                Err(_) => return syntax(),
+            },
         };
-        return if host.choose(id,selected,*key=="offer"){ok()} else {deny()};
+        return if host.choose(id, selected, *key == "offer") {
+            ok()
+        } else {
+            deny()
+        };
     }
     if let [key @ ("profile" | "bitrate"), value] = words.as_slice() {
         if !active || media.config.lock().unwrap().0 != id {

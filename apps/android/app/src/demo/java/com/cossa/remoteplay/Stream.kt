@@ -23,6 +23,12 @@ internal fun Board.stream() {
         return
     }
     if (!s.network) layer { it.landscape(0, 0, w, h) }
+    if (s.network && s.sources.lost && !s.hostPaused) {
+        box(0,0,w,h,plain,0,0)
+        text(w/2,133,t("sourceLost"),18,2,ink,w-56,true)
+        button(w/2-144,190,288,t("settings"),SETTINGS,primary)
+        return
+    }
     if (s.network && s.cablePrompt) {
         box(0, 0, w, h, 0xaa050911.toInt(), 0, 0)
         box(214, 94, 412, 215, panel, line, 16)

@@ -197,7 +197,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
             val liveEdit = state.network && state.page==Page.EDIT
             val factor = fit * (if (video || liveEdit) 1f else density.fontScale.coerceAtLeast(1f))
             val scale = factor * density.density
-            if (state.network && state.canRender) key(state.usb) {
+            if (state.network && state.canRender) key(state.usb,state.sources.epoch) {
                 val frame = if (liveEdit) Modifier.offset((-153*factor).dp,(7.5f*factor).dp)
                     .requiredSize((486*factor).dp,(237*factor).dp) else Modifier.fillMaxSize()
                 Box(frame) { VideoSurface(session,if (liveEdit) 0 else state.view.fit) }

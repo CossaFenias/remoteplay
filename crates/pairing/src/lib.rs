@@ -776,29 +776,39 @@ mod tests {
         assert!(host.approve(id, true));
         assert_eq!(phone.poll(false).unwrap(), 2);
         let ticket = phone.ticket().unwrap();
-        host.publish(id,vec![entry,sources::Source {id:18,kind:2,..entry}]);
-        assert!(host.edit(0,4));
-        assert!(host.choose(id,17,true));
+        host.publish(
+            id,
+            vec![
+                entry,
+                sources::Source {
+                    id: 18,
+                    kind: 2,
+                    ..entry
+                },
+            ],
+        );
+        assert!(host.edit(0, 4));
+        assert!(host.choose(id, 17, true));
         phone.sources(18);
         phone.poll(false).unwrap();
-        assert_eq!(host.sources().active,0);
-        assert_eq!(phone.sources(0)[15],17);
+        assert_eq!(host.sources().active, 0);
+        assert_eq!(phone.sources(0)[15], 17);
         phone.sources(17);
-        let start=Instant::now();
+        let start = Instant::now();
         phone.poll(false).unwrap();
-        assert_eq!(host.sources().active,17);
-        assert!(start.elapsed()<Duration::from_secs(1));
-        assert!(host.choose(id,18,false));
-        phone.sources(17);
-        phone.poll(false).unwrap();
-        assert_eq!(host.sources().active,18);
-        host.publish(id,vec![entry]);
-        assert_eq!(host.sources().active,sources::LOST);
-        assert!(host.edit(0,4));
-        assert!(host.choose(id,0,false));
+        assert_eq!(host.sources().active, 17);
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert!(host.choose(id, 18, false));
         phone.sources(17);
         phone.poll(false).unwrap();
-        assert_eq!(host.sources().active,0);
+        assert_eq!(host.sources().active, 18);
+        host.publish(id, vec![entry]);
+        assert_eq!(host.sources().active, sources::LOST);
+        assert!(host.edit(0, 4));
+        assert!(host.choose(id, 0, false));
+        phone.sources(17);
+        phone.poll(false).unwrap();
+        assert_eq!(host.sources().active, 0);
         let _screen = phone.video().unwrap();
         let source = host.take_video().unwrap();
         source.desktop_ready(&host, true);

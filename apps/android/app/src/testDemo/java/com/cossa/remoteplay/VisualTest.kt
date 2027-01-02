@@ -423,6 +423,9 @@ class VisualTest {
                     val desktop = live.copy(permissions=15,desktop=true)
                     for ((tag,model) in listOf("DESKTOP" to desktop,
                         "KEYS" to desktop.desktopAction(Desk.KEYBOARD),
+                        "SOURCES" to live.copy(page=Page.SETTINGS,tuning=5,permissions=23,
+                            sources=Sources(1,2,listOf(Origin(1,2,1920,1080),Origin(2,3,900,1200)))),
+                        "LOST" to live.copy(sources=Sources(2,-1),firstFrame=false),
                         "QUALITY" to live.copy(page=Page.SETTINGS,tuning=4,permissions=39,
                             video=Quality(preferred=3,rate=12,supported=63,applied=0x640)),
                         "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {

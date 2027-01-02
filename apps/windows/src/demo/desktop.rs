@@ -119,18 +119,28 @@ pub(super) fn action(
         }),
         "share" => panel("sources"),
         "next-source" => {
-            let list=host.sources();
-            let current=ui.get_choice() as u32;
-            let next=list.rows.iter().position(|s|s.id==current).map_or(0,|i|i+1);
-            ui.set_choice(list.rows.get(next).map_or(0,|s|s.id as i32));
+            let list = host.sources();
+            let current = ui.get_choice() as u32;
+            let next = list
+                .rows
+                .iter()
+                .position(|s| s.id == current)
+                .map_or(0, |i| i + 1);
+            ui.set_choice(list.rows.get(next).map_or(0, |s| s.id as i32));
         }
         "select-source" | "offer-source" => {
-            let toggle=action=="offer-source";
-            let ok=host.choose(id,ui.get_choice() as u32,toggle);
+            let toggle = action == "offer-source";
+            let ok = host.choose(id, ui.get_choice() as u32, toggle);
             ui.set_action_error(!ok);
-            if ok && !toggle {panel("session");}
+            if ok && !toggle {
+                panel("session");
+            }
         }
-        "cursor-mode" => apply(match ui.get_pointer_mode() {0=>"cursor on",1=>"cursor off",_=>"cursor auto"}),
+        "cursor-mode" => apply(match ui.get_pointer_mode() {
+            0 => "cursor on",
+            1 => "cursor off",
+            _ => "cursor auto",
+        }),
         "exit-demo" | "exit" => {
             let _ = slint::quit_event_loop();
         }
@@ -209,22 +219,32 @@ impl Desktop {
         );
         ui.set_alias(host.alias() as i32);
         let (_, source, engine, options, cursor) = *video.config.lock().unwrap();
-        let catalog=host.sources();
-        let selected=catalog.rows.iter().find(|s|s.id==catalog.active);
-        let forced=cursor!=0 || selected.is_some_and(|s|s.kind==3);
+        let catalog = host.sources();
+        let selected = catalog.rows.iter().find(|s| s.id == catalog.active);
+        let forced = cursor != 0 || selected.is_some_and(|s| s.kind == 3);
         ui.set_wgc_only(forced);
         ui.set_pointer_mode(cursor as i32);
-        ui.set_source_mode(if selected.is_none(){0}else if forced {2}else{source.max(1) as i32});
+        ui.set_source_mode(if selected.is_none() {
+            0
+        } else if forced {
+            2
+        } else {
+            source.max(1) as i32
+        });
         ui.set_current_id(catalog.active as i32);
-        ui.set_current_kind(selected.map_or(0,|s|s.kind as i32));
-        let items=video.items.lock().unwrap();
-        if let Some(item)=items.iter().find(|s|s.id==ui.get_choice() as u32) {
-            let end=item.name.iter().position(|v|*v==0).unwrap_or(item.name.len());
-            let name=String::from_utf16_lossy(&item.name[..end]);
-            ui.set_choice_name(name.replace(['\r','\n']," ").into());
-            ui.set_choice_size(format!("{} × {}",item.width,item.height).into());
+        ui.set_current_kind(selected.map_or(0, |s| s.kind as i32));
+        let items = video.items.lock().unwrap();
+        if let Some(item) = items.iter().find(|s| s.id == ui.get_choice() as u32) {
+            let end = item
+                .name
+                .iter()
+                .position(|v| *v == 0)
+                .unwrap_or(item.name.len());
+            let name = String::from_utf16_lossy(&item.name[..end]);
+            ui.set_choice_name(name.replace(['\r', '\n'], " ").into());
+            ui.set_choice_size(format!("{} × {}", item.width, item.height).into());
             ui.set_choice_kind(item.kind as i32);
-            ui.set_offered(catalog.rows.iter().any(|s|s.id==item.id && s.allowed));
+            ui.set_offered(catalog.rows.iter().any(|s| s.id == item.id && s.allowed));
         } else {
             ui.set_choice(0);
             ui.set_choice_name("".into());

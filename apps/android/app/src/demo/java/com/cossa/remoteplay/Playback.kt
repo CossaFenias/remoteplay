@@ -212,7 +212,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
 internal fun VideoSurface(session: DemoSession, fit: Int) {
     var surface by remember { mutableStateOf<Surface?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
-        val frame = VideoFrame(constraints.maxWidth,constraints.maxHeight,fit)
+        val frame = VideoFrame(constraints.maxWidth,constraints.maxHeight,fit,session.ui.sources.current)
         val surfaceSize = with(LocalDensity.current) { Modifier.requiredSize(frame.w.toDp(),frame.h.toDp()) }
         AndroidView(modifier = surfaceSize, factory = { context ->
             SurfaceView(context).apply {
@@ -228,6 +228,7 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
     }
     LaunchedEffect(surface) {
         val target = surface ?: return@LaunchedEffect
+        val epoch=session.ui.sources.epoch
         withContext(Dispatchers.IO) {
             playback.withLock {
                 val bytes = ByteArray(512 * 1024)
@@ -235,7 +236,7 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
                 var failures = 0
                 var visible = false
                 try {
-                    while (isActive && target.isValid) {
+                    while (isActive && target.isValid && session.ui.sources.epoch==epoch) {
                         try {
                             decode(session, target, bytes, probe) { tag ->
                                 failures = 0
@@ -243,7 +244,7 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
                                     visible = true
                                     withContext(Dispatchers.Main) {
                                         val s=session.ui
-                                        session.update(s.copy(firstFrame=true,video=s.video.copy(applied=tag)))
+                                        if (s.sources.epoch==epoch) session.update(s.copy(firstFrame=true,video=s.video.copy(applied=tag)))
                                     }
                                 }
                             }
@@ -254,7 +255,7 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
                             failures++
                             withContext(Dispatchers.Main) {
                                 val s = session.ui
-                                if (s.streaming) session.update(
+                                if (s.streaming && s.sources.epoch==epoch) session.update(
                                     if (failures >= 3) s.copy(page = Page.ERROR, paired = false,
                                         permissions = 0, firstFrame = false, videoError = true)
                                     else s.copy(firstFrame = false)

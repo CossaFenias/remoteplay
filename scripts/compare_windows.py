@@ -92,6 +92,14 @@ def compare():
         shot = Image.open(file)
         if shot.size != (360, 520) or not ImageStat.Stat(shot).var[0]:
             raise ValueError(f"Invalid Wi-Fi preview {file}")
+        if file.stem.endswith("-sources"):
+            for name, expected in TOKENS["geometry"]["2-8"].items():
+                actual = measure(shot, expected)
+                delta = [a - b for a, b in zip(actual, expected)] if actual else ["missing"] * 4
+                ok = actual is not None and max(map(abs, delta)) <= LIMIT
+                rows.append([file.stem, name, *delta, "", "pass" if ok else "fail"])
+                if not ok:
+                    print(f"::error::{file.stem} {name} expected {expected} observed {actual}")
         shot.save(REPORT / f"{file.stem}.png")
         html.append(f'<h3>{file.stem}</h3><img src="{file.stem}.png" alt="{file.stem}">')
     variants = sorted(INPUT.glob("variant-*.ppm"))
