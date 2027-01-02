@@ -103,6 +103,12 @@ The stateful player can carry changes across previews. Compare by key and visibl
 
 The first 2-26 row opens the [2-18](references/android/2-18.jpg) card grid inside the running session. Back restores settings and the bottom action restores video. Performance and Balanced split their action into separate frame rates. Quality offers 60 FPS. The left panel shows applied mode, codec, target rate, reduction reason, rate controls and decoder retry. Guest access is read-only. The 2-24 badge follows applied quality. The offline walkthrough retains its three original actions.
 
+## M10.2 live diagnostics
+
+Windows Diagnostics uses the [2-9](references/windows/2-9.jpg) and [2-2135](references/windows/2-2135.jpg) six-row layout, with TXT and JSON actions above. The first bottom button opens session controls when connected. The second returns to pairing or the session. A received test tap briefly draws a green border and central disc over the server window.
+
+Android shows the preflight suggestion before Play. From the gear select Diagnostics above the left column of [2-26](references/android/2-26.jpg). Run full test, tap the third right row while watching the PC, export or return to playback. The sample bars appear only on the separate diagnostics page.
+
 ## M10.1 live HUD
 
 On [phone](references/android/2-24.jpg) and [tablet](references/tablet/2-34.jpg) the compact panel has no touch action during play. Open the gear and choose the fourth left row of [settings](references/android/2-26.jpg). The first row toggles visibility, the second enters placement. Drag anywhere in placement, then use Done or Back to return. Other rows cycle display preferences. Reset restores all HUD defaults. The layout editor returns to the first bottom button.

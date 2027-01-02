@@ -95,6 +95,12 @@ Only effective quality permission allows remote preference, manual rate or expli
 
 Each authenticated video fragment retains its 12-byte prefix. For negotiated video, the low 20 bits of the length word hold the bounded byte count. The upper 12 bits hold the applied tag. Bits 0–2 of the tag are mode 0–5, bit 3 selects HEVC, bits 4–8 carry target Mb/s and bits 9–11 carry the reason (0 normal, 1 local, 2 network, 3 decoder, 4 unsupported mode). All fragments in an access unit must agree. A zero tag represents legacy 720p60 AVC. JNI operation -17 updates the next offer and heartbeat. Operation -18 reads the last tag on the sole video consumer after -5 returns a complete unit. The PTS, audio stream and packet capacity stay unchanged.
 
+## M10.2 diagnostic extension
+
+With a matching internal build, JNI operation -20 performs a synchronous authenticated heartbeat on the client worker. Request byte 49 is zero normally, one for a probe and two for a probe with a host visual marker. Require an approved operation 1 with the catalogue extension and effective image permission. No coordinates or key codes travel on this path. The host sets trust-byte bit 6 only when sending the extra diagnostic record. Clear that bit and the catalogue marker before interpreting trust.
+
+After the usual catalogue send one encrypted 32768-byte plaintext (32784 bytes on the wire). Its first big-endian u16 is the latest attachment worker time in whole milliseconds plus one, zero for unknown. All remaining bytes are synthetic zeros. JNI returns zero on unavailable probes. A positive result packs RTT plus one in bits 0–15, useful kb/s in 16–39 and the host word in 40–55. No persistent identifiers are added. See [measurement limits](../decisions/M10.2.md).
+
 ## M9.2 source catalogue and video epochs
 
 Use matching internal builds. The authenticated heartbeat (operation 1) advertises extension 1 in byte 40. Bytes 41–44 carry a requested positive ID or zero for a query. Bytes 45–48 contain the last observed source epoch. All integers in this extension are big-endian. One synchronous exchange is outstanding per client. The exchange, expected epoch and target identify the request. Only accept offered IDs with both image and source rights. A stale or denied request receives the authoritative snapshot.

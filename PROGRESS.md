@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M10.2 em validação parcial. Sondagens autenticadas, recomendação de perfil, teste de toque, contadores e exportação local. Faltam a comparação com vídeo externo e a validação dos componentes em equipamento físico.
+
 M10.1 em validação parcial. HUD compacto nos pacotes internos com FPS de captura e recepção, ping p95 e preferências locais. Faltam a medição física em Wi-Fi e USB, o arrasto e a revisão visual em dispositivos reais.
 
 M9.2 em validação parcial. Selecção sincronizada de monitor ou janela nos pacotes internos. Faltam a medição até ao primeiro quadro, o isolamento com sobreposição real, remoção física, cursor e DPI.
@@ -86,3 +88,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M9.1 | Validação parcial | [Qualidade adaptativa](docs/decisions/M9.1.md) | [AT-M9.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53290769018) em `f0cd53f`, [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53290886842) em `ed50f8c` e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53291446720) em `78cf034` aprovados | Faltam medição de 2 s até à apresentação, GPU, descodificação e recuperação física em Wi-Fi e USB. |
 | M9.2 | Validação parcial | [Monitores e janelas](docs/decisions/M9.2.md) | [AT-M9.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53293013498) em `380bb86` e [Windows e Android](https://github.com/CossaFenias/remoteplay/actions/runs/53293547932) em `3af4990` aprovados | Faltam ensaios físicos de troca até 1 s, remoção do monitor, isolamento da janela, cursor e escala. |
 | M10.1 | Validação parcial | [HUD compacto](docs/decisions/M10.1.md) | [AT-M10.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53334179197) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53334174902) em `72799b9` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53334745021) em `a32e452` aprovados | Faltam medições físicas de FPS e RTT, cadência, arrasto, rotação e legibilidade sobre vídeo real. |
+| M10.2 | Validação parcial | [Diagnóstico e calibração](docs/decisions/M10.2.md) | [AT-M10.2](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53337484890) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53337480760) em `9d1c514` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53337699573) em `f3d9b49` aprovados | Faltam câmara externa, teste físico por componente, Wi-Fi, USB e exportação no dispositivo. |

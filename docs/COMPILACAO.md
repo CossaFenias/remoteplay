@@ -4,6 +4,22 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M10.2 · Diagnóstico e calibração
+
+Usa o servidor e apenas o APK Wi-Fi da ABI correcta indicados no [relatório](testing/0.1.0-dev.md). Não precisas de compilar no PC. Utiliza só o padrão animado ou uma janela com conteúdo sintético.
+
+1. Abre **Diagnóstico** no Windows. Confere os recursos e as capacidades. DX indica a existência de um monitor, AVC e HEVC indicam codificadores registados, PCM indica uma saída de áudio e ViGEm indica o ficheiro configurado. A presença não garante funcionamento. Um traço indica ausência ou falta de medição. GPU e ENC mostram o pico entre instâncias do sistema. Na linha da ligação lê, por ordem, o débito do vídeo, o tempo de trabalho local e o envio (TX). O estado ADB é 0 quando inactivo ou sem executável, 1 com a ferramenta disponível, 2 quando falta autorização, 3 com túnel activo e 4 em caso de falha. A revisão junto de Exportar é o contador de operações locais.
+2. Autoriza a imagem no Android. Aguarda a recomendação e confirma que o perfil escolhido não foi alterado. Inicia a transmissão. Na engrenagem abre **Diagnóstico** e escolhe **Teste completo**. Confere os FPS, o RTT e o débito. A percentagem de falhas é das sondagens. Repete em USB e Wi-Fi, com e sem carga.
+3. Mantém o servidor visível. Toca na terceira linha da direita no Android. Confirma o círculo e a moldura verdes no PC e verifica que o jogo não recebe o toque. Distingue o RTT da resposta e o atraso visual do marcador.
+4. Exporta TXT e JSON nos dois lados. O Windows substitui o ficheiro do mesmo formato na pasta das preferências. No Android escolhe um destino local. Confere a ausência de nomes, caminhos, endereços, PIN, chaves e conteúdo. As cópias exportadas ficam sob o teu controlo. Só o histórico interno expira aos 30 dias.
+5. Desliga uma função de cada vez. Confere o aviso, as funções restantes, a retoma e as condições de autorização. Verifica o comportamento com ADB indisponível, saída de áudio removida e controlador ausente. Não instales componentes nem alteres a firewall para este ensaio.
+
+### Comparação com câmara externa
+
+Filma simultaneamente os dois ecrãs com um contador visual crescente, após o aquecimento. Usa a frequência real da gravação, idealmente 240 imagens/s ou mais. Para cada transição anota os índices dos primeiros fotogramas em que o mesmo valor aparece no PC e no Android. Regista a estimativa do diagnóstico para o mesmo perfil e intervalo estável. Anota separadamente as transições ausentes. Não mistures rotas, perfis ou testes de toque.
+
+Guarda apenas números num CSV local em `dist/latency.csv` com o cabeçalho `pc_frame,phone_frame,estimate_ms`. Com uma gravação de 240 imagens/s, usa `python -B scripts/compare_latency.py dist/latency.csv --fps 240`. Regista amostras, mediana, p95, erro absoluto médio e resolução temporal. A 240 imagens/s cada passo representa cerca de 4,17 ms. Considera ainda a exposição e o varrimento. Não publiques a gravação no repositório.
+
 ## Verificar M10.1 · HUD compacto
 
 Usa o servidor interno e o APK Wi-Fi M10.1 da ABI correcta, identificados no [relatório](testing/0.1.0-dev.md). Repete em Wi-Fi local e USB com o padrão animado e depois com uma janela sintética. Não uses dados pessoais.

@@ -4,6 +4,7 @@
 
 ### Added
 
+- M10.2 local connection calibration, component diagnostics, isolated test taps, visual latency estimates, numeric reports and 30-day diagnostic cleanup.
 - M10.1 compact Android HUD with fresh capture and received FPS, rolling heartbeat p95, independent placement, appearance, timing and a hidden-state warning.
 - M9.2 internal source selection for displays and isolated WGC windows, session-specific offers, stale video retirement, cursor policy and source-aware Android framing.
 

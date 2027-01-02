@@ -30,6 +30,10 @@ Validate all JPEGs against the manifest, one node per filename prefix and explic
 
 Match the two panels and three card bounds of 2-18 and the shared 2-26 rows in English, European Portuguese and Brazilian Portuguese, in both themes. The live settings header replaces the demo brand strip. Applied status, retry and manual rate occupy the left rail. Paired FPS actions replace the single demo action on two cards. Keep the Desktop and editor entries of live settings. The Windows status and diagnostics show the applied encoder and rate. Live CPU warning, reduction reasons and unsupported modes need physical evidence. The authenticated stream has no reference for the complete set of state combinations.
 
+## M10.2 live diagnostics
+
+Measure the six Windows rows, status and bottom actions against 2-2135, shared with 2-9. Use live counters and corrective hints instead of static example warnings. Neutral rows use a dot. The header export controls, green marker, calibration suggestion and Android diagnostic content extend the reference. Compare the eight Android rows and two outer buttons against 2-26. Check all three locales and both themes. Physical timing, DPI and actual warning states need separate review.
+
 ## M10.1 live HUD
 
 Measure the approved compact rectangle (14, 62, 228, 40) and gear on 2-24 and 2-34. The p95 label and unavailable values replace sample data. Keep left shoulder buttons at y=110 regardless of HUD visibility. The Desktop permission notice moves below the default HUD. Reuse the 2-26 grid and bottom actions for appearance settings. The placement gesture, warning, translated values and custom styles have no exact source frame. Review the measured default and the six language/theme variants separately from the static reference fixture.

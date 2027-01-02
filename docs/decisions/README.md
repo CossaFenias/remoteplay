@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q68, Q110, Q152–163 | [M10.2 diagnostics](M10.2.md) | Isolate synthetic probes from gameplay and restrict persisted fields. |
 | Q141–151 | [M10.1 compact HUD](M10.1.md) | Sample locally, render independently and retain only preferences. |
 | Q10–17 | [M9.2 single-source capture](M9.2.md) | Authorize each selectable source and retire stale video on change or loss. |
 | Q1, Q3–8 | [M9.1 adaptive video](M9.1.md) | Retain preferences and adapt verified video output independently. |

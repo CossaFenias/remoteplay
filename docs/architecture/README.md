@@ -10,7 +10,7 @@ Target design for 0.1.0-dev. Module names refer to the planned workspace. See th
 | crates/capture, video, platform-windows | Source isolation, GPU conversion, Media Foundation encode | Select Windows Graphics Capture or DXGI automatically or manually. Disable incompatible source/backend pairs with an explanation. Never substitute a whole monitor for a window. |
 | crates/audio | WASAPI loopback and Opus | Stereo, 48 kHz, 128 kbps. Share presentation time with video. |
 | crates/input | Controller state, desktop events, neutralisation | Single Xbox device for both skins. Release keys and axes before mode or session changes. |
-| crates/diagnostics | Local samples and reports | Bounded history, 30-day diagnostic retention, no external telemetry. |
+| crates/pairing, crates/core and platform workers | [Local samples and reports](../decisions/M10.2.md) | Bounded history, 30-day diagnostic retention, no external telemetry. |
 | crates/android-jni | Kotlin/Rust boundary | Direct JNI for hot paths, typed wrappers otherwise. Define buffer owner and release event for every crossing. |
 | apps/android | Kotlin, Compose, MediaCodec, AudioTrack and touch | Kotlin owns navigation, lifecycle, services, notifications, local preferences, battery and thermal management. Rust owns protocol, session policy and logical input. |
 
