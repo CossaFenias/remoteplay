@@ -64,46 +64,45 @@ internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer,ByteBuffer>
 
 internal class Probe {
     private val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
-    val names = List(12) { index ->
-        val mime = if (index<6) AVC else HEVC
-        val i = index%6
-        codecs.firstOrNull { info ->
+    private fun software(info:android.media.MediaCodecInfo):Boolean {
+        if (android.os.Build.VERSION.SDK_INT>=29) return info.isSoftwareOnly || !info.isHardwareAccelerated
+        val name=info.name.lowercase()
+        return name.startsWith("omx.google.") || name.startsWith("c2.android.") ||
+            name.startsWith("c2.google.") || name.contains(".sw.") || name.startsWith("omx.ffmpeg.")
+    }
+    private val options=List(12) { index ->
+        val mime=if(index<6) AVC else HEVC
+        val i=index%6
+        codecs.filter { info ->
             !info.isEncoder && mime in info.supportedTypes && runCatching {
                 info.getCapabilitiesForType(mime).videoCapabilities
                     .areSizeAndRateSupported(widths[i],heights[i],speeds[i].toDouble())
             }.getOrDefault(false)
-        }?.name
-    }
-    private val available = names.indices.sumOf { if (names[it]!=null) 1 shl it else 0 }
-    var masks = available
-    var limited = false
-    var loss = false
-    var trial = -1
-
-    fun reject(index: Int) {
-        masks = when {
-            index>=6 && masks and 63 != 0 -> masks and 63
-            index==1 && masks and 1 != 0 -> masks and 0b100001
-            else -> masks and (1 shl index).inv()
         }
-        limited = true
     }
+    private val hardware=options.map { list -> list.firstOrNull { !software(it) }?.name }
+    private val backup=options.mapIndexed { i,list ->
+        if(i%6==5) list.firstOrNull { software(it) }?.name else null
+    }
+    private val plan=DecoderPlan(hardware,backup)
+    val masks get()=plan.mask
+    val limited get()=plan.limited
+    val contest get()=plan.contest
+    fun reject(index:Int)=plan.reject(index)
+    fun name(index:Int)=plan.name(index)
+    fun soft(index:Int)=plan.soft(index)
+    var loss=false
 
     suspend fun publish(session: DemoSession, bytes: ByteArray): Int {
         val q = session.ui.video
-        if (trial!=q.trial) {
-            trial=q.trial
-            masks=available
-            limited=false
-            loss=false
-        }
+        if(plan.reset(q.trial)) loss=false
         check(masks!=0)
         val word=q.word(masks,loss,limited)
         check(WifiNative.step(-17,word,bytes)==1L)
         val supported = (masks or (masks shr 6)) and 63
         withContext(Dispatchers.Main) {
             val s=session.ui
-            session.update(s.copy(video=s.video.copy(supported=supported)))
+            session.update(s.copy(video=s.video.copy(supported=supported,avcUs=contest.avc,hevcUs=contest.hevc)))
         }
         return word
     }
@@ -117,7 +116,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
     var current = -1
     var index = -1
     val info = MediaCodec.BufferInfo()
-    val queued = LinkedHashMap<Long,Long>()
+    val queued = FrameTimes()
     var slow = 0
     var samples = 0
     fun close() {
@@ -141,7 +140,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
                 error("Video attachment lost")
             }
             if (SystemClock.elapsedRealtime()>=deadline) {
-                if (queued.isNotEmpty() && index>=0) probe.reject(index) else probe.loss=true
+                if (queued.pending && index>=0) probe.reject(index) else probe.loss=true
                 error("Video timeout")
             }
             try {
@@ -156,7 +155,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
                     if (current<0 || (tag and 511)!=(current and 511)) {
                         close()
                         index=mode+if (hevc) 6 else 0
-                        val codec=MediaCodec.createByCodecName(checkNotNull(probe.names[index]))
+                        val codec=MediaCodec.createByCodecName(checkNotNull(probe.name(index)))
                         decoder=codec
                         val format=MediaFormat.createVideoFormat(if (hevc) HEVC else AVC,widths[mode],heights[mode])
                         headers(bytes,count,hevc).forEachIndexed { i, buffer ->
@@ -175,29 +174,51 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
                     input.clear()
                     input.put(bytes,0,count)
                     val pts=packet ushr 20
-                    if (queued.size>=32) queued.remove(queued.keys.first())
-                    queued[pts]=System.nanoTime()
+                    queued.add(pts,System.nanoTime())
                     codec.queueInputBuffer(slot,0,count,pts,0)
                 }
                 val codec=decoder ?: continue
+                // Drain decoded output only. Compressed reference units always enter MediaCodec.
+                val game=session.ui.lowDelay
+                var latest=-1
+                var pts=Long.MIN_VALUE
                 while (true) {
                     val output=codec.dequeueOutputBuffer(info,0)
                     if (output<0) break
+                    val next=info.presentationTimeUs
+                    if (latest>=0) {
+                        val replace=next>=pts
+                        codec.releaseOutputBuffer(if(replace) latest else output,false)
+                        queued.remove(if(replace) pts else next)
+                        session.skipped.incrementAndGet()
+                        if (!replace) continue
+                    }
+                    latest=output
+                    pts=next
+                    if (!game) break
+                }
+                if (latest>=0) {
                     val now=System.nanoTime()
-                    val wait=session.clock.video(info.presentationTimeUs,now/1000)
-                    if (wait==0L) codec.releaseOutputBuffer(output,true)
-                    else codec.releaseOutputBuffer(output,now+wait*1000)
+                    val sync=session.clock.video(pts,now/1000)
+                    val wait=if(game) 0L else sync
+                    if (wait==0L) codec.releaseOutputBuffer(latest,true)
+                    else codec.releaseOutputBuffer(latest,now+wait*1000)
+                    val rendered=session.outputs.incrementAndGet()
                     deadline=SystemClock.elapsedRealtime()+1800
                     presented(current)
-                    val start=queued.remove(info.presentationTimeUs) ?: continue
-                    session.timing=Timing(((now-start)/1000000).toInt(),(wait/1000).toInt())
-                    if (now-start>3_000_000_000L/speeds[index%6]) slow++
+                    val start=queued.remove(pts) ?: continue
+                    val elapsed=now-start
+                    if (session.timing==null || rendered%10==0)
+                        session.timing=Timing((elapsed/1000000).toInt(),(wait/1000).toInt())
+                    if (elapsed>3_000_000_000L/speeds[index%6]) slow++
                     if (++samples>=30) {
                         check(slow<15)
                         samples=0
                         slow=0
                         probe.loss=false
                     }
+                    if (probe.contest.observe(index,elapsed,probe.masks))
+                        word=probe.publish(session,bytes)
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -246,7 +267,8 @@ internal fun VideoSurface(session: DemoSession, fit: Int) {
                                     visible = true
                                     withContext(Dispatchers.Main) {
                                         val s=session.ui
-                                        if (s.sources.epoch==epoch) session.update(s.copy(firstFrame=true,video=s.video.copy(applied=tag)))
+                                        if (s.sources.epoch==epoch) session.update(s.copy(firstFrame=true,video=s.video.copy(applied=tag,
+                                            software=probe.soft((tag and 7)+if(tag and 8!=0) 6 else 0))))
                                     }
                                 }
                             }

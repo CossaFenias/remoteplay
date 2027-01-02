@@ -145,7 +145,7 @@ internal fun WifiEffects(session: DemoSession) {
                     4 -> Page.EXPIRED
                     else -> if (result < 0 && seconds > 0) Page.RETRY else Page.ERROR
                 }
-                val preview = if (!locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
+                val preview = if (!session.ui.lite && !locked && (mask and 1 != 0 || (page == Page.RETRY && session.ui.permissions and 1 != 0))) session.ui.authorisedPreview else null
                 if (result == 2) resumePage = null
                 session.update(session.ui.copy(page = page, paired = result == 2 && seconds > 0, seconds = seconds,
                     view = if (page==Page.VIDEO || page==Page.RETRY) session.ui.view else session.ui.view.clear(),

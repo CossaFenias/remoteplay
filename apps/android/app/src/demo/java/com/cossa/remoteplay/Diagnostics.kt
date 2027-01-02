@@ -64,6 +64,10 @@ internal fun Ui.diagnosticReport(json:Boolean):String {
     // No free-form strings from the session, platform, user or exceptions.
     val fields=linkedMapOf<String,Any?>("version" to "0.1.0-dev","api" to Build.VERSION.SDK_INT,
         "arm64" to Build.SUPPORTED_ABIS.contains("arm64-v8a"),"memory_class_mb" to d.hw.memory,
+        "effort" to effort.name,"lite" to lite,"process_cpu_pct" to stats.cpu,
+        "pss_kib" to stats.pss,"peak_pss_kib" to stats.peak,"tail_pss_kib" to stats.tail,
+        "pss_samples" to stats.count,"render_submissions" to stats.outputs,"skipped_outputs" to stats.skipped,
+        "software_decoder" to video.software,"avc_p95_us" to video.avcUs,"hevc_p95_us" to video.hevcUs,
         "decoder_masks" to d.hw.masks,"multitouch" to d.hw.multi,"audio_output" to d.hw.audio,
         "usb" to usb,"preferred_mode" to video.preferred,"applied_tag" to video.applied,
         "audio_error" to soundError,"video_error" to videoError,"debug" to false,
@@ -132,7 +136,7 @@ internal fun DiagnosticEffects(session:DemoSession) {
         if (request==0 || !allowed) return@LaunchedEffect
         if (request in 3..4) {
             val json=request==4
-            pending=s.diagnosticReport(json)
+            pending=s.copy(stats=session.footprint).diagnosticReport(json)
             session.update(session.ui.copy(lab=session.ui.lab.copy(request=0)))
             runCatching { if(json) jsonFile.launch("diagnostics.json") else textFile.launch("diagnostics.txt") }
                 .onFailure { pending=null; notice("diagError") }
@@ -154,7 +158,7 @@ internal fun DiagnosticEffects(session:DemoSession) {
         val updated=if(tap) lab.copy(tap=result.rtt,tapFailed=result.rtt==null)
             else lab.copy(trial=result,timing=session.timing.takeIf { current.firstFrame && current.canRender },
                 series=samples.map { value -> if(value<=0) null else (value and 65535L).toInt()-1 })
-        val snapshot=current.copy(lab=updated)
+        val snapshot=current.copy(lab=updated,stats=session.footprint)
         session.update(snapshot)
         // Publishing clears request and cancels this effect. Persist in the activity scope.
         scope.launch {

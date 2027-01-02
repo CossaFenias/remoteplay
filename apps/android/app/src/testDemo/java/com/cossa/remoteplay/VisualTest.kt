@@ -446,10 +446,18 @@ class VisualTest {
                         "SOURCES" to live.copy(page=Page.SETTINGS,tuning=5,permissions=23,
                             sources=Sources(1,2,listOf(Origin(1,2,1920,1080),Origin(2,3,900,1200)))),
                         "LOST" to live.copy(sources=Sources(2,-1),firstFrame=false),
+                        "LITE" to live.copy(page=Page.SETTINGS,tuning=4,permissions=39,
+                            automaticLite=true,stats=Footprint(86016,91000,85000,36,15),
+                            video=Quality(preferred=1,supported=32,applied=0x625,software=true)),
                         "QUALITY" to live.copy(page=Page.SETTINGS,tuning=4,permissions=39,
                             video=Quality(preferred=3,rate=12,supported=63,applied=0x640)),
                         "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {
                         val screen=scene(model,tag=="HUDTABLET",false,fonts)
+                        if (tag=="LITE") {
+                            assertTrue(screen.t("softwareWarn") in screen.descriptions)
+                            assertTrue(screen.targets.any { it.action==PROFILE && it.value == -1 })
+                            assertFalse(screen.targets.any { it.action==PROFILE && it.value==5 })
+                        }
                         if (tag=="DIAGNOSTICS") {
                             assertTrue("27 ms" in screen.descriptions)
                             assertEquals(4,screen.targets.count { it.action==DIAG })
@@ -473,6 +481,8 @@ class VisualTest {
                         }
                         shot.recycle()
                     }
+                    val lightPad=scene(live.copy(automaticLite=true),false,false,fonts)
+                    assertEquals(scene(live,false,false,fonts).zones,lightPad.zones)
                     val invisible=scene(live.desktopAction(Desk.HIDE),false,false,fonts)
                     assertEquals(scene(live,false,false,fonts).zones,invisible.zones)
                     assertTrue(invisible.targets.isEmpty())

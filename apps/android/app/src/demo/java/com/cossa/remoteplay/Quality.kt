@@ -9,8 +9,15 @@ internal data class Quality(
     val rate: Int = 0,
     val trial: Int = 0,
     val supported: Int = 0,
-    val applied: Int = 0
+    val applied: Int = 0,
+    val software:Boolean=false, val avcUs:Int?=null, val hevcUs:Int?=null
 ) {
+    val warning get()=when {
+        software -> "softwareWarn"
+        applied!=0 && mode==5 -> "auto480"
+        reason==3 || (reason==4 && mode==0 && preferred!=0) -> "decodeLoad"
+        else -> null
+    }
     val mode get() = applied and 7
     val reason get() = applied shr 9
     val active get() = if (applied == 0) "—" else videoNames.getOrNull(mode) ?: "—"
@@ -23,7 +30,8 @@ internal data class Quality(
 }
 
 internal fun Ui.changeVideo(action: Action, value: Int): Ui {
-    if (page != Page.SETTINGS || tuning != 4 || permissions and 32 == 0) return this
+    if (page != Page.SETTINGS || tuning != 4) return this
+    if (permissions and 32 == 0 && !(action==PROFILE && value == -1 && video.warning!=null)) return this
     val q = video
     return copy(video=when {
         action == PROFILE && value == -1 -> q.copy(trial=(q.trial+1) and 255)
@@ -56,7 +64,7 @@ internal fun Board.videoOptions() {
     }
     cap(40,92,t("active"),link)
     text(40,113,q.description,13,1,ink,224)
-    text(40,138,t(when (q.reason) {
+    text(40,138,t(q.warning ?: when (q.reason) {
         1 -> "localLoad"
         2 -> "linkLoad"
         3 -> "decodeLoad"
@@ -70,7 +78,13 @@ internal fun Board.videoOptions() {
         button(92,199,120,if (q.rate==0) t("automatic") else "$rate Mb/s",RATE,
             if (q.rate==0) primary else field,42,if (q.rate==0) 12 else 0,size=12)
         button(217,199,47,"+",RATE,height=42,value=(rate+1).coerceAtMost(30))
-        button(40,273,224,t("testAgain"),PROFILE,value=-1,size=12)
     } else text(40,202,t("hostPolicy"),12,1,sub,224)
+    if(edit || q.warning!=null) button(40,273,224,t("testAgain"),PROFILE,value=-1,size=12)
+    val mode=t(if(s.lite) "liteMode" else "normalMode")
+    val selected=if(s.effort==Effort.AUTO) "Auto · $mode" else mode
+    button(24,345,256,selected,TUNE,value=9,size=12)
+    val f=s.stats
+    text(298,350,"CPU ${f.cpu ?: "—"}% · PSS ${f.pss?.div(1024) ?: "—"} MB",12,1,ink,317)
+    text(298,369,"AVC ${q.avcUs ?: "—"} µs · HEVC ${q.hevcUs ?: "—"} µs",11,1,sub,317)
     button(627,345,189,t("return"),RESUME,size=12)
 }

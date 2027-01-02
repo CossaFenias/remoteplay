@@ -128,7 +128,7 @@ internal fun GameLayer(board: Board, session: DemoSession, scale: Float) {
                 val delta = Offset(f.x-f.ox,f.y-f.oy)
                 val length = hypot(delta.x,delta.y).coerceAtLeast(f.start.area.w/2f)
                 drawCircle(Color(0xb0101c30),radius,center,alpha=alpha)
-                drawCircle(Color(0xff899ab2),radius,center,alpha=alpha,style=Stroke(scale))
+                if (!board.s.lite) drawCircle(Color(0xff899ab2),radius,center,alpha=alpha,style=Stroke(scale))
                 drawCircle(Color(0xff8bb8ff),radius*.4f,center+delta*(radius*.6f/length),alpha=alpha)
             } else if (f.code != 0) {
                 drawCircle(Color(0x8099d6ff),14*scale,Offset(dx+scale*f.x,dy+scale*f.y),alpha=alpha)

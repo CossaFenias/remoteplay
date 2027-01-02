@@ -96,6 +96,7 @@ class DemoActivity : ComponentActivity() {
             if (state.network) {
                 WifiEffects(session)
                 HudEffects(session)
+                ResourceEffects(session)
                 DiagnosticEffects(session)
                 LayoutEffects(session)
                 LaunchedEffect(state.page,state.tuning,state.view.idle,state.view.hidden,state.view.text,state.cablePrompt) {
@@ -207,10 +208,10 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
             }
             key(state.page, portrait, tablet, state.previewTablet) {
                 val fade = remember { Animatable(0.9f) }
-                LaunchedEffect(Unit) { fade.animateTo(1f, tween(95)) }
+                LaunchedEffect(state.lite) { if(state.lite) fade.snapTo(1f) else fade.animateTo(1f, tween(95)) }
                 val scrollable = if (video || liveEdit) Modifier else
                     Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
-                Box(scrollable.graphicsLayer { alpha = if (video && state.view.dim) .28f else fade.value }) {
+                Box(scrollable.graphicsLayer { alpha = if (video && state.view.dim) .28f else if(state.lite) 1f else fade.value }) {
                     Box(Modifier.requiredSize((board.w * factor).dp, (board.h * factor).dp)) {
                         val gesture = if (video && state.gesture) Modifier.pointerInput(session) {
                             detectTapGestures(onDoubleTap = { session.act(Action.SETTINGS) })

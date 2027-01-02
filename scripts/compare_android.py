@@ -82,7 +82,7 @@ def compare():
     # Measure the actual session pages in addition to the offline prototype.
     for state, key in (("EDITOR", "2-27"), ("CHANGED", "2-28"), ("FILES", "2-29"),
                        ("HUD", "2-24"), ("HUDTABLET", "2-34"), ("HUDOPTIONS", "2-26"), ("DIAGNOSTICS", "2-26"),
-                       ("SOURCES", "2-26"), ("QUALITY", "2-18"), ("SETTINGS", "2-26"), ("INPUT", "2-26"), ("DESKTOP", "2-24"), ("KEYS", "2-24")):
+                       ("SOURCES", "2-26"), ("QUALITY", "2-18"), ("LITE", "2-18"), ("SETTINGS", "2-26"), ("INPUT", "2-26"), ("DESKTOP", "2-24"), ("KEYS", "2-24")):
         for language in range(3):
             for theme in ("false", "true"):
                 stem = f"wifi-{language}-{theme}-{state}"
@@ -106,7 +106,7 @@ def compare():
                     rows.append([stem, name, *delta, "", "pass" if ok else "fail"])
                     if not ok:
                         print(f"::error::{stem} {name}: expected {rect}, got {actual}")
-    print(f"{len(rows)-baseline} live rectangles, 18 layout and 18 Desktop and 12 video and 6 source and 18 HUD and 6 diagnostic views")
+    print(f"{len(rows)-baseline} live rectangles, 18 layout and 18 Desktop and 12 video and 6 source and 18 HUD and 6 diagnostic and 6 lightweight views")
     with (OUT / "geometry.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["frame", "anchor", "dx", "dy", "dw", "dh", "rgb_mae", "result"])

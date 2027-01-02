@@ -127,10 +127,10 @@ internal fun HudEffects(session:DemoSession) {
         session.meter.reset(SystemClock.elapsedRealtime())
         session.update(session.ui.copy(readings=Readings()))
     }
-    LaunchedEffect(s.canRender,s.usb,s.sources.epoch,s.hudStyle.refresh) {
+    LaunchedEffect(s.canRender,s.usb,s.sources.epoch,s.metricDelay) {
         if (!s.canRender) return@LaunchedEffect
         while (isActive) {
-            delay(s.hudStyle.refresh.coerceIn(250,5000).toLong())
+            delay(s.metricDelay.toLong())
             val latest=session.ui
             if (latest.canRender && latest.sources.epoch==s.sources.epoch && latest.usb==s.usb) {
                 session.update(latest.copy(readings=session.meter.read(SystemClock.elapsedRealtime())))

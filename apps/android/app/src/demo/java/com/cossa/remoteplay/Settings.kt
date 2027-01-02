@@ -62,11 +62,11 @@ private fun Board.options() {
         hit(a, "$label · $value", action, if (action==TUNE) (if (i==3) 6 else if (i==2) 5 else 4) else 0)
     }
     if (s.network) {
-        row(0, t("quality"), s.video.active + when (s.video.reason) {
+        row(0, t("quality"), s.video.active + (s.video.warning?.let { " · "+t(it) } ?: when (s.video.reason) {
             3 -> " · " + t("decodeLoad")
             0 -> ""
             else -> " · " + t("reduced")
-        }, TUNE)
+        }), TUNE)
         row(1, t("deskTitle"), t(if (s.view.absolute) "deskTap" else "deskRel"), DESK, true)
         row(2, t("sourceMenu"), if (s.sources.pending!=0) t("sourcePending") else originLabel(s.sources.current), TUNE)
         row(3, t("visibility"), t(if (s.hud) "visible" else "hidden"), TUNE, true)

@@ -16,6 +16,7 @@ internal class Parts(private val board: Board) {
     fun end() {
         if (open) board.layer { it.restore() }
         open = false
+        board.partAlpha=255
     }
     fun begin(a: Area, code: Int) {
         end()
@@ -24,14 +25,15 @@ internal class Parts(private val board: Board) {
         val b = part.bounds(a,board.w,board.h)
         if (!part.hidden) board.zones += Zone(b,code)
         val alpha = if (part.hidden) 0 else (255*layout.opacity*part.opacity/10000)
-        if (a==b && alpha==255) return
+        if (board.s.lite) board.partAlpha=alpha
+        if (a==b && (alpha==255 || board.s.lite)) return
         open = true
         board.layer { canvas ->
             if (alpha==0) {
                 canvas.save()
                 canvas.clipRect(0,0,0,0)
             } else {
-                if (alpha==255) canvas.save() else canvas.saveLayerAlpha(b.x-2f,b.y-2f,b.x+b.w+2f,b.y+b.h+2f,alpha)
+                if (alpha==255 || board.s.lite) canvas.save() else canvas.saveLayerAlpha(b.x-2f,b.y-2f,b.x+b.w+2f,b.y+b.h+2f,alpha)
                 canvas.translate(b.x.toFloat(),b.y.toFloat())
                 canvas.scale(b.w.toFloat()/a.w,b.h.toFloat()/a.h)
                 canvas.translate(-a.x.toFloat(),-a.y.toFloat())

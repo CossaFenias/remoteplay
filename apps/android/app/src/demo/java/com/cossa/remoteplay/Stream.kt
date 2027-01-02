@@ -63,7 +63,13 @@ internal fun Board.stream() {
     control(w - 56, "gear", t("settings"), SETTINGS)
     box(65, 21, 123, 30, glass, line, 5)
     if (s.network) {
-        text(75, 29, "•  " + s.transport + " · " + s.video.active, 11, 1, good)
+        val warning=s.video.warning
+        if(warning==null) text(75,29,"•  "+s.transport+" · "+s.video.active,11,1,good)
+        else text(74,29,s.video.active+" · "+t("reducedShort"),11,2,0xffffce62.toInt(),106)
+        if(warning!=null && !s.desktop) {
+            box(200,21,224,30,glass,line,5)
+            text(211,29,t(warning),11,1,0xffffce62.toInt(),202)
+        }
         if (s.view.shortcut) hit(Area(65,16,123,40),t("mode"),DESK,Desk.MODE.ordinal)
         if (s.playing) pad(s.pad, false)
         if (s.desktop) desktopBar()
@@ -212,6 +218,7 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
             box(x, y, d, d, tint, edge, d)
         }
         if (pad.xbox) text(x+d/2, y+d/4, "YXBA"[i].toString(), d/2, 3, colors[i], center = true)
+        else if(s.lite) text(x+d/2,y+d/4,"△□○×"[i].toString(),d/2,2,colors[i],center=true)
         else layer { c ->
             val p = android.graphics.Paint(1).apply {
                 color = colors[i]

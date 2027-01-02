@@ -40,6 +40,8 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     val descriptions = mutableListOf<String>()
     private val layers = mutableListOf<(Canvas) -> Unit>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+    var partAlpha=255
+    fun tintPart(color:Int)=(color and 0xffffff) or (((color ushr 24)*partAlpha/255) shl 24)
     private var tx = 0
     private var ty = 0
     private var scale = 1f
@@ -84,16 +86,18 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
         box(a.x, a.y, a.w, a.h, fill, stroke, radius)
 
     fun box(x: Int, y: Int, width: Int, height: Int, fill: Int = panel, stroke: Int = line, radius: Int = 7) {
+        val inside=tintPart(fill)
+        val border=tintPart(stroke)
         val bounds = RectF(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
         layer { c ->
             val r = radius.toFloat()
             paint.style = Paint.Style.FILL
-            paint.color = fill
+            paint.color = inside
             c.drawRoundRect(bounds, r, r, paint)
             if (stroke != 0) {
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 1f
-                paint.color = stroke
+                paint.color = border
                 bounds.inset(.5f, .5f)
                 c.drawRoundRect(bounds, r, r, paint)
                 bounds.inset(-.5f, -.5f)
@@ -107,13 +111,14 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
              width: Int = 0, center: Boolean = false, spacing: Float = 0f, leading: Int = size + 3) {
         if (value.isBlank()) return
         descriptions.add(value)
+        val foreground=tintPart(color)
         val rows = value.split('\n')
         layer { c ->
             paint.style = Paint.Style.FILL
             paint.typeface = fonts.faces[weight]
             paint.textSize = size.toFloat()
             paint.letterSpacing = spacing
-            paint.color = color
+            paint.color = foreground
             paint.textAlign = if (center) Paint.Align.CENTER else Paint.Align.LEFT
             paint.textScaleX = 1f
             if (width > 0) paint.textScaleX = min(1f, width / rows.maxOf { paint.measureText(it) })

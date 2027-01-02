@@ -43,6 +43,9 @@ internal data class Ui(
     val reduced: Boolean = false,
     val manual: Boolean = false,
     val second: Boolean = false,
+    val effort: Effort = Effort.AUTO,
+    val automaticLite:Boolean=false,
+    val stats:Footprint=Footprint(),
     val lab: Lab = Lab(),
     val hudStyle: HudStyle = HudStyle(),
     val readings: Readings = Readings(),
@@ -109,6 +112,9 @@ internal data class Ui(
 /** Local navigation only. No camera, network, real pairing data or native session. */
 internal class DemoSession(initial: Ui) {
     @Volatile var timing: Timing? = null
+    val outputs=java.util.concurrent.atomic.AtomicInteger()
+    val skipped=java.util.concurrent.atomic.AtomicInteger()
+    @Volatile var footprint=Footprint()
     val meter = HudMeter()
     val clock = SessionClock()
     var ui by mutableStateOf(initial)
@@ -139,7 +145,9 @@ internal class DemoSession(initial: Ui) {
                 Action.PROFILE, Action.RATE -> s.changeVideo(action,value)
                 Action.DIAG -> if (s.lab.busy || s.lab.request!=0) s else s.copy(lab=s.lab.copy(request=value))
                 Action.HUD -> s.adjustHud(value)
-                Action.TUNE -> s.copy(tuning = value)
+                Action.TUNE -> if (s.page==Page.SETTINGS && s.tuning==4 && value==9)
+                    s.copy(effort=Effort.entries[(s.effort.ordinal+1)%3],stats=Footprint())
+                else s.copy(tuning = value,stats=footprint)
                 Action.ADJUST -> s.adjust(value)
                 Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS, tuning = -1, view=s.view.clear()) else s
                 Action.AUTO_ROUTE -> s.copy(fallback = !s.fallback)
