@@ -140,7 +140,10 @@ internal fun Board.pairing() {
                     }
                     text(309, 125, t(title), 20, 3, ink, 480)
                     if (s.paired && p == Page.CONNECT) {
-                        if (s.permissions and 1 != 0) button(309, 265, 210, t("playLive"), START, primary)
+                        if (s.permissions and 1 != 0) {
+                            if (!s.lab.busy) button(309, 265, 210, t("playLive"), START, primary)
+                            text(309,235,t(if(s.lab.busy) "diagRunning" else "diagSuggest")+" · "+s.lab.suggested,12,1,link,480)
+                        }
                         val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }
                             .joinToString(" · ") { t("right$it") }
                         if (s.permissions and 2 != 0) text(309, 210, t("pcMix"), 13, 1, sub, 480)

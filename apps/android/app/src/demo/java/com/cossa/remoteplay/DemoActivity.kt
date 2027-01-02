@@ -96,6 +96,7 @@ class DemoActivity : ComponentActivity() {
             if (state.network) {
                 WifiEffects(session)
                 HudEffects(session)
+                DiagnosticEffects(session)
                 LayoutEffects(session)
                 LaunchedEffect(state.page,state.tuning,state.view.idle,state.view.hidden,state.view.text,state.cablePrompt) {
                     if (state.page!=Page.VIDEO || state.tuning==7 || state.view.idle==0 || state.view.hidden ||

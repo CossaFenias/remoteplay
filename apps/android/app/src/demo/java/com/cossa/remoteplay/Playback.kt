@@ -62,7 +62,7 @@ internal fun headers(data: ByteArray, size: Int, hevc: Boolean): List<ByteBuffer
 internal fun parameters(data: ByteArray, size: Int): Pair<ByteBuffer,ByteBuffer> =
     headers(data,size,false).let { it[0] to it[1] }
 
-private class Probe {
+internal class Probe {
     private val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
     val names = List(12) { index ->
         val mime = if (index<6) AVC else HEVC
@@ -190,6 +190,7 @@ private suspend fun decode(session: DemoSession, surface: Surface, bytes: ByteAr
                     deadline=SystemClock.elapsedRealtime()+1800
                     presented(current)
                     val start=queued.remove(info.presentationTimeUs) ?: continue
+                    session.timing=Timing(((now-start)/1000000).toInt(),(wait/1000).toInt())
                     if (now-start>3_000_000_000L/speeds[index%6]) slow++
                     if (++samples>=30) {
                         check(slow<15)

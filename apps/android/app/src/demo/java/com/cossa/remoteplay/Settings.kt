@@ -41,6 +41,7 @@ internal fun Board.badge(x: Int, y: Int) {
 }
 
 private fun Board.options() {
+    if (s.network && s.tuning == 8) return diagnosticOptions()
     if (s.network && s.tuning == 6) return hudOptions()
     if (s.network && s.tuning == 5) return sourceOptions()
     if (s.network && s.tuning == 4) return videoOptions()
@@ -78,6 +79,7 @@ private fun Board.options() {
         button(428, 326, 187, t("pad"), TUNE, size = 12)
         button(225, 326, 187, t("fallback") + " · " + t(if (s.fallback) "on" else "off"), AUTO_ROUTE, size = 12)
         button(627, 326, 189, t("return"), RESUME, size = 12)
+        button(221, 73, 187, t("diag"), TUNE, field, 36, value=8, size=11)
         button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
         return
     }

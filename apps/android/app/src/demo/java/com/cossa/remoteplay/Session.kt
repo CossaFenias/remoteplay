@@ -14,7 +14,7 @@ internal enum class Action {
     ERROR, BUSY, EXPIRED, RETRY, RESUME, SETTINGS, EDIT, TRANSFER, IMPORT, SAVE, RESET,
     CONFIRM, SHADE, HELP, GUIDE, PREFS, SUMMARY, DATA, FORGET, HISTORY, TABLET,
     LANGUAGE, CYCLE, CONTRAST, THEME, GESTURE, MODE, SKIN, FIXED, FLOAT, SIZE, OPACITY, MOVE,
-    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE, TUNE, ADJUST, TOOL, DESK
+    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE, TUNE, ADJUST, TOOL, DESK, DIAG
 }
 
 internal data class Pad(
@@ -43,6 +43,7 @@ internal data class Ui(
     val reduced: Boolean = false,
     val manual: Boolean = false,
     val second: Boolean = false,
+    val lab: Lab = Lab(),
     val hudStyle: HudStyle = HudStyle(),
     val readings: Readings = Readings(),
     val hud: Boolean = true,
@@ -107,6 +108,7 @@ internal data class Ui(
 
 /** Local navigation only. No camera, network, real pairing data or native session. */
 internal class DemoSession(initial: Ui) {
+    @Volatile var timing: Timing? = null
     val meter = HudMeter()
     val clock = SessionClock()
     var ui by mutableStateOf(initial)
@@ -135,6 +137,7 @@ internal class DemoSession(initial: Ui) {
                 Action.EDIT -> if (s.page == Page.SETTINGS) s.startEditor() else s
                 Action.MONITOR -> s.chooseSource(value)
                 Action.PROFILE, Action.RATE -> s.changeVideo(action,value)
+                Action.DIAG -> if (s.lab.busy || s.lab.request!=0) s else s.copy(lab=s.lab.copy(request=value))
                 Action.HUD -> s.adjustHud(value)
                 Action.TUNE -> s.copy(tuning = value)
                 Action.ADJUST -> s.adjust(value)
@@ -235,7 +238,7 @@ internal class DemoSession(initial: Ui) {
             Action.FLOAT -> edit(d.copy(floating = true))
             Action.SIZE -> edit(d.copy(size = value.coerceIn(50, 150)))
             Action.OPACITY -> edit(d.copy(opacity = value.coerceIn(10, 100)))
-            Action.MOVE, Action.AUTO_ROUTE, Action.TUNE, Action.ADJUST, Action.TOOL, Action.DESK -> s
+            Action.MOVE, Action.AUTO_ROUTE, Action.TUNE, Action.ADJUST, Action.TOOL, Action.DESK, Action.DIAG -> s
             Action.PROFILE -> s.copy(reduced = !s.reduced)
             Action.RATE -> s.copy(manual = !s.manual)
             Action.MONITOR -> s.copy(second = !s.second)

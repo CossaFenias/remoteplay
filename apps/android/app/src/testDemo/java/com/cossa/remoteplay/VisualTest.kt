@@ -438,6 +438,9 @@ class VisualTest {
                         "HUD" to live.copy(permissions=3,readings=Readings(60,59,12)),
                         "HUDTABLET" to live.copy(permissions=3,readings=Readings(60,59,12)),
                         "WARNING" to live.copy(permissions=3,hud=false,readings=Readings(60,34,135)),
+                        "DIAGNOSTICS" to live.copy(page=Page.SETTINGS,tuning=8,
+                            lab=Lab(Hardware(3,128,true,true),Trial(12,16500,0,10),Timing(9,2),12),
+                            readings=Readings(60,59,12)),
                         "HUDOPTIONS" to live.copy(page=Page.SETTINGS,tuning=6),
                         "KEYS" to desktop.desktopAction(Desk.KEYBOARD),
                         "SOURCES" to live.copy(page=Page.SETTINGS,tuning=5,permissions=23,
@@ -447,6 +450,10 @@ class VisualTest {
                             video=Quality(preferred=3,rate=12,supported=63,applied=0x640)),
                         "INPUT" to desktop.copy(page=Page.SETTINGS,tuning=3))) {
                         val screen=scene(model,tag=="HUDTABLET",false,fonts)
+                        if (tag=="DIAGNOSTICS") {
+                            assertTrue("27 ms" in screen.descriptions)
+                            assertEquals(4,screen.targets.count { it.action==DIAG })
+                        }
                         if (tag=="WARNING") assertTrue(screen.t("hudWarning") in screen.descriptions)
                         if (tag.startsWith("HUD") && tag!="HUDOPTIONS") {
                             assertTrue("12 ms" in screen.descriptions)
