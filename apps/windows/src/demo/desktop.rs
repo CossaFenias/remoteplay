@@ -195,11 +195,16 @@ impl Desktop {
     ) {
         let (online, locked, limits, rtt) = host.status();
         ui.set_marker(host.marker());
+        let flags = video.capabilities.load(Ordering::Acquire);
+        let check = |mask: u8| if flags & mask != 0 { "✓" } else { "—" };
+        ui.set_capabilities(format!("DX {} · AVC {} · HEVC {} · PCM {} · ViGEm {}", check(1),check(2),check(4),check(8),check(16)).into());
         let show = |v: Option<u32>| v.map_or_else(|| "—".into(), |n| n.to_string());
         let [cpu, ram, gpu, enc] = video.counters.lock().unwrap().map(show);
         let [kbps, ms, send, _] = video.rates.lock().unwrap().map(show);
         ui.set_resources(format!("CPU {cpu}% · RAM {ram}% · GPU {gpu}% · ENC {enc}%").into());
         ui.set_throughput(format!("{kbps} kb/s · {ms} ms · TX {send} µs").into());
+        let [acquire,convert] = video.phases.lock().unwrap().map(show);
+        ui.set_phases(format!("{acquire} / {convert} µs").into());
         ui.set_online(online);
         ui.set_usb(host.using_usb());
         ui.set_waiting_lan(host.waiting() && !ui.get_usb());

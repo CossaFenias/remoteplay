@@ -22,6 +22,7 @@ unsafe extern "C" {
         actual: *mut u32,
     ) -> *mut c_void;
     fn rp_next(handle: *mut c_void, frame: u32, dst: *mut u8, sync: *mut u32) -> i32;
+    fn rp_phases(out: *mut u32);
     fn rp_close(handle: *mut c_void);
 }
 
@@ -131,6 +132,8 @@ pub(super) struct State {
     pub applied: Mutex<String>,
     pub load: AtomicU8,
     pub rates: Mutex<[Option<u32>; 4]>,
+    pub phases: Mutex<[Option<u32>; 2]>,
+    pub capabilities: AtomicU8,
     pub counters: Mutex<[Option<u32>; 4]>,
 }
 
@@ -317,6 +320,10 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                         let total = stats[0] + stats[1] + stats[2];
                         let ms = local.as_millis().min(65534) as u32;
                         sender.worker_time(&host, ms as u16);
+                        let mut times = [u32::MAX; 2];
+                        // SAFETY: current pipeline thread, two live writable words, no retention.
+                        unsafe { rp_phases(times.as_mut_ptr()) };
+                        *state.phases.lock().unwrap() = times.map(|t| (t != u32::MAX).then_some(t));
                         *state.rates.lock().unwrap() = [
                             Some((stats[3] * 8 / window.elapsed().as_millis() as u64) as u32),
                             Some(ms),
@@ -378,6 +385,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
         state.applied.lock().unwrap().clear();
         sender.desktop_ready(&host, false);
         *state.rates.lock().unwrap() = [None; 4];
+        *state.phases.lock().unwrap() = [None; 2];
         state.load.store(0, Ordering::Relaxed);
         state
             .power_error

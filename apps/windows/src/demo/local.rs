@@ -35,6 +35,9 @@ pub(super) fn run(
     let mut retry = Instant::now();
     loop {
         if Instant::now() >= purge {
+            if let Some(sample) = media.rates.lock().unwrap()[0] {
+                let _ = history.event(utc() as i64, Event::Performance, Some(sample));
+            }
             if history.expire(utc() as i64).is_err() {
                 view.lock().unwrap().error = true;
             }
@@ -76,6 +79,7 @@ pub(super) fn run(
                         let [kbps, worker, send, hevc] = *media.rates.lock().unwrap();
                         let status = *media.status.lock().unwrap();
                         let json = action == "report-json";
+                        let [acquire, convert] = *media.phases.lock().unwrap();
                         let values = [
                             cpu,
                             ram,
@@ -89,6 +93,10 @@ pub(super) fn run(
                             Some(media.devices.status.load(Relaxed) as u32),
                             Some(media.audio.load(Relaxed).into()),
                             Some(media.pad_error.load(Relaxed).into()),
+                            Some(media.capabilities.load(Relaxed).into()),
+                            acquire,
+                            convert,
+                            Some(media.simultaneous.load(Relaxed).into()),
                         ];
                         history.expire(utc() as i64)?;
                         let report = history.diagnostic(values, json)?;

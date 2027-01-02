@@ -6,6 +6,19 @@ use windows_sys::Win32::{
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
+pub(super) fn capabilities() -> u8 {
+    unsafe extern "C" {
+        fn rp_video_check() -> u32;
+        fn rp_endpoint_check() -> u32;
+    }
+    // SAFETY: these synchronous independent COM checks own all resources and return flags.
+    let flags = unsafe { rp_video_check() | rp_endpoint_check() };
+    let pad = std::env::var_os("REMOTEPLAY_VIGEM_CLIENT")
+        .map(std::path::PathBuf::from)
+        .is_some_and(|path| path.is_absolute() && path.is_file());
+    flags as u8 | (u8::from(pad) << 4)
+}
+
 pub(super) fn counters() -> [Option<u32>; 4] {
     unsafe extern "C" {
         fn rp_counters(out: *mut u32);

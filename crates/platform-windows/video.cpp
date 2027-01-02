@@ -17,6 +17,7 @@
 #include <windows.graphics.capture.interop.h>
 #include <windows.graphics.directx.direct3d11.interop.h>
 #include <algorithm>
+#include <chrono>
 #include <vector>
 #include <memory>
 #include <cstring>
@@ -30,6 +31,34 @@ thread_local UINT W, H, Frames, Mbps;
 thread_local bool Hevc;
 #include "../capture/sources.hpp"
 #include "../capture/monitor.hpp"
+using Tick = std::chrono::steady_clock;
+static thread_local unsigned phases[2];
+static unsigned micros(Tick::duration elapsed) {
+    return unsigned(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
+}
+extern "C" void rp_phases(unsigned* out) noexcept {
+    out[0]=phases[0]; out[1]=phases[1];
+}
+extern "C" unsigned rp_video_check() noexcept {
+    unsigned flags=GetSystemMetrics(SM_CMONITORS)>0 ? 1u : 0u;
+    if (FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED))) return flags;
+    if (SUCCEEDED(MFStartup(MF_VERSION))) {
+        for (unsigned i=0;i<2;++i) {
+            MFT_REGISTER_TYPE_INFO output{MFMediaType_Video,i?MFVideoFormat_HEVC:MFVideoFormat_H264};
+            IMFActivate** list=nullptr;
+            UINT32 count=0;
+            if (SUCCEEDED(MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER,MFT_ENUM_FLAG_ALL,
+                nullptr,&output,&list,&count))) {
+                if (count) flags|=2u<<i;
+                for (UINT32 j=0;j<count;++j) list[j]->Release();
+                CoTaskMemFree(list);
+            }
+        }
+        MFShutdown();
+    }
+    CoUninitialize();
+    return flags;
+}
 #include "../video/encoder.hpp"
 
 struct Pipeline {
@@ -61,6 +90,7 @@ extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, uin
 
 extern "C" int rp_next(Pipeline* p, unsigned frame, unsigned char* dst, unsigned* sync) noexcept {
     try {
+        phases[0]=phases[1]=UINT_MAX;
         p->monitor.acquired=0;
         *sync=0;
         int result=p->encoder.step(p->monitor, frame, dst, sync);

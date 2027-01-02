@@ -113,10 +113,14 @@ struct Encoder {
     }
 
     void feed(Monitor& m, unsigned frame) {
+        auto begin=Tick::now();
         if (m.kind && !m.acquire()) return;
+        auto acquired=Tick::now();
+        if (m.kind) phases[0]=micros(acquired-begin);
         com_ptr<ID3D11Texture2D> texture;
         if (m.kind) texture=m.convert();
         else { pattern(bytes.data(),frame); ++m.acquired; }
+        if (m.kind) phases[1]=micros(Tick::now()-acquired);
         com_ptr<IMFMediaBuffer> buffer;
         if (hardware) {
             if (!texture) {

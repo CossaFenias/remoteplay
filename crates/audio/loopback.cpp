@@ -214,6 +214,10 @@ extern "C" int rp_sound_next(Capture* source, unsigned char* out) noexcept {
 extern "C" void rp_sound_close(Capture* source) noexcept { delete source; }
 
 // Offline impulse test. No endpoint or user volume is touched.
+extern "C" unsigned rp_endpoint_check() noexcept {
+    try { Devices d; return d.current().Get()!=nullptr ? 8u : 0u; }
+    catch (...) { return 0; }
+}
 extern "C" int rp_sound_test() noexcept {
     try {
         MuteLease alreadyMuted(true), manual(false), disconnected(false);

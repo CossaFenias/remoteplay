@@ -110,7 +110,7 @@ fn local_storage() -> Result<(), Box<dyn std::error::Error>> {
     h.expire(2592001)?;
     assert_eq!(h.counts()?.1, 0);
     for json in [true, false] {
-        let report = h.diagnostic([None; 12], json)?;
+        let report = h.diagnostic([None; 16], json)?;
         assert!(report.contains("cpu_pct"));
         assert!(!report.contains("device") && !report.contains("address"));
         if json {

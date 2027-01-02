@@ -252,7 +252,7 @@ impl History {
     }
 
     /// Build only from fixed keys, numeric counters and enumerated events.
-    pub fn diagnostic(&self, values: [Option<u32>; 12], json: bool) -> Result<String> {
+    pub fn diagnostic(&self, values: [Option<u32>; 16], json: bool) -> Result<String> {
         let keys = [
             "cpu_pct",
             "ram_pct",
@@ -266,6 +266,10 @@ impl History {
             "adb_state",
             "audio_state",
             "pad_error",
+            "capabilities",
+            "acquire_us",
+            "convert_submit_us",
+            "simultaneous_audio",
         ];
         let mut data = serde_json::json!({
             "version":env!("CARGO_PKG_VERSION"),"arch":std::env::consts::ARCH,
