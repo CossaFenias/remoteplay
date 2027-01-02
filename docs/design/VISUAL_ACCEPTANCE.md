@@ -29,3 +29,7 @@ Validate all JPEGs against the manifest, one node per filename prefix and explic
 ## M9.1 live exceptions
 
 Match the two panels and three card bounds of 2-18 and the shared 2-26 rows in English, European Portuguese and Brazilian Portuguese, in both themes. The live settings header replaces the demo brand strip. Applied status, retry and manual rate occupy the left rail. Paired FPS actions replace the single demo action on two cards. Keep the Desktop and editor entries of live settings. The Windows status and diagnostics show the applied encoder and rate. Live CPU warning, reduction reasons and unsupported modes need physical evidence. The authenticated stream has no reference for the complete set of state combinations.
+
+## M9.2 live exceptions
+
+Reuse the 2-8 row and action bounds for the Windows source panel and 2-26 rows for the Android selector. Retain the original simulated pages for baseline comparisons. The authorized list, host offer switch, pending status, source-loss state and monitor-only Desktop gating are live additions with no exact reference. The automated Android check excludes the optional paging button. Review translated text and real source names separately.

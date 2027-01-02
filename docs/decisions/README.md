@@ -2,6 +2,7 @@
 
 | Reference | Accepted decision | Consequence |
 |---|---|---|
+| Q10–17 | [M9.2 single-source capture](M9.2.md) | Authorize each selectable source and retire stale video on change or loss. |
 | Q1, Q3–8 | [M9.1 adaptive video](M9.1.md) | Retain preferences and adapt verified video output independently. |
 | Q44–49, Q132–133, Q136–140 | [M8.1 Desktop](M8.1.md) | Require explicit Desktop access on the shared primary monitor. Use one input worker for both modes. |
 | Q36–43 | [M7.1 touch editor](M7.1.md) | Store normalised per-control profiles, isolate draft input and exchange only validated layout JSON. |

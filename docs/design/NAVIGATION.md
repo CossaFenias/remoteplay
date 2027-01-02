@@ -102,3 +102,9 @@ The stateful player can carry changes across previews. Compare by key and visibl
 ## M9.1 live video
 
 The first 2-26 row opens the [2-18](references/android/2-18.jpg) card grid inside the running session. Back restores settings and the bottom action restores video. Performance and Balanced split their action into separate frame rates. Quality offers 60 FPS. The left panel shows applied mode, codec, target rate, reduction reason, rate controls and decoder retry. Guest access is read-only. The 2-24 badge follows applied quality. The offline walkthrough retains its three original actions.
+
+## M9.2 live source controls
+
+From the live Windows session open Source or use the monitor tray action. The [2-8](references/windows/2-8.jpg) layout cycles the candidate in the first row. The next rows offer it to the authorized phone, disclose system audio and set cursor capture. Done selects the candidate. Controls returns without selecting it. Offers and cursor changes apply immediately.
+
+The third left [2-26](references/android/2-26.jpg) row opens a second grid with up to four authorized choices per page and the selection status, framing, audio scope and permission on the right. Input options contain the Desktop switch. Back returns to settings. Source loss opens a blank state with a settings action. No gesture zoom.
