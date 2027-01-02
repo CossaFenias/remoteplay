@@ -4,6 +4,18 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M8.1 · Modo Desktop
+
+Usa os dois pacotes internos do [relatório AT-M8.1](testing/0.1.0-dev.md), o ZIP Windows e apenas o APK da ABI do teu Android. O modo Desktop não requer o controlador Xbox. Usa um documento de teste sem conteúdo pessoal.
+
+1. Emparelha por Wi-Fi e guarda o Android ao aprovar no Windows. Começa pelo padrão de teste. No Android abre a engrenagem e muda o modo de controlo para Desktop. Confirma que o PC não recebe entradas. Em **Dispositivos e dados** escolhe apenas esse Android e activa **Rato e teclas**. A permissão de imagem também é necessária. Escolhe **Partilhar monitor principal** e regressa ao vídeo.
+2. O primeiro modo é Gamepad. Toca no indicador Wi-Fi ou USB para alternar. Em **Entrada e sobreposições** podes desactivar esse atalho e escolher entre touchpad e toque absoluto. Testa também o último modo depois de reabrir o cliente. A autorização continua a ser decidida pelo PC.
+3. No touchpad, arrasta para mover e toca brevemente para clicar. Mantém o botão esquerdo premido com outro dedo para arrastar. Testa o botão direito e as setas de deslocamento. No toque absoluto verifica centro, cantos e margens em manter proporção, esticar e corte central. Os toques em barras não devem produzir cliques.
+4. Abre **Teclado** e testa Ctrl, Alt, Shift, F1–F12 e as setas numa aplicação sem privilégios elevados. Um modificador tocado aplica-se à próxima tecla. Testa também manter premido. Em **Texto** introduz até 24 unidades UTF-16 por envio e escolhe **Enviar**. Verifica acentos e emoji numa aplicação compatível. Nunca introduzas segredos no teste.
+5. Com um botão ou modificador premido, troca de modo, abre o menu, roda 180°, retira o foco, bloqueia entradas no Windows, revoga a permissão e retira o cabo. Repete separadamente por Wi-Fi e USB com a mesma identidade autorizada. Confirma libertação e ausência de comandos antigos. Verifica continuidade audiovisual no menu e preservação do layout ao regressar.
+6. Ocultar mantém as áreas de entrada activas. Toca uma ou duas vezes no canto superior esquerdo, conforme a opção de restauro. O bloqueio de toques suspende a entrada. Mantém o dedo premido para desbloquear. **Voltar** permite recuperar o menu. Testa a redução de opacidade e a ocultação após dez segundos sem contacto. Repete com analógicos flutuantes e confirma que os gestos de recuperação não movem o cursor nem accionam botões.
+7. No fim desactiva **Rato e teclas** se já não precisares de acesso. A operação depende da janela em foco no PC. O Windows pode impedir entradas em janelas elevadas e no ambiente de trabalho seguro.
+
 ## Verificar M7.1 · Editor de comandos
 
 Usa o servidor interno M6.1 e o APK Android M7.1 adequado à ABI. Consulta o [relatório AT-M7.1](testing/0.1.0-dev.md). A edição é local e não exige instalar um controlador. Para verificar o efeito no jogo é necessário o ambiente de teste da M6.1.

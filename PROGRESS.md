@@ -13,6 +13,8 @@ Versão `0.1.0-dev` em desenvolvimento. M0.1 validada no GitHub Actions. M0.2 im
 
 ## Implementação
 
+M8.1 em validação parcial. O modo Desktop requer imagem e permissão de rato e teclas no Windows. Faltam testes físicos de coordenadas, teclado, perda de foco, restauro de sobreposições, mudança de modo e neutralização.
+
 M7.1 em validação parcial. O editor Android permite guardar perfis locais e pré-visualizar ajustes durante a sessão. Faltam ensaios físicos com vídeo, comandos, rotação e selector de documentos, além da revisão visual integral.
 
 M6.1 em validação parcial. Os comandos usam a sobreposição do vídeo e um canal separado. Faltam ensaios físicos de multitoque, saída Xbox, neutralização, latência e revisão integral dos ecrãs. A integração Windows é experimental e depende de software externo descontinuado.
@@ -74,3 +76,4 @@ Atualiza ao concluir cada tarefa. Assinala apenas tarefas validadas. Regista em 
 | M5.1 | Validação parcial | [USB e continuidade](docs/decisions/M5.1.md) | [AT-M5.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53175521043) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53175507975) em `23bcf38` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53176152802) em `9b809b0` aprovados | Faltam ensaio físico do túnel, remoção do cabo, recuperação, desempenho e validação visual integral. |
 | M6.1 | Validação parcial | [Gamepad virtual](docs/decisions/M6.1.md) | [AT-M6.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53259378736) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53259367392/job/164934617919) em `8b3a8e9` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53259686658) em `3959acb` aprovados | Faltam validação do controlador, testes em equipamento real, latência e revisão visual integral. |
 | M7.1 | Validação parcial | [Editor de layouts](docs/decisions/M7.1.md) | [AT-M7.1](docs/testing/0.1.0-dev.md) · [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53261659227) aprovado em `9a03b1c` com 84 medições do editor | Faltam vídeo e neutralização em equipamento real, selector de documentos, rotação e revisão visual integral. |
+| M8.1 | Validação parcial | [Modo Desktop](docs/decisions/M8.1.md) | [AT-M8.1](docs/testing/0.1.0-dev.md) · [Rust](https://github.com/CossaFenias/remoteplay/actions/runs/53263607675) e [Windows](https://github.com/CossaFenias/remoteplay/actions/runs/53263596976) em `6dd6d3f` e [Android](https://github.com/CossaFenias/remoteplay/actions/runs/53264809741) em `9d74886` aprovados | Faltam ensaios físicos do cursor, teclados, permissões, gestos e revisão visual integral. |

@@ -4,6 +4,8 @@
 
 ### Added
 
+- M8.1 authorised primary-monitor Desktop input, relative and absolute pointer, virtual keys, explicit Android text submission, mode switching, overlay visibility, touch lock and recovery gestures.
+
 - M7.1 Android touch editor with a live preview, per-control geometry, combined opacity, visibility, locks, grid, snap, history, named game layouts and validated local JSON import and export.
 
 - M6.1 live Android gamepad with two skins, independent sticks, configurable triggers and multi-touch, ordered encrypted input, an in-memory test device and optional external X360 output.

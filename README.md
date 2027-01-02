@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**Modo Desktop M8.1** — A variante interna Android permite controlar o monitor principal com touchpad, toque absoluto e teclados. É preciso guardar o dispositivo no Windows e autorizar **Rato e teclas**. Consulta o [guia de utilização](docs/COMPILACAO.md) e o [relatório de validação](docs/testing/0.1.0-dev.md).
+
 **Editor M7.1** — Durante a transmissão, abre a engrenagem e escolhe **Editor de comandos**. Edita o layout sobre o vídeo, guarda perfis por jogo e troca ficheiros JSON. Consulta o [guia de utilização e ensaio](docs/COMPILACAO.md) e o [relatório de validação](docs/testing/0.1.0-dev.md).
 
 **Gamepad M6.1** — A variante interna permite usar comandos táteis Xbox e DualSense durante uma transmissão autorizada. A saída Xbox no PC depende de uma integração opcional experimental. Consulta o [guia de teste](docs/COMPILACAO.md) e as [limitações do controlador](docs/decisions/M6.1.md).

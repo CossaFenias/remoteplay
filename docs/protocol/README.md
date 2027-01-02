@@ -2,6 +2,12 @@
 
 M2.1 implements the Wi-Fi channel model over connected loopback sockets with synthetic payloads. The [contract tests](../../crates/transport/tests/contract.rs) use pre-authorised fixtures. The lifecycle below also describes future endpoint work. USB, discovery, identity management and real streams remain outside this milestone.
 
+## M8.1 live Desktop attachment
+
+Use the M6.1 fixed-length authenticated channel with request and acknowledgement type 8. It replaces the previous input slot. Type 7 never accepts a Desktop report through its reader. Validate video and Desktop (mask 9), active owner, source, peer, bridge, route, heartbeat, sequence and attachment identity. The reply to a normal heartbeat only advertises bit 3 after the current primary-monitor sender has delivered a frame. Existing peers without request type 8 cannot open a Desktop channel.
+
+The 12-byte payload contains kind, held mouse buttons (left 1 and right 2), held modifiers (Ctrl 1, Alt 2 and Shift 4), Windows virtual key and two signed little-endian i32 fields X and Y. Kind 0 updates held state only. Kind 1 carries relative movement up to 4096 per axis. Kind 2 carries absolute positions in 0–65535 across the encoded image. Kind 3 is an allowlisted virtual key stroke. Kind 4 carries one Unicode scalar in X with no held controls. Kind 5 is vertical wheel movement in X, bounded to 1200. Unused fields must be zero. Never repeat movement, wheel, key strokes or text in a heartbeat. Reset on queue overflow and retire stale reports as in M6.1. The Windows sink releases held inputs on retirement.
+
 ## M6.1 live input attachment
 
 Use a separate TCP connection over LAN or the current ADB reverse tunnel. This live path prioritises ordered button transitions over datagram loss tolerance. The M2.1 synthetic Postcard contract below remains separately tested. A fresh Noise NK handshake protects the connection. Request type 7 uses the 65-byte pairing request, with the 32-byte owner at offset 1 and remaining bytes zero. The host requires an approved lease, current route, matching peer, live video and effective permission bits 0 and 2. Only the newest attachment remains active. The authenticated response contains byte 7. Rejection closes this connection only.

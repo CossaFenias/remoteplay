@@ -72,6 +72,10 @@ The table above records the viewer. These changes belong to the internal [Compos
 | 2-23 | Thirty-second countdown on the reference recovery page | Cancel or expiry → home. Resume → video |
 | 2-31 | Notification preview only | Resume → video, disconnect → 2-30 |
 
+## M8.1 live Desktop
+
+Use 2-24 or 2-34 transport badge to switch modes when enabled. In 2-26 switch directly with the mode row or open input options for touchpad, absolute mapping, image fit, shortcut, restoration, idle behaviour, hiding and touch lock. Desktop keys and text open from the stream toolbar. Back restores the settings menu from hidden controls, locked controls or a keyboard. These live extensions use the [M8.1 policy](../decisions/M8.1.md).
+
 ## M7.1 live editor
 
 In a live session, the settings editor row opens 2-27. Tap a part to select individual opacity, tap the opacity label to switch scope, and drag a corner or pinch to resize. The badge switches skin. Tools provides a selector for hidden controls. Profiles opens a named draft with optional game association. Cancel discards the draft. Save activates it and returns to the stream with the 2-38 notice. Import and Export lead to 2-29 and the system picker. A valid import opens a new draft. A cancelled picker leaves the draft intact. See the [editor decision](../decisions/M7.1.md).
