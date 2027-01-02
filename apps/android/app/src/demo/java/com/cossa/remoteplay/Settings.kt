@@ -57,7 +57,7 @@ private fun Board.options() {
         if (action == null) return
         if (arrow) symbol("more", x + 365, y + 22, link, .7f)
         else text(x + 354, y + 16, t("change"), 10, 1, link, 58, true)
-        hit(a, "$label · $value", action, if (action==TUNE) (if (i==1) 5 else 4) else 0)
+        hit(a, "$label · $value", action, if (action==TUNE) (if (i==2) 5 else 4) else 0)
     }
     if (s.network) {
         row(0, t("quality"), s.video.active + when (s.video.reason) {
@@ -65,8 +65,8 @@ private fun Board.options() {
             0 -> ""
             else -> " · " + t("reduced")
         }, TUNE)
-        row(1, t("sourceMenu"), if (s.sources.pending!=0) t("sourcePending") else originLabel(s.sources.current), TUNE,true)
-        row(2, t("deskTitle"), t(if (s.view.absolute) "deskTap" else "deskRel"), DESK, true)
+        row(1, t("deskTitle"), t(if (s.view.absolute) "deskTap" else "deskRel"), DESK, true)
+        row(2, t("sourceMenu"), if (s.sources.pending!=0) t("sourcePending") else originLabel(s.sources.current), TUNE)
         row(3, t("editor"), s.layout.name.ifBlank { t("adjust") }, EDIT, true)
         row(4, t("route"), t(if (s.soundError || s.permissions and 2 == 0) "noSound" else "systemRoute"), null)
         row(5, "Volume", "${s.volume}%", VOLUME)

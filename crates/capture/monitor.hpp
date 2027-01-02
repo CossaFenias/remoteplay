@@ -79,7 +79,9 @@ struct Monitor {
                 return;
             } catch (...) { close_pool(); if (choice == 2) throw; }
         }
-        if (window || cursor) throw E_NOTIMPL;
+        // A failed WGC startup may leave a partially initialized capture item.
+        // Recheck the selected display before considering desktop duplication.
+        if (window || cursor || !target_item.valid()) throw E_NOTIMPL;
         com_ptr<IDXGIAdapter> adapter;
         check_hresult(device.as<IDXGIDevice>()->GetAdapter(adapter.put()));
         for (UINT i=0;;++i) {

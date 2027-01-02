@@ -232,7 +232,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                 }
             }
             if (video && state.network) {
-                key(displayRotation(),state.view.hidden) {
+                key(displayRotation(),state.view.hidden,state.sources.epoch) {
                     if (state.playing) GameLayer(board,session,scale)
                     else if (state.controlling) DesktopLayer(board,session,scale,factor)
                 }

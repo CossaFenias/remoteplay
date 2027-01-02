@@ -389,6 +389,8 @@ class VisualTest {
                     machines = listOf("RemotePlay-PC · 192.0.2.1 · ${Words.get("readyPc", language)} · 8 ms"))
                 val board = scene(state, false, false, fonts)
                 if (page == Page.SETTINGS) {
+                    val sourceRow = board.targets.single { it.action == TUNE && it.value == 5 }
+                    assertEquals(210, sourceRow.area.y)
                     val notice = Words.get("notice", language)
                     assertTrue(board.descriptions.none { notice in it })
                     val enabled = scene(state.copy(background = true), false, false, fonts)

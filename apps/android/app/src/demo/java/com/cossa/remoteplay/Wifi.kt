@@ -153,7 +153,7 @@ internal fun WifiEffects(session: DemoSession) {
                     skewUs = if (!paused && !locked && mask and 3 == 3) session.clock.skewUs else null,
                     remembered = tickets.saved, permissions = mask, authorisedPreview = preview))
                 if (!session.ui.streaming && page != Page.CONNECT && page != Page.RETRY) break
-                if (page == Page.VIDEO && !session.ui.usb && !locked && !paused && now >= nextProbe) {
+                if (page == Page.VIDEO && !session.ui.sources.lost && !session.ui.usb && !locked && !paused && now >= nextProbe) {
                     nextProbe = now + 2000
                     val present = step(-11) == 1
                     if (session.ui.page == Page.VIDEO && !session.ui.view.locked && !session.ui.hidden && (!present || !offered)) {

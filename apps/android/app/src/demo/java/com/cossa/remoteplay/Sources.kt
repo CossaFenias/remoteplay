@@ -19,7 +19,7 @@ internal data class Sources(
         val data=ByteBuffer.wrap(bytes)
         val serial=data.int
         val selected=data.int
-        if (serial<epoch || (serial==epoch && selected!=active)) return this
+        if (serial<epoch || selected < -1 || (serial==epoch && selected!=active)) return this
         data.int
         val list=buildList {
             repeat(32) {

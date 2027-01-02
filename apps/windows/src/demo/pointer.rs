@@ -108,16 +108,9 @@ impl<F: FnMut(&[INPUT]) -> usize> Held<F> {
 
     fn apply(&mut self, r: Desktop) -> bool {
         let bits = r.buttons | r.modifiers << 2;
-        if r.kind == 2 {
-            if (self.send)(&[mouse(
-                MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-                r.x,
-                r.y,
-                0,
-            )]) != 1
-            {
-                return false;
-            }
+        let flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+        if r.kind == 2 && (self.send)(&[mouse(flags, r.x, r.y, 0)]) != 1 {
+            return false;
         }
         if !self.set(bits) {
             return false;

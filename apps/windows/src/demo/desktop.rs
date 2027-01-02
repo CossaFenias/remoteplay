@@ -117,7 +117,10 @@ pub(super) fn action(
         } else {
             "input lock"
         }),
-        "share" => panel("sources"),
+        "share" => {
+            ui.set_choice(ui.get_current_id().max(0));
+            panel("sources");
+        }
         "next-source" => {
             let list = host.sources();
             let current = ui.get_choice() as u32;

@@ -11,6 +11,9 @@ struct Target {
     DWORD pid{}, thread{};
     bool valid() const {
         if (window) {
+            RECT bounds{};
+            if (!GetWindowRect(window,&bounds) || bounds.right-bounds.left!=int(desc.width) ||
+                bounds.bottom-bounds.top!=int(desc.height)) return false;
             DWORD owner=0;
             return IsWindowVisible(window) && !IsIconic(window) &&
                 GetWindowThreadProcessId(window,&owner)==thread && owner==pid;
@@ -53,7 +56,7 @@ static BOOL CALLBACK window_entry(HWND handle,LPARAM context) {
     item.window=handle;
     item.thread=GetWindowThreadProcessId(handle,&item.pid);
     RECT bounds{};
-    if (item.pid==GetCurrentProcessId() || !item.thread || !item.valid() ||
+    if (item.pid==GetCurrentProcessId() || !item.thread || !IsWindowVisible(handle) || IsIconic(handle) ||
         GetWindow(handle,GW_OWNER) || handle==GetShellWindow() ||
         (GetWindowLongPtrW(handle,GWL_EXSTYLE)&WS_EX_TOOLWINDOW) ||
         !GetWindowRect(handle,&bounds) || !GetWindowTextW(handle,item.desc.name,96)) return TRUE;
