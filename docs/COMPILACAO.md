@@ -4,6 +4,15 @@ Decisões Q301–306 para [CossaFenias/remoteplay](https://github.com/CossaFenia
 
 O repositório é público por decisão do proprietário. Trata os ficheiros, registos e artefactos do Actions como públicos. Usa o endereço noreply do GitHub nos commits deste projeto. Exclui credenciais, dados pessoais e chaves de assinatura. O envio de tags de versão implica publicação pública quando M12.2 estiver implementada.
 
+## Verificar M10.1 · HUD compacto
+
+Usa o servidor interno e o APK Wi-Fi M10.1 da ABI correcta, identificados no [relatório](testing/0.1.0-dev.md). Repete em Wi-Fi local e USB com o padrão animado e depois com uma janela sintética. Não uses dados pessoais.
+
+1. Confirma o HUD visível no canto superior esquerdo. Aguarda cinco respostas antes de conferir o ping p95. Compara a captura de uma imagem imóvel e de uma animação com os quadros recebidos. Uma textura repetida pode manter a recepção activa.
+2. Abre a engrenagem e **Visibilidade do HUD**. Experimenta 250 ms e 5000 ms, altera a letra, as cores e as duas opacidades. Em **Arrastar HUD**, arrasta até aos limites e toca em **Concluído**. Confirma que o jogo não recebe esse gesto. Volta ao vídeo e reinicia a aplicação para verificar a persistência.
+3. Oculta os comandos e confirma que o HUD permanece. Oculta apenas o HUD e verifica os comandos. Numa rede de ensaio degradada confirma o aviso discreto e o seu desaparecimento após recuperação. Repõe os valores iniciais.
+4. Repete nos três idiomas e dois temas, em telemóvel e tablet. Verifica a rotação, a mudança de origem e a retoma. Regista a cadência observada, os contadores independentes e as condições do ensaio segundo o [plano](testing/README.md).
+
 ## Verificar M9.2 · Monitores e janelas
 
 Usa o servidor interno e apenas o APK Wi-Fi da ABI indicada no [relatório](testing/0.1.0-dev.md). Os dois pacotes têm de incluir a M9.2. Começa com o padrão animado e usa apenas conteúdo sintético. O áudio continua a incluir todas as aplicações do PC mesmo quando partilhas uma única janela.

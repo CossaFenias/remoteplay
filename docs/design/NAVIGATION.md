@@ -103,6 +103,10 @@ The stateful player can carry changes across previews. Compare by key and visibl
 
 The first 2-26 row opens the [2-18](references/android/2-18.jpg) card grid inside the running session. Back restores settings and the bottom action restores video. Performance and Balanced split their action into separate frame rates. Quality offers 60 FPS. The left panel shows applied mode, codec, target rate, reduction reason, rate controls and decoder retry. Guest access is read-only. The 2-24 badge follows applied quality. The offline walkthrough retains its three original actions.
 
+## M10.1 live HUD
+
+On [phone](references/android/2-24.jpg) and [tablet](references/tablet/2-34.jpg) the compact panel has no touch action during play. Open the gear and choose the fourth left row of [settings](references/android/2-26.jpg). The first row toggles visibility, the second enters placement. Drag anywhere in placement, then use Done or Back to return. Other rows cycle display preferences. Reset restores all HUD defaults. The layout editor returns to the first bottom button.
+
 ## M9.2 live source controls
 
 From the live Windows session open Source or use the monitor tray action. The [2-8](references/windows/2-8.jpg) layout cycles the candidate in the first row. The next rows offer it to the authorized phone, disclose system audio and set cursor capture. Done selects the candidate. Controls returns without selecting it. Offers and cursor changes apply immediately.

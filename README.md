@@ -1,5 +1,7 @@
 # RemotePlay-RS
 
+**HUD compacto M10.1** — Na transmissão interna, abre a engrenagem e escolhe **Visibilidade do HUD** para mover, personalizar ou ocultar os indicadores de captura, recepção e ping p95. Consulta o [guia de teste](docs/COMPILACAO.md). A validação em equipamento real está pendente.
+
 **Monitores e janelas M9.2** — Nos pacotes internos abre **Controlos → Origem** no Windows. Escolhe o monitor ou a janela e confirma. Para permitir trocas no Android, autoriza o dispositivo e disponibiliza cada origem. Consulta o [guia de ensaio](docs/COMPILACAO.md) e o [relatório](docs/testing/0.1.0-dev.md).
 
 **Qualidade adaptativa M9.1** — Na variante interna, abre a engrenagem e escolhe **Qualidade**. O Windows controla a permissão por dispositivo. A preferência inicial é 720p60 e a rede pode reduzir temporariamente a qualidade. Consulta o [guia de ensaio](docs/COMPILACAO.md) e a [validação parcial](docs/testing/0.1.0-dev.md).
