@@ -38,7 +38,13 @@ fn key(code: u16, scan: u16, flags: u32) -> INPUT {
 fn submit(events: &[INPUT]) -> usize {
     // SAFETY: the slice contains initialised INPUTs with the matching union arm.
     // SendInput copies them synchronously and never retains the pointer.
-    unsafe { SendInput(events.len() as u32, events.as_ptr(), size_of::<INPUT>() as i32) as usize }
+    unsafe {
+        SendInput(
+            events.len() as u32,
+            events.as_ptr(),
+            size_of::<INPUT>() as i32,
+        ) as usize
+    }
 }
 
 struct Held<F: FnMut(&[INPUT]) -> usize> {
