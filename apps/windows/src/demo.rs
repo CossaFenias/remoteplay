@@ -300,7 +300,10 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
     let sampler = {
         let media = media.clone();
         std::thread::spawn(move || {
-            media.capabilities.store(platform::capabilities(), std::sync::atomic::Ordering::Release);
+            media.capabilities.store(
+                platform::capabilities(),
+                std::sync::atomic::Ordering::Release,
+            );
             while !media.stop.load(std::sync::atomic::Ordering::Acquire) {
                 let sample = platform::counters();
                 *media.counters.lock().unwrap() = sample;

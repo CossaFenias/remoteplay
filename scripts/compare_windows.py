@@ -92,8 +92,9 @@ def compare():
         shot = Image.open(file)
         if shot.size != (360, 520) or not ImageStat.Stat(shot).var[0]:
             raise ValueError(f"Invalid Wi-Fi preview {file}")
-        if file.stem.endswith("-sources"):
-            for name, expected in TOKENS["geometry"]["2-8"].items():
+        if file.stem.endswith(("-sources", "-diagnostics")):
+            frame = "2-8" if file.stem.endswith("-sources") else "2-2135"
+            for name, expected in TOKENS["geometry"][frame].items():
                 actual = measure(shot, expected)
                 delta = [a - b for a, b in zip(actual, expected)] if actual else ["missing"] * 4
                 ok = actual is not None and max(map(abs, delta)) <= LIMIT
