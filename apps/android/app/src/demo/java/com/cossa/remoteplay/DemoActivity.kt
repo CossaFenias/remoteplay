@@ -97,6 +97,11 @@ class DemoActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (::session.isInitialized && session.ui.network) session.update(session.ui.copy(focused = hasFocus))
+    }
+
     override fun onStart() {
         super.onStart()
         if (session.ui.network) session.update(session.ui.copy(hidden = false))
@@ -180,6 +185,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                     }
                 }
             }
+            if (state.playing) GameLayer(board, session, scale)
         }
     }
 }

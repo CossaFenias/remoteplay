@@ -406,6 +406,23 @@ class VisualTest {
                 val image = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)
                 board.paint(Canvas(image))
                 if (page == Page.VIDEO) {
+                    val live = state.copy(paired=true,permissions=7,firstFrame=true)
+                    for ((name,model) in listOf("DUAL" to live, "XBOX" to live.copy(pad=Pad(xbox=true)),
+                        "TUNE" to live.copy(page=Page.SETTINGS,tuning=1))) {
+                        val pad = scene(model,false,false,fonts)
+                        if (model.playing) {
+                            assertEquals(listOf(256,LT,RT,512,16,32,1024,64,128,CROSS,LEFT,RIGHT,32768,16384,8192,4096),
+                                pad.zones.map { it.code })
+                            assertTrue(scene(model.copy(focused=false),false,false,fonts).zones.isEmpty())
+                            assertTrue(scene(model.copy(permissions=3),false,false,fonts).zones.isEmpty())
+                        } else assertEquals(10,pad.targets.count { it.action == ADJUST })
+                        val image = Bitmap.createBitmap(pad.w,pad.h,Bitmap.Config.ARGB_8888)
+                        pad.paint(Canvas(image))
+                        File(out,"wifi-$language-$light-$name.png").outputStream().use {
+                            check(image.compress(Bitmap.CompressFormat.PNG,100,it))
+                        }
+                        image.recycle()
+                    }
                     val paused = scene(state.copy(hostPaused = true, paired = true), false, false, fonts)
                     assertTrue(Words.get("hostPause", language) in paused.descriptions)
                     val still = Bitmap.createBitmap(board.w, board.h, Bitmap.Config.ARGB_8888)

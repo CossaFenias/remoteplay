@@ -34,6 +34,7 @@ internal class Board(val s: Ui, val tablet: Boolean, val portrait: Boolean, val 
     val good = if (dark) 0xff75e1be.toInt() else 0xff006445.toInt()
     val plain = if (dark) Tokens.settings else bg
     val primary = Tokens.primary
+    val zones = mutableListOf<Zone>()
     val targets = mutableListOf<Target>()
     val descriptions = mutableListOf<String>()
     private val layers = mutableListOf<(Canvas) -> Unit>()

@@ -14,7 +14,7 @@ internal enum class Action {
     ERROR, BUSY, EXPIRED, RETRY, RESUME, SETTINGS, EDIT, TRANSFER, IMPORT, SAVE, RESET,
     CONFIRM, SHADE, HELP, GUIDE, PREFS, SUMMARY, DATA, FORGET, HISTORY, TABLET,
     LANGUAGE, CYCLE, CONTRAST, THEME, GESTURE, MODE, SKIN, FIXED, FLOAT, SIZE, OPACITY, MOVE,
-    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE
+    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE, TUNE, ADJUST
 }
 
 internal data class Pad(
@@ -49,6 +49,9 @@ internal data class Ui(
     val background: Boolean = false,
     val desktop: Boolean = false,
     val pad: Pad = Pad(),
+    val controls: Controls = Controls(),
+    val tuning: Int = -1,
+    val focused: Boolean = true,
     val draft: Pad = pad,
     val saved: Boolean = false,
     val network: Boolean = false,
@@ -81,6 +84,8 @@ internal data class Ui(
         else -> 0
     }
 
+    val playing get() = network && canRender && firstFrame && focused && !desktop &&
+        page == Page.VIDEO && permissions and 4 != 0 && !cablePrompt && !switchRequested
     val canListen get() = streaming && paired && !hostPaused && !interrupted &&
         (!hidden || background) && permissions and 2 != 0
     val canRender get() = streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
@@ -112,18 +117,20 @@ internal class DemoSession(initial: Ui) {
                 Action.DIGIT -> if (s.page == Page.PIN && value in 0..9) s.copy(pin = (s.pin + value).take(6)) else s
                 Action.CLEAR -> s.copy(pin = "")
                 Action.PAIR -> if (s.page == Page.PIN && s.pin.length == 6) s.copy(operation = Action.PAIR) else s
+                Action.TUNE -> s.copy(tuning = value)
+                Action.ADJUST -> s.adjust(value)
+                Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS, tuning = -1) else s
                 Action.AUTO_ROUTE -> s.copy(fallback = !s.fallback)
                 Action.START -> if (s.paired && s.permissions and 1 != 0 && s.page == Page.CONNECT)
                     s.copy(page = Page.VIDEO, firstFrame = false, interrupted = true, soundError = false) else s
-                Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS) else s
                 Action.VOLUME -> s.copy(volume = (s.volume + 10) % 110)
                 Action.CONFIRM -> s.copy(page = Page.CONFIRM)
-                Action.BACK -> when (s.page) {
+                Action.BACK -> if (s.tuning >= 0 && s.page == Page.SETTINGS) s.copy(tuning = -1) else when (s.page) {
                     Page.VIDEO -> s.copy(page = Page.CONFIRM)
                     Page.CONFIRM, Page.SETTINGS -> s.copy(page = Page.VIDEO)
                     else -> s.copy(page = Page.HOME, paired = false, permissions = 0, videoError = false, authorisedPreview = null, pin = "", usb = false, switchRequested = false)
                 }
-                Action.RESUME -> if (s.streaming) s.copy(page = Page.VIDEO) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
+                Action.RESUME -> if (s.streaming) s.copy(page = Page.VIDEO, tuning = -1) else s.copy(operation = if (s.guarded) Action.RESUME else Action.START)
                 Action.FORGET, Action.MODE -> s.copy(operation = action)
                 Action.BACKGROUND -> s.copy(background = !s.background)
                 Action.CAMERA -> s.copy(page = Page.CAMERA, videoError = false, usb = false, pin = "")

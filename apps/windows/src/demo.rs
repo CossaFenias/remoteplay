@@ -10,10 +10,10 @@ use slint::{ComponentHandle, LogicalPosition, LogicalSize, Timer, TimerMode};
 mod adb;
 #[allow(unsafe_code)]
 mod audio;
-#[allow(unsafe_code)]
-mod gamepad;
 mod desktop;
 mod engine;
+#[allow(unsafe_code)]
+mod gamepad;
 mod local;
 #[allow(unsafe_code)]
 mod shell;

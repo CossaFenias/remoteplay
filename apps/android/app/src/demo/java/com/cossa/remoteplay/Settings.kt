@@ -35,6 +35,7 @@ internal fun Board.badge(x: Int, y: Int) {
 }
 
 private fun Board.options() {
+    if (s.network && s.tuning >= 0) return tuning()
     text(24, 90, t("video"), 10, 2, link)
     text(428, 90, t("sound"), 10, 2, link)
     fun row(i: Int, label: String, value: String, action: Action?, arrow: Boolean = false) {
@@ -59,6 +60,7 @@ private fun Board.options() {
         val skew = s.skewUs
         row(6, "A/V", if (skew == null) "—" else "${skew / 1000} ms", null)
         row(7, t("background"), if (s.background) t("on") + " · " + t("notice") else t("off"), BACKGROUND, true)
+        button(313, 326, 303, t("pad"), TUNE, size = 12)
         button(24, 326, 278, t("fallback") + " · " + t(if (s.fallback) "on" else "off"), AUTO_ROUTE, size = 12)
         button(627, 326, 189, t("return"), RESUME, size = 12)
         button(636, 73, 180, t("disconnect"), CONFIRM, 0, 36, size = 11)
