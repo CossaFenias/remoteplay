@@ -21,14 +21,14 @@ import kotlin.math.hypot
 private val nextPad = AtomicInteger()
 
 private class PadLink(val pad: TouchPad) {
-    val queue = Channel<ByteArray>(32)
+    private val queue = Channel<Pair<Long,ByteArray>>(32)
     var revision by mutableIntStateOf(0)
     private var last = ByteArray(12)
     private var sent = 0L
     fun refresh(now: Long) {
         val bytes = pad.report(now)
         if (last.contentEquals(bytes) && now-sent < 48) return
-        if (!queue.trySend(bytes).isSuccess) {
+        if (!queue.trySend(now to bytes).isSuccess) {
             reset()
             return
         }
@@ -39,7 +39,7 @@ private class PadLink(val pad: TouchPad) {
         pad.cancel()
         while (queue.tryReceive().isSuccess) Unit
         last = ByteArray(12)
-        queue.trySend(last)
+        queue.trySend(uptimeMillis() to last)
         revision++
     }
 
@@ -50,7 +50,8 @@ private class PadLink(val pad: TouchPad) {
             try {
                 if (WifiNative.step(-13,id,empty) == 1L) {
                     while (isActive) {
-                        val state = queue.receive()
+                        val (timestamp,state) = queue.receive()
+                        if (!isActive || uptimeMillis()-timestamp >= 200) break
                         if (WifiNative.step(-14,id,state) != 1L) break
                     }
                 }

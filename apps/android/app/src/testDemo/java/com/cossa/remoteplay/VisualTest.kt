@@ -21,6 +21,19 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w840dp-h400dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VisualTest {
+    @Test fun controlPreferences() {
+        val prefs = org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("padTest",0)
+        val state = Ui(tuning=0).adjust(0).adjust(1).copy(tuning=2).adjust(0).adjust(9)
+        state.saveControls(prefs)
+        val restored = Ui().restoreControls(prefs)
+        assertEquals(state.controls,restored.controls)
+        assertTrue(restored.pad.xbox)
+        prefs.edit().putInt("pad.split",1000).putInt("pad.1.inner",100).apply()
+        val fallback = Ui().restoreControls(prefs).controls
+        assertEquals(50,fallback.split)
+        assertEquals(10,fallback.sticks[1].inner)
+    }
+
     @Test fun usbContinuity() {
         val session = DemoSession(Ui(network = true, page = Page.HOME))
         session.act(PIN)
@@ -417,7 +430,9 @@ class VisualTest {
                             assertTrue(scene(model.copy(permissions=3),false,false,fonts).zones.isEmpty())
                         } else assertEquals(10,pad.targets.count { it.action == ADJUST })
                         val image = Bitmap.createBitmap(pad.w,pad.h,Bitmap.Config.ARGB_8888)
-                        pad.paint(Canvas(image))
+                        val liveCanvas = Canvas(image)
+                        if (model.playing) liveCanvas.landscape(0,0,pad.w,pad.h)
+                        pad.paint(liveCanvas)
                         File(out,"wifi-$language-$light-$name.png").outputStream().use {
                             check(image.compress(Bitmap.CompressFormat.PNG,100,it))
                         }

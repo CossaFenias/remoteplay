@@ -214,7 +214,7 @@ internal class DemoSession(initial: Ui) {
             Action.FLOAT -> edit(d.copy(floating = true))
             Action.SIZE -> edit(d.copy(size = value.coerceIn(50, 150)))
             Action.OPACITY -> edit(d.copy(opacity = value.coerceIn(10, 100)))
-            Action.MOVE, Action.AUTO_ROUTE -> s
+            Action.MOVE, Action.AUTO_ROUTE, Action.TUNE, Action.ADJUST -> s
             Action.PROFILE -> s.copy(reduced = !s.reduced)
             Action.RATE -> s.copy(manual = !s.manual)
             Action.MONITOR -> s.copy(second = !s.second)

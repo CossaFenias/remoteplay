@@ -61,6 +61,28 @@ class GamepadTest {
         assertTrue(p.value(6)<0)
     }
 
+    @Test fun tuningAndSticks() {
+        var model = Ui(tuning=1)
+        for (i in 0..9) model = model.adjust(i)
+        val s = model.controls.sticks.first()
+        assertEquals(Stick(),model.controls.sticks.last())
+        assertTrue(s.floating && s.invertX && s.invertY && s.analogue)
+        assertEquals(125,s.radius)
+        val p = TouchPad(model.controls,zones)
+        p.press(8,2,3)
+        p.move(8,5f,3f,1)
+        assertEquals(0,p.value(4))
+        p.move(8,18.5f,3f,2)
+        assertTrue(p.value(4) in -10241..-10239)
+        p.move(8,2f,32f,3)
+        assertEquals(32767,p.value(6))
+        val face = TouchPad(Controls(),listOf(Zone(Area(0,0,90,90),FACE)))
+        face.press(1,45,80)
+        assertEquals(4096,face.value(0))
+        face.move(1,45f,5f,2)
+        assertEquals(-32768,face.value(0))
+    }
+
     @Test fun slidesAndDirections() {
         for (mode in 0..2) {
             val p = TouchPad(Controls(slide=mode),zones)

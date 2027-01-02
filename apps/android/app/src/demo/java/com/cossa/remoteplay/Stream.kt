@@ -142,16 +142,16 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
             zones += Zone(a,1 shl i)
         }
     } else {
-    if (s.network) zones += Zone(cross,CROSS)
-    box(cross, tint, edge, cross.w/4)
-    val m = cross.w/2
-    val q = cross.w/9
-    val arm = cross.w*31/100
-    val plus = 0xff445976.toInt()
-    val outline = 0xffc4d9f7.toInt()
-    box(cross.x + m-q, cross.y + m-arm, 2*q, 2*arm, plus, outline, 0)
-    box(cross.x + m-arm, cross.y + m-q, 2*arm, 2*q, plus, outline, 0)
-    box(cross.x + m-q+1, cross.y + m-q, 2*q-2, 2*q, plus, 0, 0)
+        if (s.network) zones += Zone(cross,CROSS)
+        box(cross, tint, edge, cross.w/4)
+        val m = cross.w/2
+        val q = cross.w/9
+        val arm = cross.w*31/100
+        val plus = 0xff445976.toInt()
+        val outline = 0xffc4d9f7.toInt()
+        box(cross.x + m-q, cross.y + m-arm, 2*q, 2*arm, plus, outline, 0)
+        box(cross.x + m-arm, cross.y + m-q, 2*arm, 2*q, plus, outline, 0)
+        box(cross.x + m-q+1, cross.y + m-q, 2*q-2, 2*q, plus, 0, 0)
     }
     for (i in 1..2) {
         val a = when {

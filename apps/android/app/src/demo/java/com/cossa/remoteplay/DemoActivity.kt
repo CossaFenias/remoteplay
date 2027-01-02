@@ -59,7 +59,7 @@ class DemoActivity : ComponentActivity() {
         if (packageName.endsWith(".wifi")) session.update(session.ui.copy(
             network = true, page = Page.HOME, fallback = preferences.getBoolean("fallback", true), autoSearch = preferences.getBoolean("auto", true),
             profile = 0, lastHost = false, remembered = TicketStore(this).saved,
-            guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)))
+            guarded = TicketStore(this).guarded, background = preferences.getBoolean("audio", false)).restoreControls(preferences))
         if (session.ui.network) audioScope.launch { monitorAudio() }
         val fonts = Fonts(assets)
         setContent {
@@ -117,6 +117,7 @@ class DemoActivity : ComponentActivity() {
             if (s.page == Page.SCAN || screen.isInteractive) session.act(Action.HOME)
             else session.update(s.copy(authorisedPreview = null, permissions = s.permissions and (if (s.background) 2 else 0)))
         }
+        if (s.network) s.saveControls(preferences)
         preferences.edit().putBoolean("audio", s.background).putBoolean("fallback", s.fallback).apply()
         preferences.edit().putBoolean("auto", s.autoSearch).putBoolean("seen", s.seen).putInt("language", s.language)
             .putBoolean("light", s.light).putBoolean("contrast", s.contrast)
