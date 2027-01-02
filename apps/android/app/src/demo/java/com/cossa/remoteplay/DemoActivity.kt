@@ -74,7 +74,10 @@ class DemoActivity : ComponentActivity() {
                 if (state.page == Page.VIDEO) controls.hide(WindowInsetsCompat.Type.systemBars())
                 else controls.show(WindowInsetsCompat.Type.systemBars())
             }
-            if (state.network) WifiEffects(session)
+            if (state.network) {
+                WifiEffects(session)
+                LayoutEffects(session)
+            }
             LaunchedEffect(state.page) {
                 if (state.network) return@LaunchedEffect
                 while (session.ui.page == Page.RETRY) {
@@ -146,7 +149,6 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
     val density = LocalDensity.current
     val video = state.page == Page.VIDEO
     Box(Modifier.fillMaxSize().background(Color(if (state.light) 0xffedf3fb else 0xff10131a))) {
-        if (state.network && state.canRender) key(state.usb) { VideoSurface(session) }
         if (video && !state.network) Canvas(Modifier.fillMaxSize()) {
             drawContext.canvas.nativeCanvas.landscape(0, 0, size.width.toInt(), size.height.toInt())
         }
@@ -156,12 +158,18 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
             val board = remember(state, tablet, portrait) { scene(state, tablet, portrait, fonts) }
             val fit = if (board.portrait) maxWidth.value / board.w else
                 min(maxWidth.value / board.w, maxHeight.value / board.h)
-            val factor = fit * (if (video) 1f else density.fontScale.coerceAtLeast(1f))
+            val liveEdit = state.network && state.page==Page.EDIT
+            val factor = fit * (if (video || liveEdit) 1f else density.fontScale.coerceAtLeast(1f))
             val scale = factor * density.density
+            if (state.network && state.canRender) key(state.usb) {
+                val frame = if (liveEdit) Modifier.offset((-153*factor).dp,(7.5f*factor).dp)
+                    .requiredSize((486*factor).dp,(237*factor).dp) else Modifier.fillMaxSize()
+                Box(frame) { VideoSurface(session) }
+            }
             key(state.page, portrait, tablet, state.previewTablet) {
                 val fade = remember { Animatable(0.9f) }
                 LaunchedEffect(Unit) { fade.animateTo(1f, tween(95)) }
-                val scrollable = if (video) Modifier else
+                val scrollable = if (video || liveEdit) Modifier else
                     Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())
                 Box(scrollable.graphicsLayer { alpha = fade.value }) {
                     Box(Modifier.requiredSize((board.w * factor).dp, (board.h * factor).dp)) {
@@ -178,6 +186,7 @@ internal fun Prototype(session: DemoSession, fonts: Fonts) {
                             c.restore()
                         }
                         if (state.network && state.page == Page.SCAN) Scanner(session, factor, portrait)
+                        if (liveEdit) PreviewTouch(board,session,factor,scale)
                         board.targets.forEach { target ->
                             key(target.action, target.value, target.label.takeIf { target.action == Action.EDIT }) {
                                 Hotspot(target, factor, session)
@@ -201,7 +210,8 @@ private fun Hotspot(target: Target, factor: Float, session: DemoSession) {
         slider -> Modifier.semantics {
             val isSize = action == Action.SIZE
             val draft = session.ui.draft
-            val value = if (isSize) draft.size else draft.opacity
+            val edit = session.ui.editor
+            val value = if (isSize) edit?.part?.size ?: draft.size else edit?.alpha ?: draft.opacity
             progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), if (isSize) 50f..150f else 10f..100f)
             setProgress { session.act(action, it.roundToInt()); true }
         }.pointerInput(action, scale) {
@@ -212,7 +222,11 @@ private fun Hotspot(target: Target, factor: Float, session: DemoSession) {
             awaitPointerEventScope {
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull() ?: continue
-                    if (change.pressed) { change.consume(); updateSlider(change.position.x) }
+                    if (change.pressed) {
+                        if (!change.previousPressed) session.editLayout { copy(baseline=draft) }
+                        change.consume()
+                        updateSlider(change.position.x)
+                    } else session.editLayout { copy(baseline=null) }
                 }
             }
         }

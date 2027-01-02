@@ -14,7 +14,7 @@ internal enum class Action {
     ERROR, BUSY, EXPIRED, RETRY, RESUME, SETTINGS, EDIT, TRANSFER, IMPORT, SAVE, RESET,
     CONFIRM, SHADE, HELP, GUIDE, PREFS, SUMMARY, DATA, FORGET, HISTORY, TABLET,
     LANGUAGE, CYCLE, CONTRAST, THEME, GESTURE, MODE, SKIN, FIXED, FLOAT, SIZE, OPACITY, MOVE,
-    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE, TUNE, ADJUST
+    PROFILE, RATE, MONITOR, HUD, AUDIO, VOLUME, BACKGROUND, REPEAT, NEXT, DIGIT, SELECT, AUTO_ROUTE, TUNE, ADJUST, TOOL
 }
 
 internal data class Pad(
@@ -48,6 +48,8 @@ internal data class Ui(
     val quiet: Boolean = false,
     val background: Boolean = false,
     val desktop: Boolean = false,
+    val layout: Layout = Layout(),
+    val editor: LayoutEdit? = null,
     val pad: Pad = Pad(),
     val controls: Controls = Controls(),
     val tuning: Int = -1,
@@ -89,7 +91,7 @@ internal data class Ui(
     val canListen get() = streaming && paired && !hostPaused && !interrupted &&
         (!hidden || background) && permissions and 2 != 0
     val canRender get() = streaming && paired && !hostPaused && !interrupted && !hidden && permissions and 1 != 0
-    val streaming get() = if (network) page == Page.VIDEO || page == Page.CONFIRM || page == Page.SETTINGS else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
+    val streaming get() = if (network) page == Page.EDIT || page == Page.TRANSFER || page == Page.VIDEO || page == Page.CONFIRM || page == Page.SETTINGS else page in setOf(Page.VIDEO, Page.SETTINGS, Page.EDIT, Page.TRANSFER,
         Page.CONFIRM, Page.SHADE, Page.HELP, Page.RETRY)
     val transport get() = if (usb) "USB" else "Wi-Fi"
     val resolution get() = if (reduced) "720p30" else listOf("720p60", "1080p60", "1440p60")[profile]
@@ -108,6 +110,10 @@ internal class DemoSession(initial: Ui) {
         val s = ui
         if (s.network) {
             if (s.operation != null) return
+            if (s.page == Page.EDIT || s.page == Page.TRANSFER) {
+                ui = s.layoutAction(action,value)
+                return
+            }
             if (s.cablePrompt) {
                 ui = s.copy(cablePrompt = false, switchRequested = action == Action.PAIR)
                 return
@@ -117,6 +123,7 @@ internal class DemoSession(initial: Ui) {
                 Action.DIGIT -> if (s.page == Page.PIN && value in 0..9) s.copy(pin = (s.pin + value).take(6)) else s
                 Action.CLEAR -> s.copy(pin = "")
                 Action.PAIR -> if (s.page == Page.PIN && s.pin.length == 6) s.copy(operation = Action.PAIR) else s
+                Action.EDIT -> if (s.page == Page.SETTINGS) s.startEditor() else s
                 Action.TUNE -> s.copy(tuning = value)
                 Action.ADJUST -> s.adjust(value)
                 Action.SETTINGS -> if (s.streaming) s.copy(page = Page.SETTINGS, tuning = -1) else s
@@ -214,7 +221,7 @@ internal class DemoSession(initial: Ui) {
             Action.FLOAT -> edit(d.copy(floating = true))
             Action.SIZE -> edit(d.copy(size = value.coerceIn(50, 150)))
             Action.OPACITY -> edit(d.copy(opacity = value.coerceIn(10, 100)))
-            Action.MOVE, Action.AUTO_ROUTE, Action.TUNE, Action.ADJUST -> s
+            Action.MOVE, Action.AUTO_ROUTE, Action.TUNE, Action.ADJUST, Action.TOOL -> s
             Action.PROFILE -> s.copy(reduced = !s.reduced)
             Action.RATE -> s.copy(manual = !s.manual)
             Action.MONITOR -> s.copy(second = !s.second)

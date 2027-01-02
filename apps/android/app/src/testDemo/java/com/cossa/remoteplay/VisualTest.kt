@@ -420,6 +420,22 @@ class VisualTest {
                 board.paint(Canvas(image))
                 if (page == Page.VIDEO) {
                     val live = state.copy(paired=true,permissions=7,firstFrame=true)
+                    val edit = live.startEditor()
+                    val changed = edit.copy(editor=LayoutEdit(Layout(name="Layout",left=true,opacity=45,
+                        parts=mapOf(LEFT to Placement(2300,7500,118)))))
+                    for ((tag,model) in listOf("EDITOR" to edit, "CHANGED" to changed,
+                        "FILES" to edit.copy(page=Page.TRANSFER))) {
+                        val screen = scene(model,false,false,fonts)
+                        assertTrue(model.canRender && !model.playing)
+                        val shot = Bitmap.createBitmap(screen.w,screen.h,Bitmap.Config.ARGB_8888)
+                        val canvas = Canvas(shot)
+                        canvas.landscape(24,89,486,237)
+                        screen.paint(canvas)
+                        File(out,"wifi-$language-$light-$tag.png").outputStream().use {
+                            check(shot.compress(Bitmap.CompressFormat.PNG,100,it))
+                        }
+                        shot.recycle()
+                    }
                     for ((name,model) in listOf("DUAL" to live, "XBOX" to live.copy(pad=Pad(xbox=true)),
                         "TUNE" to live.copy(page=Page.SETTINGS,tuning=1))) {
                         val pad = scene(model,false,false,fonts)

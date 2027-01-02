@@ -55,6 +55,10 @@ internal fun Board.stream() {
     if (s.network) {
         text(75, 29, "•  " + s.transport + " · 720p60", 11, 1, good)
         if (s.playing) pad(s.pad, false)
+        if (s.saved) {
+            box(w/2-77,67,154,31,Tokens.confirmation)
+            text(w/2,75,t("stored"),12,1,good,142,true)
+        }
         if (!s.firstFrame || s.hostPaused || s.interrupted) text(w / 2, h / 2 - 8, t(if (s.hostPaused) "hostPause" else if (s.interrupted) "interruption" else "firstFrame"), 16, 2, ink, w, true)
         return
     }
@@ -81,9 +85,10 @@ internal fun Board.stream() {
 }
 
 internal fun Board.pad(pad: Pad, preview: Boolean) {
+    val parts = Parts(this)
     val large = wide && !preview
     val factor = pad.size / 100f
-    val tint = ((pad.opacity * 255 / 100) shl 24) or 0x101c30
+    val tint = if (s.network) 0xff101c30.toInt() else ((pad.opacity * 255 / 100) shl 24) or 0x101c30
     val edge = 0xff899ab2.toInt()
     val white = 0xfff5f8fc.toInt()
     fun place(index: Int, cx: Int, cy: Int, diameter: Int, group: Boolean = false): Area {
@@ -103,24 +108,24 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
         val width = if (large) 86 else 69
         for (i in xs.indices) {
             val y = if (i < 2 && s.hud && !s.network) 110 else 78
-            if (s.network) zones += Zone(Area(xs[i], y, width, if (large) 43 else 34), listOf(256,LT,RT,512)[i])
+            if (s.network) parts.begin(Area(xs[i], y, width, if (large) 43 else 34), listOf(256,LT,RT,512)[i])
             box(xs[i], y, width, if (large) 43 else 34, tint, edge)
             text(xs[i] + width/2, y + if (large) 15 else 10, labels[i], 12, 2, white, center = true)
         }
         val widthOpt = if (large) 98 else 78
         val heightOpt = if (large) 35 else 28
         val oy = h - heightOpt - if (large) 22 else 17
+        if (s.network) parts.begin(Area((w - widthOpt)/2, oy, widthOpt, heightOpt),16)
         box((w - widthOpt)/2, oy, widthOpt, heightOpt, tint, edge)
         text(w/2, oy + heightOpt/2 - 5, t("options"), 9, 1, white, center = true)
         val options = Area((w - widthOpt)/2, oy, widthOpt, heightOpt)
         if (!s.network) hit(options, t("options"), SETTINGS)
         else {
-            zones += Zone(options,16)
             fun aux(offset: Int, label: String, code: Int) {
                 val a = Area(w/2+offset-29, oy, 58, heightOpt)
+                parts.begin(a,code)
                 box(a, tint, edge)
                 text(a.x+29, oy+heightOpt/2-5, label, 9, 1, white, 53, true)
-                zones += Zone(a, code)
             }
             aux(-82, if (pad.xbox) t("padView") else t("padCreate"),32)
             aux(82, if (pad.xbox) t("padGuide") else "PS",1024)
@@ -137,12 +142,12 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
         val d = cross.w/3
         for (i in 0..3) {
             val a = Area(cross.x + listOf(1,1,0,2)[i]*d, cross.y + listOf(0,2,1,1)[i]*d,d,d)
+            parts.begin(a,1 shl i)
             box(a,tint,edge,6)
             text(a.x+d/2,a.y+d/4,"↑↓←→"[i].toString(),d/2,2,white,center=true)
-            zones += Zone(a,1 shl i)
         }
     } else {
-        if (s.network) zones += Zone(cross,CROSS)
+        if (s.network) parts.begin(cross,CROSS)
         box(cross, tint, edge, cross.w/4)
         val m = cross.w/2
         val q = cross.w/9
@@ -163,7 +168,7 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
             val stick = s.controls.sticks[i-1]
             val d = a.w*stick.radius/100
             val area = Area(a.x+(a.w-d)/2,a.y+(a.h-d)/2,d,d)
-            zones += Zone(area,-i)
+            parts.begin(area,-i)
             if (stick.floating) continue
             box(area,tint,edge,d)
             box(area.x+d*3/10,area.y+d*3/10,d*4/10,d*4/10,0xbb6b85a5.toInt(),0,d)
@@ -179,7 +184,7 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
     }
     if (s.network && s.controls.faceCross) {
         val d = group.w
-        zones += Zone(Area(group.x-d,group.y-d,3*d,3*d),FACE)
+        parts.begin(Area(group.x-d,group.y-d,3*d,3*d),FACE)
         box(group.x,group.y-d,d,3*d,tint,edge,8)
         box(group.x-d,group.y,3*d,d,tint,edge,8)
     }
@@ -189,8 +194,8 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
         val x = group.x + listOf(0,-d,d,0)[i]
         val y = group.y + listOf(-d*93/100,0,0,d*93/100)[i]
         if (!s.network || !s.controls.faceCross) {
+            if (s.network) parts.begin(Area(x,y,d,d),listOf(32768,16384,8192,4096)[i])
             box(x, y, d, d, tint, edge, d)
-            if (s.network) zones += Zone(Area(x,y,d,d),listOf(32768,16384,8192,4096)[i])
         }
         if (pad.xbox) text(x+d/2, y+d/4, "YXBA"[i].toString(), d/2, 3, colors[i], center = true)
         else layer { c ->
@@ -212,4 +217,5 @@ internal fun Board.pad(pad: Pad, preview: Boolean) {
             c.restore()
         }
     }
+    parts.end()
 }

@@ -5,11 +5,17 @@ import com.cossa.remoteplay.Action.*
 internal fun Board.settings() {
     val (title, info) = when (s.page) {
         Page.EDIT -> "editor" to t("editinfo")
-        Page.TRANSFER -> "transfer" to t("transferinfo")
+        Page.TRANSFER -> "transfer" to t(if (s.network) "layoutFile" else "transferinfo")
         Page.HELP -> "privacy" to t("helpinfo")
         else -> "settings" to if (s.network) s.transport + " · 720p60" else (s.transport + " · 192.168.1.42 · " + s.resolution)
     }
-    box(0, 0, w, h, plain, 0, 0)
+    if (s.network && s.page==Page.EDIT) {
+        box(0,0,w,89,plain,0,0)
+        box(0,326,w,h-326,plain,0,0)
+        box(0,89,24,237,plain,0,0)
+        box(510,89,w-510,237,plain,0,0)
+        if (!s.firstFrame || !s.canRender) box(previewArea,bg,0,0)
+    } else box(0, 0, w, h, plain, 0, 0)
     box(24, 19, 40, 40, field)
     symbol("back", 44, 39, ink, .8f)
     hit(Area(20, 15, 48, 48), t("back"), BACK)
@@ -54,7 +60,7 @@ private fun Board.options() {
         row(0, t("quality"), "Performance · 720p60", null)
         row(1, t("rate"), "—", null)
         row(2, "Monitor", "—", null)
-        row(3, t("visibility"), t("visible"), null)
+        row(3, t("editor"), s.layout.name.ifBlank { t("adjust") }, EDIT, true)
         row(4, t("route"), t(if (s.soundError || s.permissions and 2 == 0) "noSound" else "systemRoute"), null)
         row(5, "Volume", "${s.volume}%", VOLUME)
         val skew = s.skewUs
@@ -82,15 +88,25 @@ private fun Board.options() {
 }
 
 private fun Board.editor() {
-    val d = s.draft
-    layer { it.landscape(24, 89, 486, 237) }
+    val e = s.editor.takeIf { s.network }
+    val d = if (e==null) s.draft else Pad(xbox=e.draft.xbox,size=e.part.size,opacity=e.alpha,
+        floating=if (e.selected==RIGHT) e.draft.right else e.draft.left)
+    if (e==null) layer { it.landscape(24, 89, 486, 237) } else {
+        livePreview(e)
+        button(420,345,104,t("layoutProfiles"),TOOL,height=40,value=Tool.PROFILES.ordinal,size=11)
+        button(534,345,102,t("layoutTools"),TOOL,height=40,value=Tool.TOOLS.ordinal,size=11)
+        button(422,19,98,t("layoutUndo"),TOOL,height=32,value=Tool.UNDO.ordinal,size=11)
+        button(530,19,98,t("layoutRedo"),TOOL,height=32,value=Tool.REDO.ordinal,size=11)
+    }
     box(37, 101, 112, 25, 0xee101823.toInt(), 0, 5)
     text(45, 108, if (d.xbox) "XBOX" else t("previewpad"), 9, 1, 0xff99d6ff.toInt(), 99)
     hit(Area(34, 92, 126, 44), t("pad"), SKIN)
-    pad(d, true)
-    text(37, 302, t(if (d.positions.isEmpty()) "drag" else "moved"), 10, 1, -1)
+    if (e==null) {
+        pad(d, true)
+        text(37, 302, t(if (d.positions.isEmpty()) "drag" else "moved"), 10, 1, -1)
+    }
     box(528, 89, 288, 237, panel, line, 11)
-    text(542, 101, t("adjust"), 15, 3)
+    text(542, 101, if (e==null) t("adjust") else t("adjust")+" · "+controlLabel(e.selected,d.xbox), 15, 3, ink, 260)
     fun slider(y: Int, value: Int, offset: Int, label: String, action: Action) {
         text(542, y - 15, label, 11, 1, sub)
         text(752, y - 15, "$value%", 11, 1)
@@ -102,7 +118,9 @@ private fun Board.editor() {
         hit(Area(542, y, 260, 31), "$label $value%", action)
     }
     slider(149, d.size, 50, t("size"), SIZE)
-    slider(202, d.opacity, 0, t("opacity"), OPACITY)
+    val opacity = t("opacity") + if (e==null) "" else " · "+t(if (e.global) "layoutGlobal" else "layoutOne")+" ⇄"
+    slider(202, d.opacity, 0, opacity, OPACITY)
+    if (e!=null) hit(Area(542,181,260,21),opacity,TOOL,Tool.GLOBAL.ordinal)
     text(542, 247, t("stick"), 11, 1, sub)
     button(542, 268, 125, t("fixed"), FIXED, if (!d.floating) primary else field, 38, size = 12)
     button(677, 268, 125, t("floating"), FLOAT, if (d.floating) primary else field, 38, size = 12)
@@ -119,9 +137,10 @@ private fun Board.transfer() {
         box(x, 110, 390, 203, panel, line, 12)
         text(x + 18, 129, t(if (i == 0) "importhead" else "exporthead"), 18, 3)
         text(x + 18, 168, t(if (i == 0) "importinfo" else "exportinfo"), 14, 0, sub, 353)
-        button(x + 18, 246, 353, t(if (i == 0) "preset" else "exportdemo"), if (i == 0) IMPORT else SAVE, primary, size = 12)
+        if (s.network) button(x+18,246,353,t(if (i==0) "import" else "export"),TOOL,primary,value=if (i==0) Tool.OPEN.ordinal else Tool.EXPORT.ordinal)
+        else button(x + 18, 246, 353, t(if (i == 0) "preset" else "exportdemo"), if (i == 0) IMPORT else SAVE, primary, size = 12)
     }
-    text(24, 349, t("files"), 11, 1, sub)
+    text(24, 349, t(if (s.network) "layoutFile" else "files"), 11, 1, sub)
 }
 
 private fun Board.help() {
