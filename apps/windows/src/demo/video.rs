@@ -12,7 +12,7 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn rp_primary() -> usize;
+    fn rp_list(out: *mut Description) -> u32;
     fn rp_open(
         source: u32,
         mode: u32,
@@ -65,13 +65,40 @@ impl Drop for Pipeline {
     }
 }
 
-pub(super) fn primary() -> usize {
-    // SAFETY: query an opaque identifier only. It is never dereferenced.
-    unsafe { rp_primary() }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(super) struct Description {
+    pub id:u32,
+    pub kind:u32,
+    pub width:u32,
+    pub height:u32,
+    pub left:i32,
+    pub top:i32,
+    pub name:[u16;96],
+}
+
+fn refresh(host:&Host,state:&State, due:&mut Instant) {
+    if Instant::now()<*due {return;}
+    *due=Instant::now()+Duration::from_millis(350);
+    let (generation,_,_,active)=host.view();
+    if !active {
+        state.items.lock().unwrap().clear();
+        return;
+    }
+    let mut rows=[Description {id:0,kind:0,width:0,height:0,left:0,top:0,name:[0;96]};32];
+    // SAFETY: rp_list writes up to 32 matching repr(C) records synchronously.
+    // The capture worker retains all native handles. The copy contains only values.
+    let n=unsafe {rp_list(rows.as_mut_ptr())} as usize;
+    let rows=&rows[..n];
+    *state.items.lock().unwrap()=rows.to_vec();
+    host.publish(generation,rows.iter().map(|item|remoteplay_pairing::sources::Source {
+        id:item.id, kind:item.kind,width:item.width as u16,height:item.height as u16,allowed:false,
+    }).collect());
 }
 
 #[derive(Default)]
 pub(super) struct State {
+    pub items: Mutex<Vec<Description>>,
     pub devices: super::adb::Devices,
     pub config: Mutex<(u64, u32, u32, u32, usize)>,
     pub status: Mutex<i32>,
@@ -102,14 +129,19 @@ fn pressure(local: Duration, network: Duration, rtt: Option<u32>) -> u8 {
 
 pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
     let mut power = super::shell::Power::default();
+    let mut due=Instant::now();
     let mut loss_history: Option<(u64, Instant, u8)> = None;
     while !state.stop.load(Ordering::Acquire) {
+        refresh(&host,&state,&mut due);
         let Some(mut sender) = host.take_video() else {
             std::thread::sleep(Duration::from_millis(25));
             continue;
         };
         let mut buffer = vec![0; CAP];
         let generation = host.view().0;
+        let catalog=host.sources();
+        let selected=catalog.active as usize;
+        let window_source=catalog.rows.iter().any(|r|r.id==catalog.active && r.kind==3);
         let mut previous = None;
         let mut pipeline = None;
         let mut ladder = None;
@@ -123,8 +155,11 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
         let mut stats = [0u64; 4];
         let mut ready = false;
         while !state.stop.load(Ordering::Acquire) && sender.active(&host) {
+            refresh(&host,&state,&mut due);
             let config = *state.config.lock().unwrap();
-            let (id, source, mode, options, selected) = config;
+            let (id, backend, mode, mut options, cursor) = config;
+            let source=if selected==0 {0} else if window_source || cursor!=0 {2} else {backend.max(1)};
+            options |= (cursor as u32)<<16;
             let (word, allowed) = sender.quality(&host);
             let (profile, rate) = *state.overrides.lock().unwrap();
             let request = Request::parse(word, allowed, profile, rate);
@@ -157,6 +192,10 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             }
             let Some(policy) = &mut ladder else {
                 *state.status.lock().unwrap() = -1;
+                if selected!=0 {
+                    host.lost_source(generation,catalog.epoch);
+                    break;
+                }
                 state.applied.lock().unwrap().clear();
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
@@ -165,7 +204,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             let fps = MODES[format.mode as usize].2;
             let period = Duration::from_nanos(1_000_000_000 / u64::from(fps));
             if pipeline.is_none() {
-                let source = if id == generation { source } else { 0 };
+                if !sender.active(&host) {break;}
                 let engine = if software { 2 } else { 1 };
                 pipeline =
                     Pipeline::open(source, engine, options | (candidate << 8), selected, format);
@@ -231,7 +270,7 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                         ready = true;
                     }
                     state.load.store(reason, Ordering::Relaxed);
-                    sender.desktop_ready(&host, id == generation && source != 0 && selected != 0);
+                    sender.desktop_ready(&host, id == generation && source != 0 && !window_source);
                     let awake = power.set(true, state.wake.load(Ordering::Relaxed));
                     state.power_error.store(!awake, Ordering::Relaxed);
                     let cause = pressure(local * fps / 60, network, host.status().3);

@@ -5,6 +5,7 @@ fn main() {
         let root = "../../crates";
         for file in [
             "capture/monitor.hpp",
+            "capture/sources.hpp",
             "video/encoder.hpp",
             "platform-windows/video.cpp",
             "platform-windows/gamepad.cpp",

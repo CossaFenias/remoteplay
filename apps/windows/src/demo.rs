@@ -341,7 +341,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
                         return;
                     }
                     match action.as_str() {
-                        "backend" if c.1 != 0 => c.1 = c.1 % 3 + 1,
+                        "backend" if ui.get_source_mode()!=0 && !ui.get_wgc_only() => c.1 = c.1.max(1) % 3 + 1,
                         "backend" => (),
                         "engine" => c.2 = (c.2 + 1) % 3,
                         "video-reset" => {

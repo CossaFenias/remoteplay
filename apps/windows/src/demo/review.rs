@@ -179,6 +179,13 @@ pub(super) fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             ui.set_video_status(1);
             ui.set_applied("720p30 · H.264 · 4 Mb/s · CPU".into());
+            ui.set_choice(2);
+            ui.set_choice_kind(3);
+            ui.set_choice_name("RemotePlay-RS".into());
+            ui.set_choice_size("1280 × 720".into());
+            ui.set_panel("sources".into());
+            capture(&format!("wifi-{locale}-{light}-sources"));
+            ui.set_panel("".into());
             ui.set_advanced(true);
             capture(&format!("wifi-{locale}-{light}-video"));
             ui.set_advanced(false);

@@ -60,7 +60,17 @@ export component Server inherits Window {
     in-out property <int> engine;
     in-out property <int> options;
     in-out property <int> video-status;
-    private property <string> video-source: source-mode == 0 ? Words.pattern : Words.monitor + " · " + (source-mode == 1 ? "Auto" : source-mode == 2 ? "WGC" : "DXGI");
+    in-out property <int> choice;
+    in-out property <int> choice-kind;
+    in-out property <string> choice-name;
+    in-out property <string> choice-size;
+    in-out property <int> current-id;
+    in-out property <int> current-kind;
+    in-out property <bool> offered;
+    in-out property <bool> wgc-only;
+    in-out property <int> pointer-mode;
+    private property <string> video-source: current-id < 0 ? Words.no-source : current-id == 0 ? Words.pattern : (current-kind == 3 ? Words.win-source : Words.monitor) + " " + current-id;
+    private property <string> choice-label: choice-kind == 0 ? Words.pattern : (choice-kind == 3 ? Words.win-source : choice-kind == 2 ? Words.main-source : Words.monitor) + " " + choice + " · " + choice-size;
     private property <string> pending;
     changed manage => { root.pending = ""; }
     in-out property <bool> manage;
@@ -332,6 +342,17 @@ export component Server inherits Window {
         if root.network && root.panel != "": Rectangle {
             y: 90px; height: parent.height - 143px; background: Ink.surface;
             TouchArea {}
+            if root.panel == "sources": Rectangle {
+                Label { x: 16px; y: 7px; height: 28px; font-size: 20px; font-weight: 700; text: Words.grant4; }
+                Note { x: 16px; y: 40px; text: root.video-source; }
+                Setting { x: 14px; y: 68px; width: root.span; title: root.choice-name == "" ? Words.grant4 : root.choice-name; value: root.choice-label; command: Words.change; change => { root.act("next-source"); } }
+                Setting { x: 14px; y: 121px; width: root.span; title: Words.offer-source; value: root.offered ? Words.on : Words.off; command: root.choice == 0 ? "—" : Words.toggle; change => { if (root.choice != 0) { root.act("offer-source"); } } }
+                Setting { x: 14px; y: 174px; width: root.span; title: Words.audio; value: Words.system-mix; command: Words.controls; change => { root.act("session"); } }
+                Setting { x: 14px; y: 227px; width: root.span; title: Words.cursor; value: root.pointer-mode == 0 ? "Auto" : root.pointer-mode == 1 ? Words.on : Words.hidden; command: Words.toggle; change => { root.act("cursor-mode"); } }
+                Note { x: 16px; y: 287px; text: Words.source-help; }
+                Action { x: 14px; y: 328px; width: root.column-width; height: 37px; caption: Words.done; primary: true; activate => { root.act("select-source"); } }
+                Action { x: 26px + root.column-width; y: 328px; width: root.column-width; height: 37px; caption: Words.controls; activate => { root.act("session"); } }
+            }
             if root.panel == "adb": Rectangle {
                 Label { x: 16px; y: 7px; height: 28px; font-size: 20px; font-weight: 700; text: "USB / ADB"; }
                 Action { x: parent.width - 102px; y: 3px; width: 88px; height: 32px; caption: Words.done; activate => { root.act("done"); } }
@@ -368,7 +389,7 @@ export component Server inherits Window {
                     Setting { x: 14px; y: 104px; width: root.span; title: root.pad-error ? Words.pad-error : Words.blocked-label; value: root.blocked ? Words.on : Words.off; command: Words.change; change => { root.act("input"); } }
                     Setting { x: 14px; y: 158px; width: root.span; title: Words.grant5; value: root.applied == "" ? "—" : root.applied; command: Words.change; change => { root.act("advanced"); } }
                     Setting { x: 14px; y: 211px; width: root.span; title: root.sound-error ? Words.sound-error : Words.audio; value: root.simultaneous ? "Android + PC" : "Android"; command: Words.change; change => { root.act("route"); } }
-                    Action { x: 14px; y: 262px; width: root.span; height: 34px; primary: true; caption: root.source-mode == 0 ? Words.share-primary : Words.pattern; activate => { root.act("share"); } }
+                    Action { x: 14px; y: 262px; width: root.span; height: 34px; primary: true; caption: Words.grant4 + " · " + root.video-source; activate => { root.act("share"); } }
                     Action { x: 14px; y: 303px; width: root.span; height: 32px; caption: Words.devices; activate => { root.act("devices"); } }
                     Action { x: 14px; y: 342px; width: root.span; height: 32px; danger: true; caption: Words.end; activate => { root.act("end"); } }
                 }
@@ -405,7 +426,7 @@ export component Server inherits Window {
             TouchArea {}
             Label { x: 16px; y: 5px; height: 26px; font-size: 19px; font-weight: 700; text: Words.advanced; }
             Action { x: 260px; y: 0px; width: 84px; height: 32px; caption: Words.done; activate => { root.advanced = false; } }
-            Setting { x: 14px; y: 39px; width: root.span; title: "API"; value: root.video-source; command: root.source-mode == 0 ? "—" : Words.change; change => { root.act("backend"); } }
+            Setting { x: 14px; y: 39px; width: root.span; title: "API"; value: root.wgc-only ? Words.source-help : root.source-mode == 3 ? "DXGI" : root.source-mode == 2 ? "WGC" : "Auto"; command: root.source-mode == 0 || root.wgc-only ? "—" : Words.change; change => { root.act("backend"); } }
             Setting { x: 14px; y: 91px; width: root.span; title: Words.encoder; value: root.engine == 0 ? "Auto" : root.engine == 1 ? "GPU" : "CPU"; command: Words.change; change => { root.act("engine"); } }
             Action { x: 14px; y: 146px; width: 162px; height: 39px; caption: Words.bitrate + (root.override-rate == 0 ? " · Auto" : " · " + root.override-rate + " Mb/s"); activate => { root.act("v1"); } }
             Action { x: 184px; y: 146px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 2),2) == 0 ? "H.264 Baseline" : "H.264 Main"; activate => { root.act("v2"); } }

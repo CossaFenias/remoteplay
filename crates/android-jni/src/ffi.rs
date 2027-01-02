@@ -202,15 +202,21 @@ unsafe extern "system" fn Java_com_cossa_remoteplay_WifiNative_step(
         }
         let mut client = CLIENT.lock().map_err(|_| Error::Unavailable)?;
         if w == -19 {
-            let bytes=client.as_mut().ok_or(Error::Closed)?.sources(h as u32);
-            let n=bytes.len() as jint;
+            let bytes = client.as_mut().ok_or(Error::Closed)?.sources(h as u32);
+            let n = bytes.len() as jint;
             // SAFETY: the locked client owns the snapshot. Copy synchronously into a checked VM array.
             unsafe {
-                let api=&**env;
-                if data.is_null() || api.GetArrayLength.ok_or(Error::Unavailable)?(env,data)!=n {
+                let api = &**env;
+                if data.is_null() || api.GetArrayLength.ok_or(Error::Unavailable)?(env, data) != n {
                     return Err(Error::InvalidSize);
                 }
-                api.SetByteArrayRegion.ok_or(Error::Unavailable)?(env,data,0,n,bytes.as_ptr().cast());
+                api.SetByteArrayRegion.ok_or(Error::Unavailable)?(
+                    env,
+                    data,
+                    0,
+                    n,
+                    bytes.as_ptr().cast(),
+                );
             }
             return Ok(1);
         }

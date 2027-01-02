@@ -1,10 +1,27 @@
-// Only the primary HMONITOR selected at open is permitted. Never rebind on loss.
+// WGC isolates windows. DXGI duplication is strictly monitor-only.
 namespace cap = winrt::Windows::Graphics::Capture;
 namespace dx = winrt::Windows::Graphics::DirectX;
 
 struct Monitor {
     unsigned kind = 0;
-    HMONITOR selected{};
+    Target target_item{};
+    unsigned cursor{};
+    POINT pointer{};
+    ULONGLONG moved{};
+    bool cursor_control=false, visible=true;
+    void update_cursor() {
+        if (!cursor_control) return;
+        POINT pos{};
+        if (GetCursorPos(&pos) && (pos.x!=pointer.x || pos.y!=pointer.y)) {
+            moved=GetTickCount64();
+            pointer=pos;
+        }
+        bool show=cursor==1 || (!cursor && GetTickCount64()-moved<1800);
+        if (visible!=show) {
+            session.IsCursorCaptureEnabled(show);
+            visible=show;
+        }
+    }
     UINT width{}, height{};
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
@@ -24,22 +41,24 @@ struct Monitor {
     }
     ~Monitor() { close_pool(); }
 
-    void open(unsigned choice, bool want_gpu) {
+    void open(unsigned choice, bool want_gpu, uintptr_t id, unsigned policy) {
         if (!choice && !want_gpu) return;
         check_hresult(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
             D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
             nullptr, 0, D3D11_SDK_VERSION, device.put(), nullptr, context.put()));
         context.as<ID3D10Multithread>()->SetMultithreadProtected(TRUE);
         if (!choice) return;
-        selected = MonitorFromPoint(POINT{0,0}, MONITOR_DEFAULTTOPRIMARY);
-        MONITORINFO info{sizeof(MONITORINFO)};
-        if (!GetMonitorInfoW(selected,&info)) throw E_FAIL;
+        target_item=resolve_target(id);
+        cursor=policy;
+        auto selected=target_item.display;
+        auto window=target_item.window;
         if (choice != 3) {
             try {
                 if (!cap::GraphicsCaptureSession::IsSupported()) throw E_NOTIMPL;
                 auto factory = winrt::get_activation_factory<cap::GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
                 cap::GraphicsCaptureItem item{nullptr};
-                check_hresult(factory->CreateForMonitor(selected,winrt::guid_of<cap::GraphicsCaptureItem>(),winrt::put_abi(item)));
+                if (window) check_hresult(factory->CreateForWindow(window,winrt::guid_of<cap::GraphicsCaptureItem>(),winrt::put_abi(item)));
+                else check_hresult(factory->CreateForMonitor(selected,winrt::guid_of<cap::GraphicsCaptureItem>(),winrt::put_abi(item)));
                 auto size = item.Size();
                 width = size.Width;
                 height = size.Height;
@@ -49,11 +68,18 @@ struct Monitor {
                 pool = cap::Direct3D11CaptureFramePool::CreateFreeThreaded(
                     wrapper.as<dx::Direct3D11::IDirect3DDevice>(), dx::DirectXPixelFormat::B8G8R8A8UIntNormalized,2,size);
                 session = pool.CreateCaptureSession(item);
+                try {
+                    session.IsCursorCaptureEnabled(cursor!=2);
+                    visible=cursor!=2;
+                    cursor_control=true;
+                    update_cursor();
+                } catch (...) { if (cursor) throw; cursor_control=false; }
                 session.StartCapture();
                 kind = 2;
                 return;
             } catch (...) { close_pool(); if (choice == 2) throw; }
         }
+        if (window || cursor) throw E_NOTIMPL;
         com_ptr<IDXGIAdapter> adapter;
         check_hresult(device.as<IDXGIDevice>()->GetAdapter(adapter.put()));
         for (UINT i=0;;++i) {
@@ -94,8 +120,8 @@ struct Monitor {
     }
 
     bool acquire() {
-        MONITORINFO info{sizeof(MONITORINFO)};
-        if (!GetMonitorInfoW(selected,&info) || !(info.dwFlags & MONITORINFOF_PRIMARY)) throw E_FAIL;
+        if (!target_item.valid()) throw E_ACCESSDENIED;
+        update_cursor();
         if (!source) source=texture(width,height,DXGI_FORMAT_B8G8R8A8_UNORM);
         if (kind==2) {
             for(int i=0;i<2;i++) {
@@ -135,9 +161,8 @@ struct Monitor {
             d.Usage=D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;
             check_hresult(video->CreateVideoProcessorEnumerator(&d,formats.put()));
             check_hresult(video->CreateVideoProcessor(formats.get(),0,processor.put()));
-            double scale=std::min(double(W)/width,double(H)/height);
-            LONG x=(W-LONG(width*scale))/2, y=(H-LONG(height*scale))/2;
-            RECT rect{x,y,LONG(W)-x,LONG(H)-y};
+            // Android restores the source aspect from the authenticated catalogue.
+            RECT rect{0,0,LONG(W),LONG(H)};
             vc->VideoProcessorSetStreamDestRect(processor.get(),0,TRUE,&rect);
             D3D11_VIDEO_COLOR black{};
             black.RGBA.A=1.f;

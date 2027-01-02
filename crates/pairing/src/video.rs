@@ -152,7 +152,7 @@ pub(super) fn offer(
         let (lane, slot) = if r[35] == 2 {
             (Lane::Audio, &mut g.audio)
         } else {
-            if g.sources.active==sources::LOST || g.sources.epoch.to_be_bytes()!=r[45..49] {
+            if g.sources.active == sources::LOST || g.sources.epoch.to_be_bytes() != r[45..49] {
                 return Err("retired source".into());
             }
             g.desktop_ready = false;

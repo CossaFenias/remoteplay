@@ -35,7 +35,7 @@ pub struct Client {
     claimed: bool,
     viewing: bool,
     selection: u32,
-    catalog: [u8;sources::SIZE],
+    catalog: [u8; sources::SIZE],
     quality: u32,
     listening: bool,
     trusted: bool,
@@ -125,10 +125,10 @@ impl Client {
             request[35] = u8::from(self.listening);
             if op == 1 {
                 request[36..40].copy_from_slice(&self.quality.to_be_bytes());
-                request[40]=1;
+                request[40] = 1;
                 request[41..45].copy_from_slice(&self.selection.to_be_bytes());
                 request[45..49].copy_from_slice(&self.catalog[..4]);
-                self.selection=0;
+                self.selection = 0;
             }
             if op == 5 {
                 request[36..42].copy_from_slice(pin);
@@ -146,11 +146,11 @@ impl Client {
             self.claimed = true;
             self.invite.fill(0);
         }
-        if op==1 && status[0]==2 && status[2]&128!=0 {
-            let mut extra=[0;sources::SIZE+16];
+        if op == 1 && status[0] == 2 && status[2] & 128 != 0 {
+            let mut extra = [0; sources::SIZE + 16];
             stream.read_exact(&mut extra)?;
-            channel.read_message(&extra,&mut self.catalog)?;
-            status[2]&=127;
+            channel.read_message(&extra, &mut self.catalog)?;
+            status[2] &= 127;
         }
         self.mask = status[1];
         self.trusted = status[2] == 1;
@@ -558,7 +558,7 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     if request[0] == 4 {
         return video::offer(s, &mut channel, gate, ip, &request, usb);
     }
-    let mut extra=None;
+    let mut extra = None;
     let response = {
         let mut g = gate.lock().unwrap();
         if usb && g.bridge != Some(s.local_addr()?.port()) {
@@ -567,11 +567,15 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
         let status = g.dispatch(Instant::now(), ip, &request, usb);
         if status == 2 {
             g.rtt_ms = Some(sent.elapsed().as_millis().min(9999) as u32);
-            if request[0]==1 && request[40]==1 {
-                extra=Some(g.source_reply(&request));
+            if request[0] == 1 && request[40] == 1 {
+                extra = Some(g.source_reply(&request));
             }
             let mask = g.input_mask() | (u8::from(g.limits.paused) << 6);
-            [2, mask, u8::from(g.current().is_some()) | (u8::from(extra.is_some())<<7)]
+            [
+                2,
+                mask,
+                u8::from(g.current().is_some()) | (u8::from(extra.is_some()) << 7),
+            ]
         } else {
             [status, 0, 0]
         }
@@ -579,9 +583,9 @@ fn serve(s: &mut TcpStream, key: &[u8], gate: &Mutex<Gate>, ip: Ipv4Addr, usb: b
     let mut reply = [0; 19];
     channel.write_message(&response, &mut reply)?;
     s.write_all(&reply)?;
-    if let Some(data)=extra {
-        let mut encrypted=[0;sources::SIZE+16];
-        channel.write_message(&data,&mut encrypted)?;
+    if let Some(data) = extra {
+        let mut encrypted = [0; sources::SIZE + 16];
+        channel.write_message(&data, &mut encrypted)?;
         s.write_all(&encrypted)?;
     }
     Ok(())
@@ -663,29 +667,35 @@ mod tests {
         assert_eq!(receiver.read().unwrap().unwrap(), (12, unit.as_slice()));
         assert_eq!(receiver.format(), 0xb21);
         let id = host.view().0;
-        let entry=sources::Source {id:17,kind:3,width:900,height:600,allowed:false};
-        host.publish(id,vec![entry]);
-        assert!(host.choose(id,17,true));
+        let entry = sources::Source {
+            id: 17,
+            kind: 3,
+            width: 900,
+            height: 600,
+            allowed: false,
+        };
+        host.publish(id, vec![entry]);
+        assert!(host.choose(id, 17, true));
         c.sources(17);
-        assert_eq!(c.poll(false).unwrap(),2);
-        assert_eq!(host.sources().active,0);
-        assert_eq!(c.sources(0)[15],0);
-        assert!(host.choose(id,17,false));
+        assert_eq!(c.poll(false).unwrap(), 2);
+        assert_eq!(host.sources().active, 0);
+        assert_eq!(c.sources(0)[15], 0);
+        assert!(host.choose(id, 17, false));
         assert!(!sender.active(&host));
         assert!(audio.active(&host));
         assert!(c.video().is_err());
         c.poll(false).unwrap();
-        assert_eq!(c.sources(0)[7],17);
-        let _window=c.video().unwrap();
-        let window=host.take_video().unwrap();
-        host.publish(id,vec![]);
-        assert_eq!(host.sources().active,sources::LOST);
+        assert_eq!(c.sources(0)[7], 17);
+        let _window = c.video().unwrap();
+        let window = host.take_video().unwrap();
+        host.publish(id, vec![]);
+        assert_eq!(host.sources().active, sources::LOST);
         assert!(!window.active(&host));
-        assert!(!host.choose(id,17,false));
-        assert!(host.choose(id,0,false));
+        assert!(!host.choose(id, 17, false));
+        assert!(host.choose(id, 0, false));
         c.poll(false).unwrap();
-        let _pattern=c.video().unwrap();
-        let sender=host.take_video().unwrap();
+        let _pattern = c.video().unwrap();
+        let sender = host.take_video().unwrap();
         let bridge = host.bridge().unwrap();
         c.usb_port = bridge.port();
         assert!(c.cable_present());
@@ -766,6 +776,29 @@ mod tests {
         assert!(host.approve(id, true));
         assert_eq!(phone.poll(false).unwrap(), 2);
         let ticket = phone.ticket().unwrap();
+        host.publish(id,vec![entry,sources::Source {id:18,kind:2,..entry}]);
+        assert!(host.edit(0,4));
+        assert!(host.choose(id,17,true));
+        phone.sources(18);
+        phone.poll(false).unwrap();
+        assert_eq!(host.sources().active,0);
+        assert_eq!(phone.sources(0)[15],17);
+        phone.sources(17);
+        let start=Instant::now();
+        phone.poll(false).unwrap();
+        assert_eq!(host.sources().active,17);
+        assert!(start.elapsed()<Duration::from_secs(1));
+        assert!(host.choose(id,18,false));
+        phone.sources(17);
+        phone.poll(false).unwrap();
+        assert_eq!(host.sources().active,18);
+        host.publish(id,vec![entry]);
+        assert_eq!(host.sources().active,sources::LOST);
+        assert!(host.edit(0,4));
+        assert!(host.choose(id,0,false));
+        phone.sources(17);
+        phone.poll(false).unwrap();
+        assert_eq!(host.sources().active,0);
         let _screen = phone.video().unwrap();
         let source = host.take_video().unwrap();
         source.desktop_ready(&host, true);
