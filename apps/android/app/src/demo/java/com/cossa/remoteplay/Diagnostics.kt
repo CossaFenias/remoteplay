@@ -48,7 +48,8 @@ internal fun summarize(samples:List<Long>):Trial {
 
 internal data class Timing(val decode:Int,val wait:Int)
 internal data class Lab(val hw:Hardware=Hardware(),val trial:Trial?=null,val timing:Timing?=null,
-    val tap:Int?=null,val busy:Boolean=false,val request:Int=0,val tapFailed:Boolean=false) {
+    val tap:Int?=null,val busy:Boolean=false,val request:Int=0,val tapFailed:Boolean=false,
+    val series:List<Int?> = emptyList()) {
     val estimate get():Int? {
         val t=trial ?: return null
         val d=timing ?: return null
@@ -67,7 +68,7 @@ internal fun Ui.diagnosticReport(json:Boolean):String {
         "usb" to usb,"preferred_mode" to video.preferred,"applied_tag" to video.applied,
         "audio_error" to soundError,"video_error" to videoError,"debug" to false,
         "capture_fps" to readings.capture,"received_fps" to readings.received,"p95_ms" to readings.ping,
-        "probe_rtt_ms" to trial?.rtt,"probe_kbps" to trial?.kbps,"probe_failure_pct" to trial?.loss,
+        "probe_count" to d.series.size,"probe_rtt_ms" to trial?.rtt,"probe_kbps" to trial?.kbps,"probe_failure_pct" to trial?.loss,
         "host_ms" to trial?.worker,"decode_ms" to d.timing?.decode,"scheduled_wait_ms" to d.timing?.wait,
         "estimated_ms" to d.estimate,"tap_rtt_ms" to d.tap,"tap_error" to d.tapFailed)
     if (!json) return fields.entries.joinToString("\n") { "${it.key}=${it.value}" }
@@ -92,7 +93,7 @@ internal fun DiagnosticEffects(session:DemoSession) {
     val scope=rememberCoroutineScope()
     var pending by remember { mutableStateOf<String?>(null) }
     fun notice(key:String)=Toast.makeText(context,Words.get(key,session.ui.language),Toast.LENGTH_SHORT).show()
-    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+    fun write(uri:android.net.Uri?) {
         val data=pending
         pending=null
         if (uri?.scheme=="content" && data!=null) scope.launch {
@@ -102,6 +103,8 @@ internal fun DiagnosticEffects(session:DemoSession) {
             notice(if(ok) "diagSaved" else "diagError")
         }
     }
+    val textFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { write(it) }
+    val jsonFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { write(it) }
     LaunchedEffect(Unit) {
         val hw=withContext(Dispatchers.IO) { inspect(context) }
         session.update(session.ui.copy(lab=session.ui.lab.copy(hw=hw)))
@@ -115,6 +118,15 @@ internal fun DiagnosticEffects(session:DemoSession) {
         session.timing=null
         session.update(session.ui.copy(lab=Lab(hw=session.ui.lab.hw,request=if(allowed) 1 else 0)))
     }
+    // Take one follow-up with the actual video path after the preflight.
+    LaunchedEffect(allowed,s.firstFrame,s.usb,s.sources.epoch) {
+        if (allowed && s.firstFrame) {
+            delay(1800)
+            val current=session.ui
+            if (current.lab.request==0 && current.lab.trial?.worker==null && current.canRender)
+                session.update(current.copy(lab=current.lab.copy(request=1)))
+        }
+    }
     LaunchedEffect(s.lab.request,allowed,s.usb,s.sources.epoch) {
         val request=s.lab.request
         if (request==0 || !allowed) return@LaunchedEffect
@@ -122,7 +134,7 @@ internal fun DiagnosticEffects(session:DemoSession) {
             val json=request==4
             pending=s.diagnosticReport(json)
             session.update(session.ui.copy(lab=session.ui.lab.copy(request=0)))
-            runCatching { export.launch(if(json) "diagnostics.json" else "diagnostics.txt") }
+            runCatching { if(json) jsonFile.launch("diagnostics.json") else textFile.launch("diagnostics.txt") }
                 .onFailure { pending=null; notice("diagError") }
             return@LaunchedEffect
         }
@@ -140,12 +152,16 @@ internal fun DiagnosticEffects(session:DemoSession) {
         val current=session.ui
         val lab=current.lab.copy(busy=false,request=0)
         val updated=if(tap) lab.copy(tap=result.rtt,tapFailed=result.rtt==null)
-            else lab.copy(trial=result,timing=session.timing)
+            else lab.copy(trial=result,timing=session.timing.takeIf { current.firstFrame && current.canRender },
+                series=samples.map { value -> if(value<=0) null else (value and 65535L).toInt()-1 })
         val snapshot=current.copy(lab=updated)
         session.update(snapshot)
-        val saved=withContext(Dispatchers.IO) {
-            runCatching { keepReports(context,System.currentTimeMillis(),snapshot.diagnosticReport(true)) }.isSuccess
+        // Publishing clears request and cancels this effect. Persist in the activity scope.
+        scope.launch {
+            val saved=withContext(Dispatchers.IO) {
+                runCatching { keepReports(context,System.currentTimeMillis(),snapshot.diagnosticReport(true)) }.isSuccess
+            }
+            if (!saved) notice("diagError")
         }
-        if (!saved) notice("diagError")
     }
 }

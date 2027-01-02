@@ -439,7 +439,7 @@ class VisualTest {
                         "HUDTABLET" to live.copy(permissions=3,readings=Readings(60,59,12)),
                         "WARNING" to live.copy(permissions=3,hud=false,readings=Readings(60,34,135)),
                         "DIAGNOSTICS" to live.copy(page=Page.SETTINGS,tuning=8,
-                            lab=Lab(Hardware(3,128,true,true),Trial(12,16500,0,10),Timing(9,2),12),
+                            lab=Lab(Hardware(3,128,true,true),Trial(12,16500,0,10),Timing(9,2),12,series=listOf(10,12,9,18,13,12,11,12)),
                             readings=Readings(60,59,12)),
                         "HUDOPTIONS" to live.copy(page=Page.SETTINGS,tuning=6),
                         "KEYS" to desktop.desktopAction(Desk.KEYBOARD),

@@ -141,7 +141,7 @@ internal fun Board.pairing() {
                     text(309, 125, t(title), 20, 3, ink, 480)
                     if (s.paired && p == Page.CONNECT) {
                         if (s.permissions and 1 != 0) {
-                            if (!s.lab.busy) button(309, 265, 210, t("playLive"), START, primary)
+                            if (!s.lab.busy && s.lab.request==0) button(309, 265, 210, t("playLive"), START, primary)
                             text(309,235,t(if(s.lab.busy) "diagRunning" else "diagSuggest")+" · "+s.lab.suggested,12,1,link,480)
                         }
                         val rights = (0..5).filter { s.permissions and (1 shl it) != 0 }

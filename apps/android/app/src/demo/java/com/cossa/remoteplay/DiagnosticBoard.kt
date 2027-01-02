@@ -35,7 +35,15 @@ internal fun Board.diagnosticOptions() {
         val a=Area(if(i<4) 24 else 428,112+i%4*49,388,44)
         box(a,panel,line,7)
         text(a.x+11,a.y+7,t(key),10,1,sub,366)
-        text(a.x+11,a.y+21,value,12,1,if(i==6) link else ink,366)
+        text(a.x+11,a.y+21,value,12,1,if(i==6) link else ink,if(i==0) 280 else 366)
+        if (i==0) {
+            // Only the separate diagnostics panel plots the last bounded probe series.
+            val peak=d.series.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
+            d.series.takeLast(8).forEachIndexed { index,ms ->
+                val height=if(ms==null) 21 else (ms*21/peak).coerceAtLeast(2)
+                box(a.x+304+index*9,a.y+34-height,6,height,if(ms==null) Tokens.danger else link,0,1)
+            }
+        }
         if(i==6 && !d.busy) hit(a,t(key),DIAG,2)
     }
     if(!d.busy) {
