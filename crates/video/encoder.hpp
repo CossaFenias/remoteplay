@@ -8,12 +8,13 @@ inline void pattern(BYTE* dst, UINT frame) {
         UINT bits=glyphs[frame%10];
         for (int i=0;i<15;++i) if (bits & (1<<(14-i)))
             for (int y=0;y<28;y++)
-                memset(dst+(280+32*(i/3)+y)*W+272+128*digit+(i%3)*32,235,28);
+                memset(dst+((H-160)/2+32*(i/3)+y)*W+(W-736)/2+128*digit+(i%3)*32,235,28);
     }
 }
 
 struct Encoder {
     bool hardware=false;
+    unsigned vendor=0;
     com_ptr<IMFTransform> transform;
     com_ptr<IMFDXGIDeviceManager> manager;
     com_ptr<IMFMediaEventGenerator> events;
@@ -39,7 +40,7 @@ struct Encoder {
         check_hresult(t->SetGUID(MF_MT_MAJOR_TYPE,MFMediaType_Video));
         check_hresult(t->SetGUID(MF_MT_SUBTYPE,subtype));
         check_hresult(MFSetAttributeSize(t.get(),MF_MT_FRAME_SIZE,W,H));
-        check_hresult(MFSetAttributeRatio(t.get(),MF_MT_FRAME_RATE,60,1));
+        check_hresult(MFSetAttributeRatio(t.get(),MF_MT_FRAME_RATE,Frames,1));
         check_hresult(MFSetAttributeRatio(t.get(),MF_MT_PIXEL_ASPECT_RATIO,1,1));
         check_hresult(t->SetUINT32(MF_MT_INTERLACE_MODE,MFVideoInterlace_Progressive));
         return t;
@@ -47,17 +48,26 @@ struct Encoder {
     void open(Monitor& m, unsigned mode, unsigned opts) {
         hardware=mode!=2;
         MFT_REGISTER_TYPE_INFO input{MFMediaType_Video,MFVideoFormat_NV12};
-        MFT_REGISTER_TYPE_INFO output{MFMediaType_Video,MFVideoFormat_H264};
+        MFT_REGISTER_TYPE_INFO output{MFMediaType_Video,Hevc?MFVideoFormat_HEVC:MFVideoFormat_H264};
         IMFActivate** list=nullptr;
         UINT32 count=0;
         check_hresult(MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER,
             (hardware?MFT_ENUM_FLAG_HARDWARE:MFT_ENUM_FLAG_SYNCMFT)|MFT_ENUM_FLAG_SORTANDFILTER,
             &input,&output,&list,&count));
         for (UINT32 i=0;i<count;++i) {
-            if (!activation) activation.attach(list[i]); else list[i]->Release();
+            if (i==((opts>>8)&15)) activation.attach(list[i]); else list[i]->Release();
         }
         CoTaskMemFree(list);
         if (!activation) throw E_NOTIMPL;
+        if (hardware) {
+            wchar_t name[256]{};
+            if (SUCCEEDED(activation->GetString(MFT_FRIENDLY_NAME_Attribute,name,256,nullptr))) {
+                std::wstring label(name);
+                if (label.find(L"Intel")!=label.npos) vendor=1;
+                else if (label.find(L"NVIDIA")!=label.npos) vendor=2;
+                else if (label.find(L"AMD")!=label.npos) vendor=3;
+            }
+        }
         check_hresult(activation->ActivateObject(__uuidof(IMFTransform),transform.put_void()));
         com_ptr<IMFAttributes> attrs;
         if (hardware) {
@@ -69,12 +79,12 @@ struct Encoder {
             check_hresult(manager->ResetDevice(m.device.get(),reset));
             check_hresult(transform->ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER,reinterpret_cast<ULONG_PTR>(manager.get())));
         }
-        auto out=format(MFVideoFormat_H264);
-        check_hresult(out->SetUINT32(MF_MT_AVG_BITRATE,(opts&64)?4000000:(opts&1)?12000000:8000000));
-        check_hresult(out->SetUINT32(MF_MT_MPEG2_PROFILE,(opts&2)?eAVEncH264VProfile_Main:eAVEncH264VProfile_Base));
+        auto out=format(output.guidSubtype);
+        check_hresult(out->SetUINT32(MF_MT_AVG_BITRATE,Mbps*1000000));
+        check_hresult(out->SetUINT32(MF_MT_MPEG2_PROFILE,Hevc?1u:UINT((opts&2)?eAVEncH264VProfile_Main:eAVEncH264VProfile_Base)));
         option(CODECAPI_AVLowLatencyMode,!(opts&4),opts&4,true);
         option(CODECAPI_AVEncMPVDefaultBPictureCount,0,false);
-        option(CODECAPI_AVEncMPVGOPSize,(opts&8)?30:60,opts&8);
+        option(CODECAPI_AVEncMPVGOPSize,(opts&8)?Frames/2:Frames,opts&8);
         option(CODECAPI_AVEncCommonQualityVsSpeed,(opts&16)?70:30,opts&16);
         option(CODECAPI_AVEncCommonRateControlMode,(opts&32)?eAVEncCommonRateControlMode_PeakConstrainedVBR:eAVEncCommonRateControlMode_CBR,opts&32);
         check_hresult(transform->SetOutputType(0,out.get(),0));
@@ -126,8 +136,8 @@ struct Encoder {
         com_ptr<IMFSample> sample;
         check_hresult(MFCreateSample(sample.put()));
         check_hresult(sample->AddBuffer(buffer.get()));
-        check_hresult(sample->SetSampleTime(frame*10000000LL/60));
-        check_hresult(sample->SetSampleDuration(10000000/60));
+        check_hresult(sample->SetSampleTime(frame*10000000LL/Frames));
+        check_hresult(sample->SetSampleDuration(10000000/Frames));
         HRESULT hr=transform->ProcessInput(0,sample.get(),0);
         if (hr!=MF_E_NOTACCEPTING) {
             check_hresult(hr);
@@ -178,9 +188,9 @@ struct Encoder {
         // Preserve in-band parameter sets and prepend missing ones to an IDR.
         bool sps=false,idr=false;
         for (DWORD i=0;i+3<len;i++) if (!dst[i]&&!dst[i+1]&&dst[i+2]==1) {
-            auto type=dst[i+3]&31;
-            if (type==7) sps=true;
-            if (type==5) idr=true;
+            auto type=Hevc?((dst[i+3]>>1)&63):(dst[i+3]&31);
+            if (type==(Hevc?32:7)) sps=true;
+            if (Hevc?(type==19 || type==20):type==5) idr=true;
         }
         if (idr && !sps) {
             com_ptr<IMFMediaType> current;

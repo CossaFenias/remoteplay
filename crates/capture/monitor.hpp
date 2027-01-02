@@ -129,7 +129,7 @@ struct Monitor {
         if (!processor) {
             D3D11_VIDEO_PROCESSOR_CONTENT_DESC d{};
             d.InputFrameFormat=D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE;
-            d.InputFrameRate=d.OutputFrameRate={60,1};
+            d.InputFrameRate=d.OutputFrameRate={Frames,1};
             d.InputWidth=width; d.InputHeight=height;
             d.OutputWidth=W; d.OutputHeight=H;
             d.Usage=D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;

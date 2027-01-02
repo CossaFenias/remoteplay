@@ -34,7 +34,11 @@ impl Sender {
     /// Read capabilities and recheck quality control rights on every change.
     pub fn quality(&self, host: &Host) -> (u32, bool) {
         let g = host.gate.lock().unwrap();
-        let word = g.video.as_ref().filter(|v| v.id == self.id).map_or(0, |v| v.quality);
+        let word = g
+            .video
+            .as_ref()
+            .filter(|v| v.id == self.id)
+            .map_or(0, |v| v.quality);
         (word, g.effective() & 32 != 0)
     }
     /// Use only after extension negotiation.
@@ -96,7 +100,9 @@ impl Sender {
         for (i, bytes) in data.chunks(CHUNK).enumerate() {
             packet.clear();
             packet.extend_from_slice(&pts.to_be_bytes());
-            packet.extend_from_slice(&((data.len() as u32) | (u32::from(self.format) << 20)).to_be_bytes());
+            packet.extend_from_slice(
+                &((data.len() as u32) | (u32::from(self.format) << 20)).to_be_bytes(),
+            );
             packet.extend_from_slice(bytes);
             self.media.send(Lane::Video, 1, key && i == 0, &packet)?;
         }

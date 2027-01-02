@@ -344,7 +344,18 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
                         "backend" if c.1 != 0 => c.1 = c.1 % 3 + 1,
                         "backend" => (),
                         "engine" => c.2 = (c.2 + 1) % 3,
-                        "video-reset" => *c = (c.0, 0, 0, 0, 0),
+                        "video-reset" => {
+                            *c = (c.0, 0, 0, 0, 0);
+                            *controls.overrides.lock().unwrap() = (None,None);
+                        }
+                        "v1" => {
+                            let mut overrides = controls.overrides.lock().unwrap();
+                            overrides.1 = match overrides.1 {
+                                None => Some(8),
+                                Some(8) => Some(12),
+                                _ => None,
+                            };
+                        }
                         _ => c.3 ^= action.as_str()[1..].parse::<u32>().unwrap(),
                     }
                     ui.set_source_mode(c.1 as i32);
@@ -396,6 +407,7 @@ fn wifi(ui: &Server, ip: &str, native: shell::Shell) -> Result<(), Box<dyn std::
             ui.set_video_status(*feedback.status.lock().unwrap());
             if changed {
                 *feedback.config.lock().unwrap() = (id, 0, 0, 0, 0);
+                *feedback.overrides.lock().unwrap() = (None,None);
                 ui.set_panel("".into());
                 ui.set_zoom(false);
                 ui.set_advanced(false);

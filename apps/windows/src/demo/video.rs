@@ -1,4 +1,5 @@
 //! Single-owner capture worker. No COM or GPU object crosses a thread boundary.
+use remoteplay_core::quality::{Format, Ladder, MODES, Request};
 use remoteplay_pairing::Host;
 use std::{
     ffi::c_void,
@@ -17,6 +18,7 @@ unsafe extern "C" {
         mode: u32,
         options: u32,
         selected: usize,
+        format: *const u32,
         actual: *mut u32,
     ) -> *mut c_void;
     fn rp_next(handle: *mut c_void, frame: u32, dst: *mut u8, sync: *mut u32) -> i32;
@@ -26,11 +28,13 @@ unsafe extern "C" {
 const CAP: usize = 512 * 1024;
 struct Pipeline(NonNull<c_void>, u32);
 impl Pipeline {
-    fn open(source: u32, mode: u32, options: u32, selected: usize) -> Option<Self> {
+    fn open(source: u32, mode: u32, options: u32, selected: usize, f: Format) -> Option<Self> {
+        let (width,height,fps,_) = MODES[f.mode as usize];
+        let parameters = [width,height,fps,u32::from(f.mbps),u32::from(f.hevc)];
         let mut actual = 0;
-        // SAFETY: the SDK only writes actual synchronously. Non-null transfers
+        // SAFETY: the SDK reads five live words and writes actual synchronously. Non-null transfers
         // exclusive ownership to this non-Send wrapper on the current thread.
-        let raw = unsafe { rp_open(source, mode, options, selected, &mut actual) };
+        let raw = unsafe { rp_open(source, mode, options, selected, parameters.as_ptr(), &mut actual) };
         Some(Self(NonNull::new(raw)?, actual))
     }
     fn next(&mut self, frame: u32, bytes: &mut [u8]) -> Result<(usize, bool), ()> {
@@ -68,8 +72,12 @@ pub(super) struct State {
     pub pad_error: AtomicBool,
     pub audio: AtomicU8,
     pub power_error: AtomicBool,
+    pub overrides: Mutex<(Option<u8>, Option<u8>)>,
+    pub applied: Mutex<String>,
     pub load: AtomicU8,
 }
+
+pub(super) const NAMES: [&str; 6] = ["720p30","720p60","1080p30","1080p60","1440p60","480p30"];
 
 fn pressure(local: Duration, network: Duration, rtt: Option<u32>) -> u8 {
     if network >= Duration::from_millis(8) || rtt.is_some_and(|ms| ms > 100) {
@@ -89,64 +97,71 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
             continue;
         };
         let mut buffer = vec![0; CAP];
-        let mut slow = 0;
-        let mut reduced = 0;
         let generation = host.view().0;
         let mut previous = None;
         let mut pipeline = None;
-        let mut failed = false;
+        let mut ladder = None;
         let mut software = false;
-        let origin = Instant::now();
-        let mut next = origin;
-        let mut last = origin;
-        let period = Duration::from_nanos(16_666_667);
+        let mut rejected = [0u8;2];
+        let mut candidate = 0;
+        let mut last = Instant::now();
+        let mut next = last;
         let mut frame = 0;
+        let mut window = last;
+        let mut stats = [0u64;4];
+        let mut ready = false;
         while !state.stop.load(Ordering::Acquire) && sender.active(&host) {
             let config = *state.config.lock().unwrap();
             let (id, source, mode, options, selected) = config;
-            if previous != Some(config) {
+            let (word, allowed) = sender.quality(&host);
+            let (profile, rate) = *state.overrides.lock().unwrap();
+            let request = Request::parse(word, allowed, profile, rate);
+            if previous != Some((config,request)) {
                 sender.desktop_ready(&host, false);
                 pipeline = None;
-                failed = false;
+                rejected = [0;2];
                 software = mode == 2;
-                previous = Some(config);
-                reduced = 0;
-                slow = 0;
-                state.load.store(0, Ordering::Relaxed);
+                candidate = 0;
+                previous = Some((config, request));
+                ladder = Ladder::new(request);
+                if word & (1<<20) != 0 {
+                    if let Some(l) = &mut ladder {
+                        l.tick(2);
+                    }
+                }
             }
-            if failed {
+            let Some(policy) = &mut ladder else {
+                *state.status.lock().unwrap() = -1;
+                state.applied.lock().unwrap().clear();
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
-            }
+            };
+            let format = policy.current();
+            let fps = MODES[format.mode as usize].2;
+            let period = Duration::from_nanos(1_000_000_000/u64::from(fps));
             if pipeline.is_none() {
                 let source = if id == generation { source } else { 0 };
                 let engine = if software { 2 } else { 1 };
-                pipeline = Pipeline::open(
-                    source,
-                    engine,
-                    if reduced != 0 { options | 64 } else { options },
-                    selected,
-                );
+                pipeline = Pipeline::open(source, engine, options | (candidate<<8), selected, format);
                 frame = 0;
+                ready = false;
                 last = Instant::now();
                 next = last;
+                window = last;
+                stats = [0;4];
             }
             std::thread::sleep(next.saturating_duration_since(Instant::now()));
-            let step = if reduced != 0 { 2 } else { 1 };
-            next = (next + period * step).max(Instant::now());
+            next = (next + period).max(Instant::now());
             if !sender.active(&host) {
                 break;
             }
             let before = Instant::now();
-            let result = pipeline
-                .as_mut()
-                .ok_or(())
-                .and_then(|p| p.next(frame, &mut buffer));
-            frame += step;
+            let result = pipeline.as_mut().ok_or(()).and_then(|p| p.next(frame, &mut buffer));
+            frame += 1;
             let local = before.elapsed();
             match result {
-                Ok((0, _)) if last.elapsed() < Duration::from_secs(2) => continue,
-                Ok((n, key)) if n > 0 => {
+                Ok((n,key)) if (n == 0 || (!ready && !key)) && last.elapsed() < Duration::from_millis(900) => continue,
+                Ok((n, key)) if n > 0 && (ready || key) => {
                     last = Instant::now();
                     if !sender.active(&host) {
                         break;
@@ -154,38 +169,71 @@ pub(super) fn run(host: Arc<Host>, state: Arc<State>) {
                     if *state.config.lock().unwrap() != config {
                         continue;
                     }
+                    let reason = if word & (1<<21) != 0 { 3 } else { policy.reason };
+                    sender.set_format(if word & (1<<30) != 0 { format.tag(reason) } else { 0 });
                     let send_start = Instant::now();
                     if sender.send(sender.timestamp(), key, &buffer[..n]).is_err() {
                         break;
                     }
+                    let network = send_start.elapsed();
+                    if !ready {
+                        let actual = pipeline.as_ref().unwrap().1;
+                        let engine = ["GPU","Intel","NVIDIA","AMD"][(actual >> 8) as usize];
+                        let codec = if format.hevc { "HEVC" } else { "H.264" };
+                        let encoder = if software { "CPU" } else { engine };
+                        *state.applied.lock().unwrap() = format!("{} · {codec} · {} Mb/s · {encoder}",NAMES[format.mode as usize],format.mbps);
+                        *state.status.lock().unwrap() = 1 + (actual & 7) as i32;
+                        ready = true;
+                    }
+                    state.load.store(reason, Ordering::Relaxed);
                     sender.desktop_ready(&host, id == generation && source != 0 && selected != 0);
                     let awake = power.set(true, state.wake.load(Ordering::Relaxed));
                     state.power_error.store(!awake, Ordering::Relaxed);
-                    let reason = pressure(local, send_start.elapsed(), host.status().3);
-                    if reduced == 0 {
-                        slow = if reason != 0 { slow + 1 } else { 0 };
-                        if slow >= 30 {
-                            reduced = reason;
+                    let cause = pressure(local*fps/60,network,host.status().3);
+                    stats[cause as usize] += 1;
+                    stats[3] += n as u64;
+                    if window.elapsed() >= Duration::from_secs(1) {
+                        let total = stats[0]+stats[1]+stats[2];
+                        let congested = stats[2]*5 >= total || (stats[2]>0 && stats[3]*8 > u64::from(format.mbps)*1_200_000);
+                        let slow = stats[1]*5 >= total || total*5 < u64::from(fps)*4;
+                        if slow && format.hevc && request.masks[0] & (1<<format.mode) != 0 {
+                            rejected[1] = 63;
+                            ladder = Ladder::new(Request { masks: [request.masks[0] & !rejected[0],0], ..request });
                             pipeline = None;
-                            state.load.store(reason, Ordering::Relaxed);
-                            continue;
+                            candidate = 0;
+                        } else {
+                            policy.tick(if congested { 2 } else if slow { 1 } else { 0 });
+                            if policy.current()!=format {
+                                pipeline = None;
+                            }
                         }
+                        stats = [0;4];
+                        window = Instant::now();
                     }
-                    *state.status.lock().unwrap() = 1 + pipeline.as_ref().unwrap().1 as i32;
                 }
                 _ => {
                     sender.desktop_ready(&host, false);
                     power.set(false, false);
                     pipeline = None;
-                    if mode == 0 && !software {
-                        software = true
-                    } else {
-                        failed = true;
-                        *state.status.lock().unwrap() = -1;
+                    if !software && candidate < 2 {
+                        candidate += 1;
+                        continue;
                     }
+                    candidate = 0;
+                    if format.hevc {
+                        rejected[1] = 63;
+                    } else if mode == 0 && !software {
+                        software = true;
+                        rejected[1] = 63;
+                    } else {
+                        rejected[0] |= 1 << format.mode;
+                    }
+                    let masks = [request.masks[0] & !rejected[0],request.masks[1] & !rejected[1]];
+                    ladder = Ladder::new(Request { masks, ..request });
                 }
             }
         }
+        state.applied.lock().unwrap().clear();
         sender.desktop_ready(&host, false);
         state.load.store(0, Ordering::Relaxed);
         state
@@ -208,7 +256,7 @@ fn overload_sources() {
 #[test]
 fn animated_avc() {
     for _ in 0..2 {
-        let mut p = Pipeline::open(0, 2, 0, 0).expect("Media Foundation software AVC");
+        let mut p = Pipeline::open(0, 2, 0, 0, Format { mode: 1, mbps: 8, hevc: false }).expect("Media Foundation software AVC");
         let mut bytes = vec![0; CAP];
         let mut first = Vec::new();
         let mut changed = false;
@@ -231,5 +279,14 @@ fn animated_avc() {
             }
         }
         assert!(changed);
+    }
+}
+
+#[test]
+fn software_profile_switch() {
+    for mode in [1, 0, 5, 1] {
+        let mut p = Pipeline::open(0,2,0,0,Format {mode, mbps: 4, hevc: false}).unwrap();
+        let mut bytes = vec![0; CAP];
+        assert!((0..90).any(|i| p.next(i,&mut bytes).unwrap().1));
     }
 }

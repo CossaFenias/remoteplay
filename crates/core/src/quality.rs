@@ -27,13 +27,20 @@ impl Request {
     /// Host overrides take priority. A legacy receiver only supports AVC 720p60.
     pub fn parse(word: u32, allowed: bool, profile: Option<u8>, rate: Option<u8>) -> Self {
         if word & (1 << 30) == 0 {
-            return Self { masks: [2, 0], wanted: 1, rate: 0, trial: 0 };
+            return Self {
+                masks: [2, 0],
+                wanted: 1,
+                rate: 0,
+                trial: 0,
+            };
         }
         let wanted = ((word >> 12) & 7) as u8;
         let manual = ((word >> 15) & 31) as u8;
         Self {
             masks: [(word & 63) as u8, ((word >> 6) & 63) as u8],
-            wanted: profile.filter(|v| *v < 5).unwrap_or(if allowed && wanted < 5 { wanted } else { 1 }),
+            wanted: profile
+                .filter(|v| *v < 5)
+                .unwrap_or(if allowed && wanted < 5 { wanted } else { 1 }),
             rate: rate.unwrap_or(if allowed { manual } else { 0 }).min(30),
             trial: if allowed { (word >> 22) as u8 } else { 0 },
         }
@@ -54,8 +61,10 @@ pub struct Format {
 impl Format {
     /// Authenticated video header extension.
     pub fn tag(self, reason: u8) -> u16 {
-        u16::from(self.mode) | (u16::from(self.hevc) << 3)
-            | (u16::from(self.mbps) << 4) | (u16::from(reason & 7) << 9)
+        u16::from(self.mode)
+            | (u16::from(self.hevc) << 3)
+            | (u16::from(self.mbps) << 4)
+            | (u16::from(reason & 7) << 9)
     }
 }
 
@@ -90,15 +99,32 @@ impl Ladder {
             if !steps.is_empty() || r.rate == 0 || mode == 5 {
                 ceiling = ceiling.min(target);
             }
-            let first = Format { mode, mbps: ceiling, hevc };
+            let first = Format {
+                mode,
+                mbps: ceiling,
+                hevc,
+            };
             steps.push(first);
             if steps.len() == 1 && ceiling > 1 {
                 ceiling = ceiling.div_ceil(2);
-                steps.push(Format { mbps: ceiling, ..first });
+                steps.push(Format {
+                    mbps: ceiling,
+                    ..first
+                });
             }
         }
-        let initial = if steps.first()?.mode == r.wanted { 0 } else { 4 };
-        Some(Self { steps, index: 0, stable: 0, initial, reason: initial })
+        let initial = if steps.first()?.mode == r.wanted {
+            0
+        } else {
+            4
+        };
+        Some(Self {
+            steps,
+            index: 0,
+            stable: 0,
+            initial,
+            reason: initial,
+        })
     }
 
     /// Current format, retained through brief transients.
@@ -130,9 +156,16 @@ fn adaptive_sequence() {
     let r = Request::parse((1 << 30) | 4095 | (4 << 12), true, None, None);
     let mut ladder = Ladder::new(r).unwrap();
     let mut expected = Vec::new();
-    for (mode, mbps) in [(4,24),(4,12),(3,12),(1,8),(0,5),(5,2)] {
+    for (mode, mbps) in [(4, 24), (4, 12), (3, 12), (1, 8), (0, 5), (5, 2)] {
         let f = ladder.current();
-        assert_eq!(f, Format { mode, mbps, hevc: true });
+        assert_eq!(
+            f,
+            Format {
+                mode,
+                mbps,
+                hevc: true
+            }
+        );
         expected.push(f);
         ladder.tick(2);
     }

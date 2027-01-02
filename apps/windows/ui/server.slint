@@ -28,6 +28,8 @@ export component Server inherits Window {
     in-out property <bool> tray-ok: true;
     in-out property <int> silent;
     in-out property <int> load;
+    in-out property <string> applied;
+    in-out property <int> override-rate;
     in-out property <int> health: 1;
     in-out property <int> alias;
     in-out property <int> close-mode;
@@ -48,7 +50,7 @@ export component Server inherits Window {
     in-out property <bool> pad-error;
     private property <string> host-status: waiting-lan ? Words.waiting-lan : !online && !usb ? Words.stopped-status :
         locked ? Words.locked-label : health == 4 ? Words.host-error :
-        paused ? Words.paused : load == 1 ? Words.cpu-limit : load == 2 ? Words.net-limit :
+        paused ? Words.paused : video-status > 0 && video-status <= 4 ? Words.cpu-warning : load == 1 ? Words.cpu-limit : load == 2 ? Words.net-limit :
         page == "request" ? Words.req-label : video-status > 0 ? Words.sending + " · " + transport :
         live ? Words.connected + " · " + transport : Words.ready;
     out property <string> tray-labels: "RemotePlay-RS · " + host-status + "|" + Words.open + "|" + server-command + "|" + pause-command + "|" + Words.disconnect + "|" + Words.monitor + "|" + Words.pair-label + "|" + Words.preferences + "|" + Words.diagnostics + "|" + Words.exit;
@@ -364,7 +366,7 @@ export component Server inherits Window {
                 if root.panel == "session": Rectangle {
                     Setting { x: 14px; y: 50px; width: root.span; title: Words.system-mix; value: root.muted ? Words.off : Words.on; command: Words.change; change => { root.act("mute"); } }
                     Setting { x: 14px; y: 104px; width: root.span; title: root.pad-error ? Words.pad-error : Words.blocked-label; value: root.blocked ? Words.on : Words.off; command: Words.change; change => { root.act("input"); } }
-                    Setting { x: 14px; y: 158px; width: root.span; title: Words.grant5; value: root.load == 0 ? "Performance · 720p60" : "720p30"; command: Words.change; change => { root.act("advanced"); } }
+                    Setting { x: 14px; y: 158px; width: root.span; title: Words.grant5; value: root.applied == "" ? "—" : root.applied; command: Words.change; change => { root.act("advanced"); } }
                     Setting { x: 14px; y: 211px; width: root.span; title: root.sound-error ? Words.sound-error : Words.audio; value: root.simultaneous ? "Android + PC" : "Android"; command: Words.change; change => { root.act("route"); } }
                     Action { x: 14px; y: 262px; width: root.span; height: 34px; primary: true; caption: root.source-mode == 0 ? Words.share-primary : Words.pattern; activate => { root.act("share"); } }
                     Action { x: 14px; y: 303px; width: root.span; height: 32px; caption: Words.devices; activate => { root.act("devices"); } }
@@ -378,8 +380,8 @@ export component Server inherits Window {
                     }
                     Card { x: 14px; y: 162px; width: root.span; height: 132px;
                         Label { x: 12px; y: 14px; text: root.host-status; color: root.status-color; }
-                        Note { x: 12px; y: 41px; text: root.video-source + "  /  H.264  ·  " + (root.load == 0 ? "720p60" : "720p30"); }
-                        Note { x: 12px; y: 68px; text: Words.bitrate + " · " + (root.load != 0 ? "4" : Math.mod(root.options,2) == 0 ? "8" : "12") + " Mb/s"; }
+                        Note { x: 12px; y: 41px; text: root.video-source; }
+                        Note { x: 12px; y: 68px; text: root.applied; }
                         Note { x: 12px; y: 95px; text: root.video-status < 0 ? Words.incompatible : root.video-status == 0 ? "—" : root.video-status > 4 ? "GPU" : Words.software; }
                     }
                     Action { x: 14px; y: 323px; width: root.span; height: 38px; enabled: root.live; caption: Words.advanced; activate => { root.act("advanced"); } }
@@ -405,13 +407,13 @@ export component Server inherits Window {
             Action { x: 260px; y: 0px; width: 84px; height: 32px; caption: Words.done; activate => { root.advanced = false; } }
             Setting { x: 14px; y: 39px; width: root.span; title: "API"; value: root.video-source; command: root.source-mode == 0 ? "—" : Words.change; change => { root.act("backend"); } }
             Setting { x: 14px; y: 91px; width: root.span; title: Words.encoder; value: root.engine == 0 ? "Auto" : root.engine == 1 ? "GPU" : "CPU"; command: Words.change; change => { root.act("engine"); } }
-            Action { x: 14px; y: 146px; width: 162px; height: 39px; caption: Words.bitrate + (Math.mod(root.options,2) == 0 ? " · 8 Mb/s" : " · 12 Mb/s"); activate => { root.act("v1"); } }
+            Action { x: 14px; y: 146px; width: 162px; height: 39px; caption: Words.bitrate + (root.override-rate == 0 ? " · Auto" : " · " + root.override-rate + " Mb/s"); activate => { root.act("v1"); } }
             Action { x: 184px; y: 146px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 2),2) == 0 ? "H.264 Baseline" : "H.264 Main"; activate => { root.act("v2"); } }
             Action { x: 14px; y: 192px; width: 162px; height: 39px; caption: Words.latency-mode + " · " + (Math.mod(Math.floor(root.options / 4),2) == 0 ? Words.on : Words.off); activate => { root.act("v4"); } }
             Action { x: 184px; y: 192px; width: 162px; height: 39px; caption: Math.mod(Math.floor(root.options / 8),2) == 0 ? "GOP · 60" : "GOP · 30"; activate => { root.act("v8"); } }
             Action { x: 14px; y: 238px; width: 162px; height: 39px; caption: Words.speed-mode + (Math.mod(Math.floor(root.options / 16),2) == 0 ? " · 30" : " · 70"); activate => { root.act("v16"); } }
             Action { x: 184px; y: 238px; width: 162px; height: 39px; caption: root.options < 32 ? "CBR" : "VBR"; activate => { root.act("v32"); } }
-            Note { x: 15px; y: 296px; text: root.video-status < 0 ? Words.incompatible : root.video-status > 0 && root.video-status <= 4 ? Words.software : "Media Foundation · 720p60"; }
+            Note { x: 15px; y: 296px; text: root.video-status < 0 ? Words.incompatible : root.video-status > 0 && root.video-status <= 4 ? Words.cpu-warning : root.applied == "" ? "Media Foundation" : root.applied; }
             Action { x: 14px; y: 324px; width: root.span; height: 34px; caption: Words.reset-local; activate => { root.act("video-reset"); } }
         }
         if root.network && root.manage: Rectangle {

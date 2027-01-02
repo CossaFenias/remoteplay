@@ -23,7 +23,11 @@
 
 using winrt::check_hresult;
 using winrt::com_ptr;
-constexpr UINT W = 1280, H = 720, Capacity = 512 * 1024;
+#include <string>
+constexpr UINT Capacity = 512 * 1024;
+// One live pipeline per worker apartment. Parameters are immutable until rp_close.
+thread_local UINT W, H, Frames, Mbps;
+thread_local bool Hevc;
 #include "../capture/monitor.hpp"
 #include "../video/encoder.hpp"
 
@@ -40,14 +44,17 @@ extern "C" uintptr_t rp_primary() noexcept {
     return reinterpret_cast<uintptr_t>(MonitorFromPoint(POINT{0,0}, MONITOR_DEFAULTTOPRIMARY));
 }
 
-extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, uintptr_t selected, unsigned* actual) noexcept {
+extern "C" Pipeline* rp_open(unsigned source, unsigned mode, unsigned knobs, uintptr_t selected, const unsigned* format, unsigned* actual) noexcept {
+    W=format[0]; H=format[1]; Frames=format[2]; Mbps=format[3]; Hevc=format[4]!=0;
+    if (W<850 || W>2560 || H<480 || H>1440 || (W|H)&1 ||
+        (Frames!=30 && Frames!=60) || !Mbps || Mbps>30) return nullptr;
     try { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
     catch (...) { return nullptr; }
     if (SUCCEEDED(MFStartup(MF_VERSION))) {
         try {
             auto p = std::make_unique<Pipeline>(source, mode, knobs);
             if (source && reinterpret_cast<uintptr_t>(p->monitor.selected) != selected) throw E_FAIL;
-            *actual = p->monitor.kind | (p->encoder.hardware ? 4 : 0);
+            *actual = p->monitor.kind | (p->encoder.hardware ? 4 : 0) | (p->encoder.vendor << 8);
             return p.release();
         } catch (...) {}
         MFShutdown();

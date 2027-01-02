@@ -203,6 +203,8 @@ impl Desktop {
         ui.set_source_mode(source as i32);
         ui.set_engine(engine as i32);
         ui.set_options(options as i32);
+        ui.set_applied(video.applied.lock().unwrap().as_str().into());
+        ui.set_override_rate(video.overrides.lock().unwrap().1.unwrap_or_default().into());
         ui.set_load(video.load.load(Ordering::Relaxed).into());
         let error = ui.get_video_status() < 0
             || ui.get_problem()

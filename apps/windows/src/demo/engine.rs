@@ -7,7 +7,7 @@ pub(super) const HELP:&str="remoteplay.exe [--wifi PRIVATE_IPV4] [--portable] [-
 remoteplay.exe --demo | --version | --help
 remoteplay.exe status | diagnostics | show | server start | server stop | exit
 remoteplay.exe pause | resume | disconnect | audio mute | audio unmute | audio both | audio android | input lock | input unlock
-remoteplay.exe source pattern | source primary | profile 720p60 | bitrate 8 | bitrate 12
+remoteplay.exe source pattern | source primary | profile auto|720p30|720p60|1080p30|1080p60|1440p60 | bitrate auto|1..30
 remoteplay.exe devices | device N revoke | device N toggle image|audio|gamepad|desktop|source|quality|auto
 remoteplay.exe approve GENERATION | deny GENERATION
 Codes: 0 accepted, 2 syntax, 3 unavailable, 4 state, 5 operation failed.";
@@ -59,11 +59,12 @@ pub(super) fn execute(
                 .simultaneous
                 .load(std::sync::atomic::Ordering::Relaxed);
             let load = media.load.load(std::sync::atomic::Ordering::Relaxed);
+            let applied = media.applied.lock().unwrap().clone();
             let pending = peer.is_some() && !active;
             return (
                 0,
                 format!(
-                    "online={online} usb={usb} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load} audio={audio} both={both}",
+                    "online={online} usb={usb} active={active} pending={pending} generation={generation} locked={locked} paused={} muted={} input_locked={} rtt_ms={rtt:?} source={source} encoder={engine} options={options} video={status} load={load} audio={audio} both={both} applied={applied}",
                     limits.paused, limits.muted, limits.input_locked
                 ),
             );
@@ -129,9 +130,32 @@ pub(super) fn execute(
             deny()
         };
     }
+    if let [key @ ("profile" | "bitrate"), value] = words.as_slice() {
+        if !active || media.config.lock().unwrap().0 != id {
+            return deny();
+        }
+        let mut setting = media.overrides.lock().unwrap();
+        if *key == "profile" {
+            setting.0 = match *value {
+                "auto" => None,
+                name => match video::NAMES[..5].iter().position(|v| *v == name) {
+                    Some(i) => Some(i as u8),
+                    None => return syntax(),
+                },
+            };
+        } else {
+            setting.1 = match *value {
+                "auto" => None,
+                number => match number.parse::<u8>() {
+                    Ok(n @ 1..=30) => Some(n),
+                    _ => return syntax(),
+                },
+            };
+        }
+        return ok();
+    }
     match cmd {
-        "disconnect" | "source pattern" | "source primary" | "profile 720p60" | "bitrate 8"
-        | "bitrate 12"
+        "disconnect" | "source pattern" | "source primary"
             if !active =>
         {
             deny()
@@ -146,24 +170,20 @@ pub(super) fn execute(
                 .store(cmd == "audio both", std::sync::atomic::Ordering::Release);
             ok()
         }
-        "profile 720p60" => ok(),
-        "source pattern" | "source primary" | "bitrate 8" | "bitrate 12" => {
+        "source pattern" | "source primary" => {
             let mut cfg = media.config.lock().unwrap();
             if cfg.0 != id {
                 return deny();
             }
-            match cmd {
-                "source primary" => {
+            if cmd == "source primary" {
                     let primary = video::primary();
                     if primary == 0 {
                         return failed();
                     }
                     cfg.4 = primary;
                     cfg.1 = 1;
-                }
-                "source pattern" => cfg.1 = 0,
-                "bitrate 8" => cfg.3 &= !1,
-                _ => cfg.3 |= 1,
+            } else {
+                cfg.1 = 0;
             }
             ok()
         }
